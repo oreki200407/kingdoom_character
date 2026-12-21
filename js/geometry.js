@@ -1,0 +1,159 @@
+import { CANVAS_H, CANVAS_W, NODE_H, NODE_W } from './constants.js';
+
+export const CONTENT_PADDING = 48;
+
+export function nodePositionMap(doc) {
+  return Object.fromEntries(doc.nodes.map((node) => [node.id, { x: node.x, y: node.y }]));
+}
+
+export function rectBoundaryToward(cx, cy, tx, ty) {
+  const dx = tx - cx;
+  const dy = ty - cy;
+  const scaleX = Math.abs(dx) < 1e-6 ? Infinity : NODE_W / 2 / Math.abs(dx);
+  const scaleY = Math.abs(dy) < 1e-6 ? Infinity : NODE_H / 2 / Math.abs(dy);
+  const t = Math.min(scaleX, scaleY);
+  if (!Number.isFinite(t)) return { x: cx, y: cy };
+  return { x: cx + dx * t, y: cy + dy * t };
+}
+
+function edgeAnchor(edge, side, positions, toward) {
+  const id = side === 'from' ? edge.from : edge.to;
+  const saved = side === 'from' ? edge.anchorFrom : edge.anchorTo;
+  const pos = positions[id];
+  if (!pos) return toward;
+  if (saved) return { x: pos.x + saved.x, y: pos.y + saved.y };
+  return rectBoundaryToward(pos.x + NODE_W / 2, pos.y + NODE_H / 2, toward.x, toward.y);
+}
+
+/** Quadratic bezier path of an edge; mirrors the original prototype. */
+export function edgePath(edge, positions) {
+  const p1 = positions[edge.from];
+  const p2 = positions[edge.to];
+  if (!p1 || !p2) return null;
+
+  const x1 = p1.x + NODE_W / 2;
+  const y1 = p1.y + NODE_H / 2;
+  const x2 = p2.x + NODE_W / 2;
+  const y2 = p2.y + NODE_H / 2;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.max(1, Math.hypot(dx, dy));
+  const nx = -dy / len;
+  const ny = dx / len;
+  const curve = edge.curve || 0;
+  const cx = (x1 + x2) / 2 + nx * curve;
+  const cy = (y1 + y2) / 2 + ny * curve;
+  const control = { x: cx, y: cy };
+  const start = edgeAnchor(edge, 'from', positions, control);
+  const end = edgeAnchor(edge, 'to', positions, control);
+  const mx = 0.25 * start.x + 0.5 * cx + 0.25 * end.x;
+  const my = 0.25 * start.y + 0.5 * cy + 0.25 * end.y;
+  return {
+    d: `M ${start.x} ${start.y} Q ${cx} ${cy} ${end.x} ${end.y}`,
+    start,
+    end,
+    control,
+    mx,
+    my,
+  };
+}
+
+/** Closest point on a node rectangle; returned in node-local coordinates. */
+export function projectToNodeBoundary(pt, nodeTopLeft) {
+  const localX = pt.x - nodeTopLeft.x;
+  const localY = pt.y - nodeTopLeft.y;
+  const x = Math.max(0, Math.min(NODE_W, localX));
+  const y = Math.max(0, Math.min(NODE_H, localY));
+  const candidates = [
+    { x, y: 0, d: Math.abs(localY) },
+    { x, y: NODE_H, d: Math.abs(localY - NODE_H) },
+    { x: 0, y, d: Math.abs(localX) },
+    { x: NODE_W, y, d: Math.abs(localX - NODE_W) },
+  ];
+  candidates.sort((a, b) => a.d - b.d);
+  return { x: candidates[0].x, y: candidates[0].y };
+}
+
+function quadraticExtremeT(p0, p1, p2) {
+  const denom = p0 - 2 * p1 + p2;
+  if (Math.abs(denom) < 1e-9) return null;
+  const t = (p0 - p1) / denom;
+  return t > 0 && t < 1 ? t : null;
+}
+
+function quadraticAt(p0, p1, p2, t) {
+  const u = 1 - t;
+  return u * u * p0 + 2 * u * t * p1 + t * t * p2;
+}
+
+export function contentBounds(doc) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let hasContent = false;
+
+  const include = (x, y) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    hasContent = true;
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  };
+
+  for (const panel of doc.panels) {
+    include(panel.x, panel.y);
+    include(panel.x + panel.width, panel.y + panel.height);
+  }
+  for (const node of doc.nodes) {
+    include(node.x, node.y);
+    include(node.x + NODE_W, node.y + NODE_H);
+  }
+
+  const positions = nodePositionMap(doc);
+  for (const edge of doc.edges) {
+    if (!positions[edge.from] || !positions[edge.to]) continue;
+    const geometry = edgePath(edge, positions);
+    if (!geometry) continue;
+    const { start, end, control, mx, my } = geometry;
+    include(start.x, start.y);
+    include(end.x, end.y);
+    include(mx, my - 7);
+    const tx = quadraticExtremeT(start.x, control.x, end.x);
+    if (tx !== null) {
+      include(
+        quadraticAt(start.x, control.x, end.x, tx),
+        quadraticAt(start.y, control.y, end.y, tx),
+      );
+    }
+    const ty = quadraticExtremeT(start.y, control.y, end.y);
+    if (ty !== null) {
+      include(
+        quadraticAt(start.x, control.x, end.x, ty),
+        quadraticAt(start.y, control.y, end.y, ty),
+      );
+    }
+  }
+
+  if (!hasContent) return { x: 0, y: 0, width: CANVAS_W, height: CANVAS_H };
+  const x = Math.floor(minX - CONTENT_PADDING);
+  const y = Math.floor(minY - CONTENT_PADDING);
+  const right = Math.ceil(maxX + CONTENT_PADDING);
+  const bottom = Math.ceil(maxY + CONTENT_PADDING);
+  return { x, y, width: right - x, height: bottom - y };
+}
+
+export function computeFit(doc, viewW = CANVAS_W, viewH = CANVAS_H) {
+  const bounds = contentBounds(doc);
+  const safeW = Math.max(1, bounds.width);
+  const safeH = Math.max(1, bounds.height);
+  const fitScale = Math.min(viewW / safeW, viewH / safeH);
+  const x = (viewW - bounds.width * fitScale) / 2 - bounds.x * fitScale;
+  const y = (viewH - bounds.height * fitScale) / 2 - bounds.y * fitScale;
+  return { fitScale, x, y, k: 1 };
+}
+
+export function exceedsDragThreshold(start, current, thresholdPx = 4) {
+  return Math.hypot(current.x - start.x, current.y - start.y) > thresholdPx;
+}
