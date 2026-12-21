@@ -306,9 +306,8 @@ export class GraphView {
           <rect class="node-avatar-bg" x="${AVATAR_X}" y="${AVATAR_Y}" width="${AVATAR_SIZE}" height="${AVATAR_SIZE}" rx="${AVATAR_RX}" fill="${esc(colors.stroke)}" opacity="0.16"/>
           <text class="node-avatar-initial" x="${AVATAR_X + AVATAR_SIZE / 2}" y="${AVATAR_Y + 46}" text-anchor="middle" fill="${esc(colors.stroke)}">${esc(avatarInitial(node.name))}</text>
           ${image}
-          <text class="node-chip" x="${NODE_TEXT_X}" y="19" fill="${esc(colors.stroke)}">${esc((race?.name || '未知').toUpperCase())}</text>
-          <text class="node-name" x="${NODE_TEXT_X}" y="45" fill="${esc(colors.text)}">${esc(node.name)}</text>
-          <text class="node-role" x="${NODE_TEXT_X}" y="68" fill="${esc(colors.text)}">${esc(truncateRole(node.role))}</text>
+          <text class="node-name" x="${NODE_TEXT_X}" y="40" fill="${esc(colors.text)}">${esc(node.name)}</text>
+          <text class="node-role" x="${NODE_TEXT_X}" y="64" fill="${esc(colors.text)}">${esc(truncateRole(node.role))}</text>
         </g>`;
       })
       .join('');

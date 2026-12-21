@@ -995,15 +995,6 @@ body.edit-mode .node {
   user-select: none;
 }
 
-.node-chip {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  fill: var(--node-stroke, var(--muted));
-  opacity: 0.92;
-  pointer-events: none;
-}
-
 .node-name {
   font-size: 19px;
   font-weight: 800;
