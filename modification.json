@@ -1,0 +1,971 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    {
+      "id": "MR",
+      "name": "莫里茨",
+      "role": "沃爾特的隨從",
+      "faction": "blitz",
+      "race": "blitz",
+      "x": 150,
+      "y": 190,
+      "background": "",
+      "note": "沃爾特的隨從，負責傳達命令與協助安排提姆的行動。逐字稿中也曾親自向提姆說明國內局勢。",
+      "image": ""
+    },
+    {
+      "id": "OL",
+      "name": "奧利佛",
+      "role": "已故・沃爾特部下",
+      "faction": "blitz",
+      "race": "blitz",
+      "x": 455.7611219618056,
+      "y": 294.01518079969617,
+      "background": "",
+      "note": "沃爾特麾下的人物，與雷蒙是兒時玩伴。後來在堡壘事件中身亡，雷蒙對他的死深受影響。",
+      "image": ""
+    },
+    {
+      "id": "RM",
+      "name": "雷蒙",
+      "role": "邊境偵察團團長",
+      "faction": "blitz",
+      "race": "mixed",
+      "x": 455.66222805447035,
+      "y": 455.0246514214408,
+      "background": "",
+      "note": "邊境偵察團團長，吉賽爾的上司。奉沃爾特之命調查克里格人，也曾招攬格倫合作。",
+      "image": ""
+    },
+    {
+      "id": "GS",
+      "name": "吉賽爾",
+      "role": "雷蒙的部下／搭檔",
+      "faction": "blitz",
+      "race": "blitz",
+      "x": 150.58017815483942,
+      "y": 461.77991739908856,
+      "background": "",
+      "note": "雷蒙的部下，協助他執行調查與逮捕行動；逐字稿也呈現她長期留在雷蒙身邊支持他。",
+      "image": ""
+    },
+    {
+      "id": "WT",
+      "name": "沃爾特",
+      "role": "寶石代理人・提姆與安娜的父親",
+      "faction": "blitz",
+      "race": "blitz",
+      "x": 976.3413289388021,
+      "y": 203.97348361545136,
+      "background": "",
+      "note": "布利茲的寶石代理人，掌握軍政權力，也是提姆與安娜的父親。提姆被派往西北部礦坑，是沃爾特安排的一部分。",
+      "image": ""
+    },
+    {
+      "id": "AN",
+      "name": "安娜",
+      "role": "提姆的姐姐",
+      "faction": "family",
+      "race": "blitz",
+      "x": 907.1689724392361,
+      "y": 507.6737365722656,
+      "background": "",
+      "note": "提姆的姐姐。她對戰爭與克里格人抱持強烈怨恨，也曾在提姆年幼時與他共同經歷村莊遭襲。",
+      "image": ""
+    },
+    {
+      "id": "MOM",
+      "name": "母親",
+      "role": "提姆與安娜的母親・已故",
+      "faction": "family",
+      "race": "blitz",
+      "x": 1407.988491482205,
+      "y": 200.4969855414496,
+      "background": "",
+      "note": "逐字稿中未揭露姓名。她是提姆與安娜的母親，在兩人年幼時的村莊屠殺事件中遇害；因原始圖未列出，這裡作為補充人物加入。",
+      "image": ""
+    },
+    {
+      "id": "TM",
+      "name": "⭐ 提姆",
+      "role": "主角・目標是加入精英騎士團",
+      "faction": "family",
+      "race": "blitz",
+      "x": 1202.9222005208335,
+      "y": 765.662170410156,
+      "background": "",
+      "note": "故事主角。沃爾特之子、安娜的弟弟；先被派往西北部礦坑，後來與霍華德、弗雷迪、亞絲翠等人建立關係，並參加精英騎士團測試。",
+      "image": ""
+    },
+    {
+      "id": "KC",
+      "name": "礦長",
+      "role": "西北部礦坑管理者",
+      "faction": "mine",
+      "race": "blitz",
+      "x": 169.90888468424475,
+      "y": 808.402255588108,
+      "background": "",
+      "note": "負責管理礦坑與礦工，安排提姆的工作，也曾要求提姆與弗雷迪去鐵匠鋪取鐵鎬。",
+      "image": ""
+    },
+    {
+      "id": "AB",
+      "name": "艾伯特",
+      "role": "礦工・為救提姆墜崖",
+      "faction": "mine",
+      "race": "blitz",
+      "x": 529.4534233940974,
+      "y": 873.5178493923614,
+      "background": "",
+      "note": "提姆抵達礦坑後最先接待他的礦工之一。後來為了保護提姆而墜落懸崖。",
+      "image": ""
+    },
+    {
+      "id": "FR",
+      "name": "弗雷迪",
+      "role": "礦工・提姆的同行者",
+      "faction": "krieger",
+      "race": "krieger",
+      "x": 117.53303019205731,
+      "y": 1158.0378519694011,
+      "background": "",
+      "note": "在礦坑工作多年，與提姆多次同行。逐字稿後續揭露他是克里格人，並與亞絲翠等人有共同的身分背景。",
+      "image": ""
+    },
+    {
+      "id": "AS",
+      "name": "亞絲翠",
+      "role": "少女・霍華德照顧的孩子",
+      "faction": "krieger",
+      "race": "krieger",
+      "x": 533.7003682454425,
+      "y": 1149.5443657769094,
+      "background": "",
+      "note": "在礦坑附近生活的少女，與提姆成為朋友。她與霍華德有長期的照顧／保護關係；逐字稿揭露她也是克里格人。",
+      "image": ""
+    },
+    {
+      "id": "HW",
+      "name": "霍華德",
+      "role": "布利兹頭號通緝犯",
+      "faction": "krieger",
+      "race": "krieger",
+      "x": 968.2200826009115,
+      "y": 1273.4765557183157,
+      "background": "",
+      "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他；與諾娃、斯圖爾、維克等人有過往關係。",
+      "image": ""
+    },
+    {
+      "id": "LJ",
+      "name": "羅輯",
+      "role": "測試對手・使用大斧",
+      "faction": "test",
+      "race": "blitz",
+      "x": 1202.8802151150178,
+      "y": 1377.0778571234814,
+      "background": "",
+      "note": "精英騎士團測試中的戰鬥對手，使用大斧。提姆曾低估他的實力。",
+      "image": ""
+    },
+    {
+      "id": "AC",
+      "name": "AC",
+      "role": "冷漠的應試者・第二場戰鬥對手",
+      "faction": "test",
+      "race": "blitz",
+      "x": 1453.8823106553816,
+      "y": 1375.6622856987844,
+      "background": "",
+      "note": "參加精英騎士團測試的應試者。言談冷峻，對提姆參軍的動機提出尖銳質疑；原始角色註記將他列為第二場戰鬥對手。",
+      "image": ""
+    },
+    {
+      "id": "ST",
+      "name": "斯圖爾",
+      "role": "關押於埃維格監獄",
+      "faction": "nova",
+      "race": "krieger",
+      "x": 2162.0944417317714,
+      "y": 676.7630157470703,
+      "background": "",
+      "note": "被關押在埃維格監獄。霍華德曾表示自從自己入獄後便再沒見過他；維克後來刻意入獄與他會合，並表示要帶他離開。",
+      "image": ""
+    },
+    {
+      "id": "VK",
+      "name": "維克",
+      "role": "與諾娃合作",
+      "faction": "nova",
+      "race": "krieger",
+      "x": 2263.3437432183155,
+      "y": 441.7800038655599,
+      "background": "",
+      "note": "克里格人，諾娃一方的重要行動者。他刻意被捕並進入埃維格監獄，與斯圖爾會合，表示要帶他離開。",
+      "image": ""
+    },
+    {
+      "id": "NV",
+      "name": "諾娃",
+      "role": "傭兵團團長",
+      "faction": "nova",
+      "race": "krieger",
+      "x": 1835.6543918185764,
+      "y": 455.9432949490018,
+      "background": "",
+      "note": "傭兵團團長，領導拉爾斯、小編、月月等成員。與霍華德是舊識，並與馬庫斯之間存在交易合作。",
+      "image": ""
+    },
+    {
+      "id": "LS",
+      "name": "拉爾斯",
+      "role": "諾娃團成員",
+      "faction": "nova",
+      "race": "krieger",
+      "x": 1806.0267469618057,
+      "y": 183.6845804850262,
+      "background": "",
+      "note": "諾娃團成員，對維克的計畫抱持疑慮，但仍表示會為了團長挺身而出。",
+      "image": ""
+    },
+    {
+      "id": "XB",
+      "name": "小編",
+      "role": "諾娃團成員",
+      "faction": "nova",
+      "race": "krieger",
+      "x": 2090.4554036458335,
+      "y": 178.0223524305556,
+      "background": "",
+      "note": "諾娃團成員，常參與團隊討論與行動安排。",
+      "image": ""
+    },
+    {
+      "id": "YY",
+      "name": "月月",
+      "role": "諾娃團成員",
+      "faction": "nova",
+      "race": "krieger",
+      "x": 2352.0528021918403,
+      "y": 172.36012437608508,
+      "background": "",
+      "note": "諾娃團成員，曾負責在據點門口接應與把關。",
+      "image": ""
+    },
+    {
+      "id": "MA",
+      "name": "馬庫斯",
+      "role": "教主／隊長",
+      "faction": "marcus",
+      "race": "blitz",
+      "x": 2049.404235839844,
+      "y": 1136.622568766276,
+      "background": "",
+      "note": "具有教主與隊長雙重身分，帶領羅蘭、庫特等人。與諾娃進行利益交換，也試圖利用提姆牽制或扳倒沃爾特。",
+      "image": ""
+    },
+    {
+      "id": "RL",
+      "name": "羅蘭",
+      "role": "馬庫斯的部下・曾被霍華德斬斷右手",
+      "faction": "marcus",
+      "race": "blitz",
+      "x": 1937.6735636393234,
+      "y": 1354.6111178927952,
+      "background": "",
+      "note": "馬庫斯的部下。曾與霍華德交手，右手遭霍華德斬斷，因此對霍華德懷有敵意。",
+      "image": ""
+    },
+    {
+      "id": "KT",
+      "name": "庫特",
+      "role": "馬庫斯的部下",
+      "faction": "marcus",
+      "race": "blitz",
+      "x": 2291.1840955946177,
+      "y": 1351.7799750434028,
+      "background": "",
+      "note": "馬庫斯的部下，私下稱馬庫斯為教主，在外則依指示以隊長稱呼。",
+      "image": ""
+    },
+    {
+      "id": "GL",
+      "name": "格倫",
+      "role": "黑市商人・與雷蒙合作",
+      "faction": "market",
+      "race": "blitz",
+      "x": 475.6700642903646,
+      "y": 1531.4155137803818,
+      "background": "",
+      "note": "黑市商人，重視利益與妹妹米娜的安全。雷蒙以保護他們兄妹為條件招攬他合作；他並非一開始就成為雷蒙的正式部下。",
+      "image": ""
+    },
+    {
+      "id": "MN",
+      "name": "米娜",
+      "role": "格倫的妹妹",
+      "faction": "market",
+      "race": "blitz",
+      "x": 154.32993570963538,
+      "y": 1530,
+      "background": "",
+      "note": "格倫的妹妹。格倫長期在黑市冒險討生活，很大一部分原因是希望她能過得安穩。",
+      "image": ""
+    },
+    {
+      "id": "XV",
+      "name": "澤維爾",
+      "role": "西格爾人",
+      "faction": "SG",
+      "race": "siegel",
+      "x": 962.6411912706164,
+      "y": 1572.3914116753472,
+      "background": "",
+      "note": "",
+      "image": ""
+    },
+    {
+      "id": "YL",
+      "name": "野路",
+      "role": "西格爾人",
+      "faction": "SG",
+      "race": "siegel",
+      "x": 1378.8160196940103,
+      "y": 1572.3913540310327,
+      "background": "",
+      "note": "",
+      "image": ""
+    }
+  ],
+  "edges": [
+    {
+      "id": "e001",
+      "from": "MR",
+      "to": "WT",
+      "label": "隨從",
+      "type": "hierarchy",
+      "curve": -35,
+      "both": false
+    },
+    {
+      "id": "e002",
+      "from": "WT",
+      "to": "TM",
+      "label": "父子",
+      "type": "family",
+      "curve": -24.781832581176023,
+      "both": true
+    },
+    {
+      "id": "e003",
+      "from": "WT",
+      "to": "AN",
+      "label": "父女",
+      "type": "family",
+      "curve": -0.004389299446310169,
+      "both": false
+    },
+    {
+      "id": "e004",
+      "from": "AN",
+      "to": "TM",
+      "label": "姐弟",
+      "type": "family",
+      "curve": 30,
+      "both": true
+    },
+    {
+      "id": "e005",
+      "from": "MOM",
+      "to": "TM",
+      "label": "母子",
+      "type": "family",
+      "curve": -33.34620402214255,
+      "both": true
+    },
+    {
+      "id": "e006",
+      "from": "MOM",
+      "to": "AN",
+      "label": "母女",
+      "type": "family",
+      "curve": -10.12104030757747,
+      "both": true
+    },
+    {
+      "id": "e007",
+      "from": "OL",
+      "to": "WT",
+      "label": "部下",
+      "type": "hierarchy",
+      "curve": -2.8318953626447576,
+      "both": false
+    },
+    {
+      "id": "e008",
+      "from": "RM",
+      "to": "WT",
+      "label": "部下",
+      "type": "hierarchy",
+      "curve": 8.666622371047753,
+      "both": false
+    },
+    {
+      "id": "e009",
+      "from": "RM",
+      "to": "OL",
+      "label": "兒時玩伴",
+      "type": "bond",
+      "curve": -28,
+      "both": true
+    },
+    {
+      "id": "e010",
+      "from": "RM",
+      "to": "GS",
+      "label": "團長",
+      "type": "hierarchy",
+      "curve": 22,
+      "both": false
+    },
+    {
+      "id": "e011",
+      "from": "RM",
+      "to": "GL",
+      "label": "招攬合作",
+      "type": "deal",
+      "curve": 228.8826458990239,
+      "both": false,
+      "anchorFrom": {
+        "x": 50.61813015407989,
+        "y": 88
+      }
+    },
+    {
+      "id": "e012",
+      "from": "GL",
+      "to": "MN",
+      "label": "兄妹",
+      "type": "family",
+      "curve": 0,
+      "both": true
+    },
+    {
+      "id": "e013",
+      "from": "KC",
+      "to": "TM",
+      "label": "管理／派任工作",
+      "type": "hierarchy",
+      "curve": -31.670317046949677,
+      "both": false
+    },
+    {
+      "id": "e014",
+      "from": "AB",
+      "to": "TM",
+      "label": "同事",
+      "type": "bond",
+      "curve": 7.391237345786909,
+      "both": true
+    },
+    {
+      "id": "e015",
+      "from": "LJ",
+      "to": "TM",
+      "label": "第一場測試對手",
+      "type": "conflict",
+      "curve": -5.262254282115813,
+      "both": true
+    },
+    {
+      "id": "e016",
+      "from": "AC",
+      "to": "TM",
+      "label": "第二場測試對手",
+      "type": "conflict",
+      "curve": 29.74089218046419,
+      "both": true
+    },
+    {
+      "id": "e017",
+      "from": "HW",
+      "to": "TM",
+      "label": "指導劍術／保護者",
+      "type": "bond",
+      "curve": -17.988527121747826,
+      "both": false
+    },
+    {
+      "id": "e018",
+      "from": "AS",
+      "to": "TM",
+      "label": "朋友",
+      "type": "bond",
+      "curve": 4.174861089130988,
+      "both": true
+    },
+    {
+      "id": "e019",
+      "from": "FR",
+      "to": "TM",
+      "label": "同事",
+      "type": "bond",
+      "curve": 4.911384552603224,
+      "both": true
+    },
+    {
+      "id": "e020",
+      "from": "HW",
+      "to": "AS",
+      "label": "照顧者／保護者",
+      "type": "bond",
+      "curve": -11.753484993037643,
+      "both": false
+    },
+    {
+      "id": "e021",
+      "from": "FR",
+      "to": "AS",
+      "label": "義兄妹",
+      "type": "bond",
+      "curve": 5.9376176363794455,
+      "both": true
+    },
+    {
+      "id": "e022",
+      "from": "HW",
+      "to": "ST",
+      "label": "舊識",
+      "type": "bond",
+      "curve": -32.75534327448085,
+      "both": true
+    },
+    {
+      "id": "e023",
+      "from": "VK",
+      "to": "ST",
+      "label": "承諾帶他離開",
+      "type": "deal",
+      "curve": -15,
+      "both": false
+    },
+    {
+      "id": "e024",
+      "from": "NV",
+      "to": "HW",
+      "label": "舊識",
+      "type": "bond",
+      "curve": 11.059298001206656,
+      "both": true
+    },
+    {
+      "id": "e025",
+      "from": "NV",
+      "to": "VK",
+      "label": "共同計畫",
+      "type": "deal",
+      "curve": -2.5208897653307965,
+      "both": true
+    },
+    {
+      "id": "e026",
+      "from": "NV",
+      "to": "LS",
+      "label": "團長",
+      "type": "hierarchy",
+      "curve": -25,
+      "both": false
+    },
+    {
+      "id": "e027",
+      "from": "NV",
+      "to": "XB",
+      "label": "團長",
+      "type": "hierarchy",
+      "curve": 15,
+      "both": false
+    },
+    {
+      "id": "e028",
+      "from": "NV",
+      "to": "YY",
+      "label": "團長",
+      "type": "hierarchy",
+      "curve": 55,
+      "both": false
+    },
+    {
+      "id": "e029",
+      "from": "RM",
+      "to": "HW",
+      "label": "逮捕／追查",
+      "type": "conflict",
+      "curve": 16.128673945514564,
+      "both": false
+    },
+    {
+      "id": "e030",
+      "from": "MA",
+      "to": "RL",
+      "label": "隊長",
+      "type": "hierarchy",
+      "curve": -8.333729600782414,
+      "both": false
+    },
+    {
+      "id": "e031",
+      "from": "MA",
+      "to": "KT",
+      "label": "隊長",
+      "type": "hierarchy",
+      "curve": 30,
+      "both": false
+    },
+    {
+      "id": "e032",
+      "from": "MA",
+      "to": "NV",
+      "label": "互相利用",
+      "type": "deal",
+      "curve": -60.69092519446727,
+      "both": true
+    },
+    {
+      "id": "e033",
+      "from": "MA",
+      "to": "TM",
+      "label": "企圖利用",
+      "type": "conflict",
+      "curve": -168.44026454922857,
+      "both": false
+    },
+    {
+      "id": "e034",
+      "from": "MA",
+      "to": "WT",
+      "label": "企圖扳倒",
+      "type": "conflict",
+      "curve": 6.5591981881259915,
+      "both": false
+    },
+    {
+      "id": "e035",
+      "from": "RL",
+      "to": "HW",
+      "label": "右手遭斬斷",
+      "type": "conflict",
+      "curve": 158.32743402203286,
+      "both": false
+    },
+    {
+      "id": "e036",
+      "from": "WT",
+      "to": "MOM",
+      "label": "夫妻",
+      "type": "family",
+      "curve": 0,
+      "both": true
+    },
+    {
+      "id": "e037",
+      "from": "YL",
+      "to": "XV",
+      "label": "合作",
+      "type": "deal",
+      "curve": 0,
+      "both": true
+    },
+    {
+      "id": "e038",
+      "from": "XV",
+      "to": "HW",
+      "label": "偷走寶石",
+      "type": "conflict",
+      "curve": 0,
+      "both": false
+    },
+    {
+      "id": "e039",
+      "from": "TM",
+      "to": "GL",
+      "label": "搶走綠隱石",
+      "type": "conflict",
+      "curve": 10.264263782646774,
+      "both": false
+    },
+    {
+      "id": "e040",
+      "from": "VK",
+      "to": "OL",
+      "label": "刺殺",
+      "type": "conflict",
+      "curve": 74.4608975679124,
+      "both": false
+    },
+    {
+      "id": "e041",
+      "from": "GL",
+      "to": "VK",
+      "label": "轉交鳳凰霧",
+      "type": "deal",
+      "curve": -117.05539317194179,
+      "both": false
+    }
+  ],
+  "panels": [
+    {
+      "id": "panel-blitz",
+      "title": "布利茲政府線",
+      "subtitle": "BLITZ · INVESTIGATION / COMMAND",
+      "x": 70,
+      "y": 70,
+      "width": 760,
+      "height": 550,
+      "colors": {
+        "fill": "#edf2fb",
+        "stroke": "#d4deee",
+        "text": "#5b6875"
+      }
+    },
+    {
+      "id": "panel-family",
+      "title": "沃爾特家族",
+      "subtitle": "FAMILY · WALTER / TIM / ANNA",
+      "x": 870,
+      "y": 70,
+      "width": 850,
+      "height": 570,
+      "colors": {
+        "fill": "#fff8eb",
+        "stroke": "#efdfbd",
+        "text": "#5b6875"
+      }
+    },
+    {
+      "id": "panel-mine",
+      "title": "西北部礦坑與同行者",
+      "subtitle": "NORTHWEST MINE · LOCAL ALLIES",
+      "x": 70,
+      "y": 670,
+      "width": 760,
+      "height": 700,
+      "colors": {
+        "fill": "#f4f0e9",
+        "stroke": "#e6dac9",
+        "text": "#5b6875"
+      }
+    },
+    {
+      "id": "panel-test",
+      "title": "提姆與測試線",
+      "subtitle": "TIM · TRAINING / ELITE KNIGHT TEST",
+      "x": 870,
+      "y": 670,
+      "width": 850,
+      "height": 850,
+      "colors": {
+        "fill": "#f2f5f7",
+        "stroke": "#dce3e8",
+        "text": "#5b6875"
+      }
+    },
+    {
+      "id": "panel-nova",
+      "title": "克里格人與諾娃團",
+      "subtitle": "KRIEGER · NOVA GROUP",
+      "x": 1770,
+      "y": 70,
+      "width": 850,
+      "height": 850,
+      "colors": {
+        "fill": "#edf7f3",
+        "stroke": "#d2e8dc",
+        "text": "#5b6875"
+      }
+    },
+    {
+      "id": "panel-marcus",
+      "title": "馬庫斯陣營",
+      "subtitle": "MARCUS · CULT / FIELD TEAM",
+      "x": 1770,
+      "y": 990,
+      "width": 850,
+      "height": 680,
+      "colors": {
+        "fill": "#fff0ef",
+        "stroke": "#f0d7d5",
+        "text": "#5b6875"
+      }
+    },
+    {
+      "id": "panel-market",
+      "title": "黑市關係",
+      "subtitle": "BLACK MARKET · GLEN / MINA",
+      "x": 70,
+      "y": 1410,
+      "width": 760,
+      "height": 290,
+      "colors": {
+        "fill": "#f5effa",
+        "stroke": "#e5d8f0",
+        "text": "#5b6875"
+      }
+    }
+  ],
+  "factions": [
+    {
+      "id": "blitz",
+      "name": "布利茲政府",
+      "colors": {
+        "fill": "#eaf1ff",
+        "stroke": "#4b73c8",
+        "text": "#1c315a"
+      }
+    },
+    {
+      "id": "family",
+      "name": "沃爾特家族",
+      "colors": {
+        "fill": "#fff4df",
+        "stroke": "#ce9233",
+        "text": "#594016"
+      }
+    },
+    {
+      "id": "mine",
+      "name": "礦坑",
+      "colors": {
+        "fill": "#f2ece4",
+        "stroke": "#99774a",
+        "text": "#4b3822"
+      }
+    },
+    {
+      "id": "krieger",
+      "name": "克里格人",
+      "colors": {
+        "fill": "#e6f6fc",
+        "stroke": "#2499bd",
+        "text": "#12495b"
+      }
+    },
+    {
+      "id": "neutral",
+      "name": "中立",
+      "colors": {
+        "fill": "#edf0f3",
+        "stroke": "#667888",
+        "text": "#293845"
+      }
+    },
+    {
+      "id": "test",
+      "name": "測試／騎士團",
+      "colors": {
+        "fill": "#fff9dc",
+        "stroke": "#c4a322",
+        "text": "#554814"
+      }
+    },
+    {
+      "id": "nova",
+      "name": "諾娃傭兵團",
+      "colors": {
+        "fill": "#e8f6ed",
+        "stroke": "#369365",
+        "text": "#174d31"
+      }
+    },
+    {
+      "id": "marcus",
+      "name": "馬庫斯陣營",
+      "colors": {
+        "fill": "#fdeaea",
+        "stroke": "#d45a5a",
+        "text": "#591d1d"
+      }
+    },
+    {
+      "id": "market",
+      "name": "黑市",
+      "colors": {
+        "fill": "#f2eafa",
+        "stroke": "#8960b2",
+        "text": "#3b2450"
+      }
+    },
+    {
+      "id": "SG",
+      "name": "西格爾",
+      "colors": {
+        "fill": "#e6f6fc",
+        "stroke": "#2499bd",
+        "text": "#12495b"
+      }
+    }
+  ],
+  "races": [
+    {
+      "id": "blitz",
+      "name": "布利茲",
+      "colors": {
+        "fill": "#fff1c9",
+        "stroke": "#d5a329",
+        "text": "#59420c"
+      }
+    },
+    {
+      "id": "krieger",
+      "name": "克里格",
+      "colors": {
+        "fill": "#dceeff",
+        "stroke": "#3979c8",
+        "text": "#173e70"
+      }
+    },
+    {
+      "id": "siegel",
+      "name": "西格爾",
+      "colors": {
+        "fill": "#eee3ff",
+        "stroke": "#8a5bc5",
+        "text": "#49266f"
+      }
+    },
+    {
+      "id": "mixed",
+      "name": "混種人",
+      "colors": {
+        "fill": "#ef7777",
+        "stroke": "#a66db7",
+        "text": "#342044"
+      },
+      "gradient": [
+        "#ef7777",
+        "#e8b64f",
+        "#8cc66b",
+        "#55b9c7",
+        "#8a83d5",
+        "#d17bbd"
+      ]
+    },
+    {
+      "id": "unknown",
+      "name": "未知",
+      "colors": {
+        "fill": "#e5e9ed",
+        "stroke": "#788592",
+        "text": "#3c4853"
+      }
+    }
+  ],
+  "relationColors": {
+    "family": "#c58a2f",
+    "hierarchy": "#4775bb",
+    "bond": "#718096",
+    "conflict": "#d45a5a",
+    "deal": "#8b63b6",
+    "identity": "#1796a0"
+  }
+}

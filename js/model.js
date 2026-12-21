@@ -1,0 +1,403 @@
+import {
+  FALLBACK_FACTION,
+  FALLBACK_RACE,
+  NODE_H,
+  NODE_W,
+  RELATION_TYPES,
+  SCHEMA_VERSION,
+} from './constants.js';
+
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+function clone(value) {
+  return structuredClone(value);
+}
+
+function isRecord(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function text(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function finite(value, min = -100000, max = 100000) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function colorsValid(colors) {
+  return (
+    isRecord(colors) &&
+    HEX_PATTERN.test(colors.fill ?? '') &&
+    HEX_PATTERN.test(colors.stroke ?? '') &&
+    HEX_PATTERN.test(colors.text ?? '')
+  );
+}
+
+function assertId(value, label) {
+  if (typeof value !== 'string' || !ID_PATTERN.test(value) || value.length > 64) {
+    throw new Error(`${label}只能使用英文字母、數字、底線與連字號`);
+  }
+}
+
+function assertName(value, label) {
+  if (!text(value)) throw new Error(`${label}不可空白`);
+  if (value.trim().length > 80) throw new Error(`${label}不可超過 80 字`);
+}
+
+function assertNode(doc, node) {
+  assertId(node.id, '人物識別碼');
+  assertName(node.name, '人物姓名');
+  if (!finite(node.x) || !finite(node.y)) throw new Error('人物座標必須是有效數字');
+  if (!doc.factions.some((item) => item.id === node.faction)) {
+    throw new Error('所選陣營不存在，請重新選擇');
+  }
+  if (!doc.races.some((item) => item.id === node.race)) {
+    throw new Error('所選種族不存在，請重新選擇');
+  }
+}
+
+function assertEdge(doc, edge) {
+  assertId(edge.id, '連線識別碼');
+  if (!text(edge.label)) throw new Error('請填寫關係描述');
+  if (!RELATION_TYPES.includes(edge.type)) throw new Error('關係類型無效');
+  if (!finite(edge.curve, -5000, 5000)) throw new Error('曲線弧度必須是有效數字');
+  if (!doc.nodes.some((node) => node.id === edge.from)) throw new Error('起點人物不存在');
+  if (!doc.nodes.some((node) => node.id === edge.to)) throw new Error('終點人物不存在');
+  if (edge.from === edge.to) throw new Error('起點與終點不能是同一位人物');
+  for (const anchor of [edge.anchorFrom, edge.anchorTo]) {
+    if (anchor === undefined) continue;
+    if (
+      !isRecord(anchor) ||
+      !finite(anchor.x, 0, NODE_W) ||
+      !finite(anchor.y, 0, NODE_H)
+    ) {
+      throw new Error('連線端點超出人物卡片範圍');
+    }
+  }
+}
+
+function assertPanel(panel) {
+  assertId(panel.id, '方框識別碼');
+  if (!text(panel.title)) throw new Error('方框標題不可空白');
+  if (!finite(panel.x) || !finite(panel.y)) throw new Error('方框位置必須是有效數字');
+  if (!finite(panel.width, 80, 20000) || !finite(panel.height, 60, 20000)) {
+    throw new Error('方框寬度至少 80、高度至少 60');
+  }
+  if (!colorsValid(panel.colors)) throw new Error('方框顏色格式錯誤');
+}
+
+function assertFactionColors(colors) {
+  if (!colorsValid(colors)) throw new Error('陣營顏色格式錯誤');
+}
+
+function assertRace(race) {
+  assertId(race.id, '種族識別碼');
+  assertName(race.name, '種族名稱');
+  assertFactionColors(race.colors);
+  if (race.gradient !== undefined) {
+    if (
+      !Array.isArray(race.gradient) ||
+      race.gradient.length < 2 ||
+      race.gradient.length > 8 ||
+      race.gradient.some((color) => !HEX_PATTERN.test(color))
+    ) {
+      throw new Error('種族漸層需要 2 到 8 個有效的十六進位色碼');
+    }
+  }
+}
+
+/** Used for the file loaded from the repository and for manual edits. */
+export function validateDocument(doc) {
+  if (!isRecord(doc)) return 'JSON 最外層必須是完整文件物件';
+  if (doc.schemaVersion !== SCHEMA_VERSION) {
+    return `不支援的文件版本：${String(doc.schemaVersion)}（目前需要 ${SCHEMA_VERSION}）`;
+  }
+  if (!Array.isArray(doc.nodes) || !Array.isArray(doc.edges) || !Array.isArray(doc.panels)) {
+    return '文件缺少 nodes、edges 或 panels 陣列';
+  }
+  if (!Array.isArray(doc.factions) || !Array.isArray(doc.races)) {
+    return '文件缺少 factions 或 races 陣列';
+  }
+  if (!isRecord(doc.relationColors)) return '文件缺少 relationColors 設定';
+
+  const factionIds = new Set();
+  const factionNames = new Set();
+  for (const faction of doc.factions) {
+    if (!isRecord(faction) || !ID_PATTERN.test(faction.id ?? '') || !text(faction.name)) {
+      return '陣營資料格式錯誤：需要有效的 id 與 name';
+    }
+    if (factionIds.has(faction.id)) return `陣營識別碼重複：${faction.id}`;
+    if (factionNames.has(faction.name)) return `陣營名稱重複：${faction.name}`;
+    if (!colorsValid(faction.colors)) return `陣營「${faction.name}」的顏色格式錯誤`;
+    factionIds.add(faction.id);
+    factionNames.add(faction.name);
+  }
+  if (!factionIds.has(FALLBACK_FACTION)) return '文件必須保留 neutral（中立）陣營';
+
+  const raceIds = new Set();
+  const raceNames = new Set();
+  for (const race of doc.races) {
+    if (!isRecord(race) || !ID_PATTERN.test(race.id ?? '') || !text(race.name)) {
+      return '種族資料格式錯誤：需要有效的 id 與 name';
+    }
+    if (raceIds.has(race.id)) return `種族識別碼重複：${race.id}`;
+    if (raceNames.has(race.name)) return `種族名稱重複：${race.name}`;
+    if (!colorsValid(race.colors)) return `種族「${race.name}」的顏色格式錯誤`;
+    if (race.gradient !== undefined) {
+      if (
+        !Array.isArray(race.gradient) ||
+        race.gradient.length < 2 ||
+        race.gradient.length > 8 ||
+        race.gradient.some((color) => !HEX_PATTERN.test(color))
+      ) {
+        return `種族「${race.name}」的漸層色碼格式錯誤`;
+      }
+    }
+    raceIds.add(race.id);
+    raceNames.add(race.name);
+  }
+  if (!raceIds.has(FALLBACK_RACE)) return '文件必須保留 unknown（未知）種族';
+
+  const nodeIds = new Set();
+  for (const node of doc.nodes) {
+    if (!isRecord(node) || !ID_PATTERN.test(node.id ?? '') || !text(node.name)) {
+      return '人物資料格式錯誤：需要有效的 id 與 name';
+    }
+    if (nodeIds.has(node.id)) return `人物識別碼重複：${node.id}`;
+    if (!factionIds.has(node.faction)) return `人物「${node.name}」指向不存在的陣營 ${node.faction}`;
+    if (!raceIds.has(node.race)) return `人物「${node.name}」指向不存在的種族 ${node.race}`;
+    if (!finite(node.x) || !finite(node.y)) return `人物「${node.name}」的座標無效`;
+    nodeIds.add(node.id);
+  }
+
+  const edgeIds = new Set();
+  for (const edge of doc.edges) {
+    if (!isRecord(edge) || !ID_PATTERN.test(edge.id ?? '')) return '連線缺少有效的 id';
+    if (edgeIds.has(edge.id)) return `連線識別碼重複：${edge.id}`;
+    if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) return `連線「${edge.label ?? edge.id}」指向不存在的人物`;
+    if (edge.from === edge.to) return `連線「${edge.label ?? edge.id}」不能連接同一人`;
+    if (!RELATION_TYPES.includes(edge.type)) return `連線「${edge.label ?? edge.id}」的類型無效`;
+    if (!text(edge.label)) return `連線 ${edge.id} 缺少描述`;
+    if (!finite(edge.curve ?? 0, -5000, 5000)) return `連線「${edge.label}」的曲線弧度無效`;
+    for (const anchor of [edge.anchorFrom, edge.anchorTo]) {
+      if (anchor === undefined) continue;
+      if (!isRecord(anchor) || !finite(anchor.x, 0, NODE_W) || !finite(anchor.y, 0, NODE_H)) {
+        return `連線「${edge.label}」的端點無效`;
+      }
+    }
+    edgeIds.add(edge.id);
+  }
+
+  const panelIds = new Set();
+  for (const panel of doc.panels) {
+    if (!isRecord(panel) || !ID_PATTERN.test(panel.id ?? '') || !text(panel.title)) {
+      return '方框資料格式錯誤：需要有效的 id 與 title';
+    }
+    if (panelIds.has(panel.id)) return `方框識別碼重複：${panel.id}`;
+    if (!finite(panel.x) || !finite(panel.y) || !finite(panel.width, 80, 20000) || !finite(panel.height, 60, 20000)) {
+      return `方框「${panel.title}」的位置或尺寸無效`;
+    }
+    if (!colorsValid(panel.colors)) return `方框「${panel.title}」的顏色格式錯誤`;
+    panelIds.add(panel.id);
+  }
+
+  for (const type of RELATION_TYPES) {
+    if (!HEX_PATTERN.test(doc.relationColors[type] ?? '')) {
+      return `relationColors.${type} 必須是 #RRGGBB 色碼`;
+    }
+  }
+  return null;
+}
+
+export function cloneDocument(doc) {
+  return clone(doc);
+}
+
+export function relatedEdges(doc, nodeId) {
+  return doc.edges.filter((edge) => edge.from === nodeId || edge.to === nodeId);
+}
+
+export function toggleSelection(currentId, id) {
+  return currentId === id ? null : id;
+}
+
+export function uniqueId(prefix, existingIds) {
+  const existing = new Set(existingIds);
+  let counter = 1;
+  while (existing.has(`${prefix}${counter}`)) counter += 1;
+  return `${prefix}${counter}`;
+}
+
+/* ------------------------------- Nodes ---------------------------------- */
+
+export function addNode(doc, node) {
+  if (doc.nodes.some((item) => item.id === node.id)) {
+    throw new Error(`人物識別碼已存在：${node.id}`);
+  }
+  const next = clone(doc);
+  const copy = clone(node);
+  assertNode(next, copy);
+  next.nodes.push(copy);
+  return next;
+}
+
+export function replaceNode(doc, originalId, nextNode) {
+  const index = doc.nodes.findIndex((node) => node.id === originalId);
+  if (index < 0) throw new Error('找不到要編輯的人物');
+  if (nextNode.id !== originalId && doc.nodes.some((node) => node.id === nextNode.id)) {
+    throw new Error(`人物識別碼已存在：${nextNode.id}`);
+  }
+  const next = clone(doc);
+  assertNode(next, nextNode);
+  next.nodes[index] = clone(nextNode);
+  if (nextNode.id !== originalId) {
+    next.edges = next.edges.map((edge) => ({
+      ...edge,
+      from: edge.from === originalId ? nextNode.id : edge.from,
+      to: edge.to === originalId ? nextNode.id : edge.to,
+    }));
+  }
+  return next;
+}
+
+export function deleteNode(doc, nodeId) {
+  const next = clone(doc);
+  next.nodes = next.nodes.filter((node) => node.id !== nodeId);
+  next.edges = next.edges.filter((edge) => edge.from !== nodeId && edge.to !== nodeId);
+  return next;
+}
+
+/* ------------------------------- Edges ---------------------------------- */
+
+export function addEdge(doc, edge) {
+  if (doc.edges.some((item) => item.id === edge.id)) {
+    throw new Error(`連線識別碼已存在：${edge.id}`);
+  }
+  const next = clone(doc);
+  const copy = clone(edge);
+  copy.curve = Number.isFinite(Number(copy.curve)) ? Number(copy.curve) : 0;
+  copy.both = Boolean(copy.both);
+  assertEdge(next, copy);
+  next.edges.push(copy);
+  return next;
+}
+
+export function replaceEdge(doc, nextEdge) {
+  const index = doc.edges.findIndex((edge) => edge.id === nextEdge.id);
+  if (index < 0) throw new Error('找不到要編輯的連線');
+  const next = clone(doc);
+  const copy = clone(nextEdge);
+  copy.curve = Number.isFinite(Number(copy.curve)) ? Number(copy.curve) : 0;
+  copy.both = Boolean(copy.both);
+  assertEdge(next, copy);
+  next.edges[index] = copy;
+  return next;
+}
+
+export function deleteEdge(doc, edgeId) {
+  const next = clone(doc);
+  next.edges = next.edges.filter((edge) => edge.id !== edgeId);
+  return next;
+}
+
+/* ------------------------------ Factions -------------------------------- */
+
+export function addFaction(doc, faction) {
+  assertFactionColors(faction.colors);
+  assertId(faction.id, '陣營識別碼');
+  assertName(faction.name, '陣營名稱');
+  if (doc.factions.some((item) => item.id === faction.id)) throw new Error(`陣營識別碼已存在：${faction.id}`);
+  if (doc.factions.some((item) => item.name === faction.name.trim())) throw new Error(`陣營名稱已存在：${faction.name}`);
+  const next = clone(doc);
+  next.factions.push({ ...clone(faction), name: faction.name.trim() });
+  return next;
+}
+
+export function replaceFaction(doc, factionId, nextFaction) {
+  const index = doc.factions.findIndex((item) => item.id === factionId);
+  if (index < 0) throw new Error('找不到要編輯的陣營');
+  if (nextFaction.id !== factionId) throw new Error('陣營識別碼建立後不可修改');
+  assertFactionColors(nextFaction.colors);
+  assertName(nextFaction.name, '陣營名稱');
+  if (doc.factions.some((item) => item.id !== factionId && item.name === nextFaction.name.trim())) {
+    throw new Error(`陣營名稱已存在：${nextFaction.name}`);
+  }
+  const next = clone(doc);
+  next.factions[index] = { ...clone(nextFaction), name: nextFaction.name.trim() };
+  return next;
+}
+
+export function deleteFaction(doc, factionId) {
+  if (factionId === FALLBACK_FACTION) throw new Error('「中立」是刪除時的預設歸屬，不能刪除');
+  const next = clone(doc);
+  next.nodes = next.nodes.map((node) =>
+    node.faction === factionId ? { ...node, faction: FALLBACK_FACTION } : node,
+  );
+  next.factions = next.factions.filter((item) => item.id !== factionId);
+  return next;
+}
+
+/* ------------------------------- Races ---------------------------------- */
+
+export function addRace(doc, race) {
+  assertRace(race);
+  if (doc.races.some((item) => item.id === race.id)) throw new Error(`種族識別碼已存在：${race.id}`);
+  if (doc.races.some((item) => item.name === race.name.trim())) throw new Error(`種族名稱已存在：${race.name}`);
+  const next = clone(doc);
+  const copy = { ...clone(race), name: race.name.trim() };
+  if (copy.gradient === undefined) delete copy.gradient;
+  next.races.push(copy);
+  return next;
+}
+
+export function replaceRace(doc, raceId, nextRace) {
+  const index = doc.races.findIndex((item) => item.id === raceId);
+  if (index < 0) throw new Error('找不到要編輯的種族');
+  if (nextRace.id !== raceId) throw new Error('種族識別碼建立後不可修改');
+  assertRace(nextRace);
+  if (doc.races.some((item) => item.id !== raceId && item.name === nextRace.name.trim())) {
+    throw new Error(`種族名稱已存在：${nextRace.name}`);
+  }
+  const next = clone(doc);
+  const copy = { ...clone(nextRace), name: nextRace.name.trim() };
+  if (copy.gradient === undefined) delete copy.gradient;
+  next.races[index] = copy;
+  return next;
+}
+
+export function deleteRace(doc, raceId) {
+  if (raceId === FALLBACK_RACE) throw new Error('「未知」是刪除時的預設歸屬，不能刪除');
+  const next = clone(doc);
+  next.nodes = next.nodes.map((node) =>
+    node.race === raceId ? { ...node, race: FALLBACK_RACE } : node,
+  );
+  next.races = next.races.filter((item) => item.id !== raceId);
+  return next;
+}
+
+/* ------------------------------- Panels --------------------------------- */
+
+export function addPanel(doc, panel) {
+  assertPanel(panel);
+  if (doc.panels.some((item) => item.id === panel.id)) throw new Error(`方框識別碼已存在：${panel.id}`);
+  const next = clone(doc);
+  next.panels.push(clone(panel));
+  return next;
+}
+
+export function replacePanel(doc, nextPanel) {
+  const index = doc.panels.findIndex((panel) => panel.id === nextPanel.id);
+  if (index < 0) throw new Error('找不到要編輯的方框');
+  assertPanel(nextPanel);
+  const next = clone(doc);
+  next.panels[index] = clone(nextPanel);
+  return next;
+}
+
+export function deletePanel(doc, panelId) {
+  const next = clone(doc);
+  next.panels = next.panels.filter((panel) => panel.id !== panelId);
+  return next;
+}

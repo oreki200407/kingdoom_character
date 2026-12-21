@@ -1,0 +1,7 @@
+# local verification screenshots
+test-artifacts/
+
+# editor / OS noise
+.DS_Store
+Thumbs.db
+*.log
