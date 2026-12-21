@@ -42,6 +42,8 @@ const dom = {
 };
 
 const THEME_STORAGE_KEY = 'kingdom-theme';
+const EDIT_SESSION_KEY = 'kingdom-edit-session-v1';
+const EDIT_SESSION_VERSION = 1;
 
 const state = {
   doc: null,
@@ -57,6 +59,9 @@ const state = {
 
 let graph = null;
 let toastTimer = null;
+let draftSaveTimer = null;
+let draftStorageFailed = false;
+let draftStorageWarningShown = false;
 
 /* ------------------------------- Utilities ------------------------------- */
 
@@ -98,6 +103,101 @@ function wireImageFallback(container) {
       img.style.display = 'none';
     }, { once: true });
   });
+}
+
+/* -------------------------- Local edit session --------------------------- */
+
+/**
+ * While edit mode is active the working document and the last exported/loaded
+ * baseline live in localStorage. That keeps progress across reloads and closed
+ * tabs in this browser. Only leaving edit mode clears the draft.
+ */
+function readEditSession() {
+  let raw;
+  try {
+    raw = localStorage.getItem(EDIT_SESSION_KEY);
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!parsed || parsed.version !== EDIT_SESSION_VERSION) return null;
+  try {
+    if (model.validateDocument(parsed.doc) !== null) return null;
+  } catch {
+    return null;
+  }
+  let baselineSnapshot = null;
+  if (typeof parsed.baselineSnapshot === 'string') {
+    try {
+      const baselineDoc = JSON.parse(parsed.baselineSnapshot);
+      if (model.validateDocument(baselineDoc) === null) {
+        baselineSnapshot = snapshotOf(baselineDoc);
+      }
+    } catch {
+      // Fall back to the published modification.json baseline.
+    }
+  }
+  return { doc: parsed.doc, baselineSnapshot };
+}
+
+function persistEditSession() {
+  if (!state.editMode || !state.doc) return;
+  try {
+    localStorage.setItem(
+      EDIT_SESSION_KEY,
+      JSON.stringify({
+        version: EDIT_SESSION_VERSION,
+        doc: state.doc,
+        baselineSnapshot: state.baselineSnapshot,
+        savedAt: Date.now(),
+      }),
+    );
+    draftStorageFailed = false;
+  } catch {
+    draftStorageFailed = true;
+    if (!draftStorageWarningShown) {
+      draftStorageWarningShown = true;
+      showToast('此瀏覽器無法暫存編輯進度，離開頁面可能會遺失變更');
+    }
+  }
+}
+
+/** Batch rapid drag updates; pagehide/visibilitychange flush the latest state. */
+function scheduleEditSessionSave() {
+  if (!state.editMode) return;
+  if (draftSaveTimer !== null) window.clearTimeout(draftSaveTimer);
+  draftSaveTimer = window.setTimeout(() => {
+    draftSaveTimer = null;
+    persistEditSession();
+  }, 150);
+}
+
+function flushEditSessionSave() {
+  if (draftSaveTimer !== null) {
+    window.clearTimeout(draftSaveTimer);
+    draftSaveTimer = null;
+  }
+  persistEditSession();
+}
+
+function clearEditSession() {
+  if (draftSaveTimer !== null) {
+    window.clearTimeout(draftSaveTimer);
+    draftSaveTimer = null;
+  }
+  draftStorageFailed = false;
+  draftStorageWarningShown = false;
+  try {
+    localStorage.removeItem(EDIT_SESSION_KEY);
+  } catch {
+    // Storage can be unavailable in private modes; nothing else to clear.
+  }
 }
 
 /* ------------------------------ Rendering -------------------------------- */
@@ -191,6 +291,7 @@ function applyDoc(next, options = {}) {
     state.selectedId = null;
   }
   state.dirty = snapshotOf(next) !== state.baselineSnapshot;
+  scheduleEditSessionSave();
   if (!options.transient) renderLegend();
   graph.update(graphState());
   updateEditUi();
@@ -333,7 +434,7 @@ function toggleEditMode() {
   if (state.editMode) {
     if (state.dirty) {
       const confirmed = window.confirm(
-        '尚有未匯出的變更。結束編輯模式會捨棄這些變更，並回到上一次匯出或載入的內容。\n\n仍要結束嗎？',
+        '尚有未匯出的變更。結束編輯模式會捨棄本機暫存的編輯進度，並回到上一次匯出或載入的內容。\n\n仍要結束嗎？',
       );
       if (!confirmed) return;
       state.doc = JSON.parse(state.baselineSnapshot);
@@ -343,8 +444,10 @@ function toggleEditMode() {
       }
     }
     state.editMode = false;
+    clearEditSession();
   } else {
     state.editMode = true;
+    flushEditSessionSave();
   }
   renderEverything();
 }
@@ -365,6 +468,7 @@ function exportJson() {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   state.baselineSnapshot = snapshot;
   state.dirty = false;
+  if (state.editMode) flushEditSessionSave();
   updateEditUi();
   showToast('已匯出 JSON 檔');
 }
@@ -1074,10 +1178,19 @@ async function boot() {
     const problem = model.validateDocument(parsed);
     if (problem) throw new Error(`modification.json 格式不符：${problem}`);
 
-    state.doc = parsed;
-    state.baselineSnapshot = snapshotOf(parsed);
-    state.dirty = false;
-    state.editMode = false;
+    const savedSession = readEditSession();
+    const publishedSnapshot = snapshotOf(parsed);
+    if (savedSession) {
+      state.doc = savedSession.doc;
+      state.baselineSnapshot = savedSession.baselineSnapshot ?? publishedSnapshot;
+      state.dirty = snapshotOf(state.doc) !== state.baselineSnapshot;
+      state.editMode = true;
+    } else {
+      state.doc = parsed;
+      state.baselineSnapshot = publishedSnapshot;
+      state.dirty = false;
+      state.editMode = false;
+    }
     state.selectedId = null;
     state.search = '';
     state.activeFilter = 'all';
@@ -1092,6 +1205,10 @@ async function boot() {
     graph.update(graphState(), { fit: true });
     updateEditUi();
     renderProfileCard();
+    if (savedSession) {
+      flushEditSessionSave();
+      showToast(state.dirty ? '已還原上次未結束的編輯進度' : '已還原上次的編輯模式');
+    }
   } catch (error) {
     showStateError(error instanceof Error ? error.message : '無法載入資料');
   }
@@ -1180,8 +1297,17 @@ window.addEventListener('keydown', (event) => {
   selectNode(null);
 });
 
+// Progress survives reloads and tab closes in this browser via localStorage.
+window.addEventListener('pagehide', () => {
+  if (state.editMode) flushEditSessionSave();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && state.editMode) flushEditSessionSave();
+});
 window.addEventListener('beforeunload', (event) => {
-  if (!state.dirty) return;
+  if (state.editMode) flushEditSessionSave();
+  // Only fall back to the native warning when localStorage itself is unavailable.
+  if (!state.editMode || !state.dirty || !draftStorageFailed) return;
   event.preventDefault();
   event.returnValue = '';
 });
