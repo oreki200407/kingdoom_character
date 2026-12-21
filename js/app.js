@@ -50,6 +50,7 @@ const state = {
   baselineSnapshot: '',
   dirty: false,
   editMode: false,
+  editSessionActive: false,
   selectedId: null,
   search: '',
   activeFilter: 'all',
@@ -60,7 +61,6 @@ const state = {
 let graph = null;
 let toastTimer = null;
 let draftSaveTimer = null;
-let draftStorageFailed = false;
 let draftStorageWarningShown = false;
 
 /* ------------------------------- Utilities ------------------------------- */
@@ -108,9 +108,11 @@ function wireImageFallback(container) {
 /* -------------------------- Local edit session --------------------------- */
 
 /**
- * While edit mode is active the working document and the last exported/loaded
- * baseline live in localStorage. That keeps progress across reloads and closed
- * tabs in this browser. Only leaving edit mode clears the draft.
+ * The working document and the last exported/loaded baseline live in
+ * localStorage while an edit session is open. Ending edit mode keeps both, so
+ * the preview still shows the edits and re-entering edit mode continues them.
+ * Only leaving/closing the page clears the session (after the unexported-change
+ * warning when needed).
  */
 function readEditSession() {
   let raw;
@@ -147,7 +149,7 @@ function readEditSession() {
 }
 
 function persistEditSession() {
-  if (!state.editMode || !state.doc) return;
+  if (!state.editSessionActive || !state.doc) return;
   try {
     localStorage.setItem(
       EDIT_SESSION_KEY,
@@ -158,9 +160,7 @@ function persistEditSession() {
         savedAt: Date.now(),
       }),
     );
-    draftStorageFailed = false;
   } catch {
-    draftStorageFailed = true;
     if (!draftStorageWarningShown) {
       draftStorageWarningShown = true;
       showToast('此瀏覽器無法暫存編輯進度，離開頁面可能會遺失變更');
@@ -168,7 +168,7 @@ function persistEditSession() {
   }
 }
 
-/** Batch rapid drag updates; pagehide/visibilitychange flush the latest state. */
+/** Batch rapid drag updates; tab switches and export flush the latest state. */
 function scheduleEditSessionSave() {
   if (!state.editMode) return;
   if (draftSaveTimer !== null) window.clearTimeout(draftSaveTimer);
@@ -191,8 +191,8 @@ function clearEditSession() {
     window.clearTimeout(draftSaveTimer);
     draftSaveTimer = null;
   }
-  draftStorageFailed = false;
   draftStorageWarningShown = false;
+  state.editSessionActive = false;
   try {
     localStorage.removeItem(EDIT_SESSION_KEY);
   } catch {
@@ -225,7 +225,9 @@ function updateEditUi() {
   dom.editToggle.textContent = state.editMode ? '✓ 結束編輯' : '✎ 編輯模式';
   dom.editToggle.classList.toggle('active', state.editMode);
   dom.editToggle.setAttribute('aria-pressed', String(state.editMode));
-  dom.editStatus.hidden = !state.editMode;
+  // Keep the unsaved badge visible after leaving edit mode too, until the
+  // changes are exported or the page is closed.
+  dom.editStatus.hidden = !state.editMode && !state.dirty;
   dom.editStatus.textContent = state.dirty ? '有未匯出的變更' : '沒有未匯出的變更';
   dom.editStatus.className = `save-status ${state.dirty ? 'dirty' : 'saved'}`;
   dom.canvasHint.textContent = state.editMode
@@ -432,21 +434,12 @@ dom.profileCard.addEventListener('click', (event) => {
 
 function toggleEditMode() {
   if (state.editMode) {
-    if (state.dirty) {
-      const confirmed = window.confirm(
-        '尚有未匯出的變更。結束編輯模式會捨棄本機暫存的編輯進度，並回到上一次匯出或載入的內容。\n\n仍要結束嗎？',
-      );
-      if (!confirmed) return;
-      state.doc = JSON.parse(state.baselineSnapshot);
-      state.dirty = false;
-      if (state.selectedId && !state.doc.nodes.some((node) => node.id === state.selectedId)) {
-        state.selectedId = null;
-      }
-    }
+    // Leaving edit mode only hides the editing tools. The edited document stays
+    // on screen and in localStorage, and re-entering edit mode continues it.
     state.editMode = false;
-    clearEditSession();
   } else {
     state.editMode = true;
+    state.editSessionActive = true;
     flushEditSessionSave();
   }
   renderEverything();
@@ -468,7 +461,7 @@ function exportJson() {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   state.baselineSnapshot = snapshot;
   state.dirty = false;
-  if (state.editMode) flushEditSessionSave();
+  if (state.editSessionActive) flushEditSessionSave();
   updateEditUi();
   showToast('已匯出 JSON 檔');
 }
@@ -1185,11 +1178,13 @@ async function boot() {
       state.baselineSnapshot = savedSession.baselineSnapshot ?? publishedSnapshot;
       state.dirty = snapshotOf(state.doc) !== state.baselineSnapshot;
       state.editMode = true;
+      state.editSessionActive = true;
     } else {
       state.doc = parsed;
       state.baselineSnapshot = publishedSnapshot;
       state.dirty = false;
       state.editMode = false;
+      state.editSessionActive = false;
     }
     state.selectedId = null;
     state.search = '';
@@ -1297,17 +1292,30 @@ window.addEventListener('keydown', (event) => {
   selectNode(null);
 });
 
-// Progress survives reloads and tab closes in this browser via localStorage.
-window.addEventListener('pagehide', () => {
-  if (state.editMode) flushEditSessionSave();
-});
+// While the page stays open, the edit session lives in localStorage. Switching
+// tabs flushes the latest draft; actually leaving the page clears it, so an
+// unexported session is discarded after the warning below (if there was one).
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && state.editMode) flushEditSessionSave();
+  if (document.visibilityState === 'hidden' && state.editSessionActive) {
+    flushEditSessionSave();
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (state.editSessionActive) clearEditSession();
+});
+window.addEventListener('pageshow', (event) => {
+  // Returning via the back/forward cache keeps the in-memory edits; resume the
+  // local session so they are persisted again.
+  if (event.persisted && state.doc && (state.editMode || state.dirty)) {
+    state.editSessionActive = true;
+    flushEditSessionSave();
+    updateEditUi();
+  }
 });
 window.addEventListener('beforeunload', (event) => {
-  if (state.editMode) flushEditSessionSave();
-  // Only fall back to the native warning when localStorage itself is unavailable.
-  if (!state.editMode || !state.dirty || !draftStorageFailed) return;
+  if (!state.dirty) return;
+  // The browser shows its standard "leave site?" prompt. If the user leaves,
+  // pagehide discards the local draft; if they stay, it remains untouched.
   event.preventDefault();
   event.returnValue = '';
 });
