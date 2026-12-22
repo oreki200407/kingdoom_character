@@ -1,10 +1,18 @@
+/**
+ * Geometry helpers for edge curves, node boundaries, hit thresholds, and
+ * viewport fitting. Kept free of DOM/state so calculations stay pure.
+ */
 import { CANVAS_H, CANVAS_W, NODE_H, NODE_W } from './constants.js';
 
 export const CONTENT_PADDING = 48;
 
+/* ---------------------------- Node coordinates ---------------------------- */
+
 export function nodePositionMap(doc) {
   return Object.fromEntries(doc.nodes.map((node) => [node.id, { x: node.x, y: node.y }]));
 }
+
+/* ------------------------ Edge geometry & anchors ------------------------- */
 
 export function rectBoundaryToward(cx, cy, tx, ty) {
   const dx = tx - cx;
@@ -73,6 +81,8 @@ export function projectToNodeBoundary(pt, nodeTopLeft) {
   candidates.sort((a, b) => a.d - b.d);
   return { x: candidates[0].x, y: candidates[0].y };
 }
+
+/* ------------------------- Content bounds & fit --------------------------- */
 
 function quadraticExtremeT(p0, p1, p2) {
   const denom = p0 - 2 * p1 + p2;
@@ -153,6 +163,8 @@ export function computeFit(doc, viewW = CANVAS_W, viewH = CANVAS_H) {
   const y = (viewH - bounds.height * fitScale) / 2 - bounds.y * fitScale;
   return { fitScale, x, y, k: 1 };
 }
+
+/* ----------------------------- Drag helpers ------------------------------- */
 
 export function exceedsDragThreshold(start, current, thresholdPx = 4) {
   return Math.hypot(current.x - start.x, current.y - start.y) > thresholdPx;

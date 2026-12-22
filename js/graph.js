@@ -1,3 +1,8 @@
+/**
+ * GraphView: renders the relationship graph as SVG and owns viewport
+ * panning/zooming, two-finger pinch zoom, and pointer-based editing on the
+ * canvas. Document mutations are reported to callbacks, never applied here.
+ */
 import { CANVAS_H, CANVAS_W, NODE_H, NODE_W, RELATION_TYPES } from './constants.js';
 import {
   computeFit,
@@ -7,11 +12,23 @@ import {
   projectToNodeBoundary,
 } from './geometry.js';
 
+/* ------------------------------ Constants ------------------------------- */
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 const PANEL_MIN_W = 160;
 const PANEL_MIN_H = 120;
 const PANEL_CORNERS = ['nw', 'ne', 'sw', 'se'];
+
+/** Square avatar geometry inside a 224 x 88 node card. */
+const AVATAR_X = 8;
+const AVATAR_Y = 8;
+const AVATAR_SIZE = 72;
+const AVATAR_RX = 12;
+const NODE_TEXT_X = 92;
+const ROLE_MAX_CHARS = 9;
+
+/* ------------------------------- Helpers -------------------------------- */
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -30,14 +47,6 @@ function safeDomId(value) {
 function round1(value) {
   return Math.round(value * 10) / 10;
 }
-
-/** Square avatar geometry inside a 224 x 88 node card. */
-const AVATAR_X = 8;
-const AVATAR_Y = 8;
-const AVATAR_SIZE = 72;
-const AVATAR_RX = 12;
-const NODE_TEXT_X = 92;
-const ROLE_MAX_CHARS = 9;
 
 function avatarInitial(name) {
   const cleaned = Array.from(String(name ?? '').replace(/[^\p{L}\p{N}]/gu, ''));
@@ -86,6 +95,8 @@ export class GraphView {
     this.svg.addEventListener('wheel', (event) => this.onWheel(event), { passive: false });
     this.svg.addEventListener('keydown', (event) => this.onKeyDown(event));
   }
+
+  /* ----------------------------- View controls --------------------------- */
 
   update(nextState, options = {}) {
     const first = !this.state.doc;
@@ -349,7 +360,7 @@ export class GraphView {
     });
   }
 
-  /* ----------------------------- Coordinates ---------------------------- */
+  /* ------------------------ Coordinates & captures ------------------------ */
 
   clientToSvg(client) {
     const matrix = this.svg.getScreenCTM();
@@ -387,6 +398,8 @@ export class GraphView {
   }
 
   /* ------------------------------- Events ------------------------------- */
+
+  /* ---- Two-finger pinch zoom ---- */
 
   startPinch() {
     const entries = [...this.pointers.entries()];
@@ -428,6 +441,8 @@ export class GraphView {
     };
     this.applyView();
   }
+
+  /* ---- Pointer interactions (pan, node, edge, panel) ---- */
 
   onPointerDown(event) {
     if (event.button !== 0) return;
@@ -739,6 +754,8 @@ export class GraphView {
       this.release(event.pointerId);
     }
   }
+
+  /* ---- Wheel & keyboard ---- */
 
   onWheel(event) {
     event.preventDefault();

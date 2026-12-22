@@ -1,3 +1,7 @@
+/** Shared constants: schema version, relation types, layout, and default palettes. */
+
+/* ---------------------------- Schema & relations -------------------------- */
+
 export const SCHEMA_VERSION = 1;
 
 export const RELATION_TYPES = ['family', 'hierarchy', 'bond', 'deal', 'conflict', 'identity'];
@@ -11,13 +15,19 @@ export const RELATION_TYPE_LABELS = {
   identity: '同族／身分',
 };
 
+/* ---------------------------- Canvas & node size -------------------------- */
+
 export const NODE_W = 224;
 export const NODE_H = 88;
 export const CANVAS_W = 2700;
 export const CANVAS_H = 1800;
 
+/* ----------------------------- Fallback values ---------------------------- */
+
 export const FALLBACK_FACTION = 'neutral';
 export const FALLBACK_RACE = 'unknown';
+
+/* ------------------------------ Default colors ---------------------------- */
 
 export const DEFAULT_PANEL_COLORS = { fill: '#eef5fc', stroke: '#9fc2e3', text: '#365b7d' };
 export const DEFAULT_FACTION_COLORS = { fill: '#eef2f7', stroke: '#6f8aa3', text: '#2e4052' };

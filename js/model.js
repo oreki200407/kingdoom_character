@@ -1,3 +1,8 @@
+/**
+ * Document model: schema validation and immutable add/replace/delete helpers.
+ * Every mutator clones the document and returns the next version; callers
+ * never mutate the current document in place.
+ */
 import {
   FALLBACK_FACTION,
   FALLBACK_RACE,
@@ -6,6 +11,8 @@ import {
   RELATION_TYPES,
   SCHEMA_VERSION,
 } from './constants.js';
+
+/* --------------------------- Validation helpers --------------------------- */
 
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
@@ -110,6 +117,8 @@ function assertRace(race) {
     }
   }
 }
+
+/* --------------------------- Document validation -------------------------- */
 
 /** Used for the file loaded from the repository and for manual edits. */
 export function validateDocument(doc) {
@@ -216,6 +225,8 @@ export function validateDocument(doc) {
   }
   return null;
 }
+
+/* ----------------------------- Shared helpers ----------------------------- */
 
 export function cloneDocument(doc) {
   return clone(doc);

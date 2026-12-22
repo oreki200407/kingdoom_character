@@ -1,3 +1,21 @@
+/**
+ * App entry point: state, rendering, dialogs, and event wiring.
+ *
+ * Sections (in order):
+ * 1. App setup (DOM refs, constants, state)
+ * 2. Utilities
+ * 3. Local edit session
+ * 4. Rendering
+ * 5. Selection & profile card
+ * 6. Profile card dragging
+ * 7. Edit mode & JSON export
+ * 8. Dialog helpers (managers, editors, image previews, form fields)
+ * 9. Editors
+ * 10. Managers
+ * 11. Add / delete helpers
+ * 12. Boot & graph initialization
+ * 13. Static event wiring
+ */
 import {
     DEFAULT_FACTION_COLORS,
     DEFAULT_PANEL_COLORS,
@@ -12,6 +30,8 @@ import {
 } from "./constants.js";
 import { GraphView } from "./graph.js";
 import * as model from "./model.js";
+
+/* ------------------------------ App setup -------------------------------- */
 
 const $ = (id) => document.getElementById(id);
 
@@ -334,7 +354,7 @@ function refreshGraphOnly() {
     graph.update(graphState());
 }
 
-/* ------------------------------ Selection -------------------------------- */
+/* ------------------------ Selection & profile card ------------------------ */
 
 function selectNode(id, { toggle = false } = {}) {
     if (id === null) {
@@ -569,7 +589,7 @@ window.addEventListener("resize", () => {
     );
 });
 
-/* ------------------------------ Edit mode -------------------------------- */
+/* -------------------------- Edit mode & export --------------------------- */
 
 function toggleEditMode() {
     if (state.editMode) {
@@ -607,6 +627,8 @@ function exportJson() {
 
 /* ----------------------------- Dialog helpers ----------------------------- */
 
+/* ---- Manager dialog ---- */
+
 function openManager(kind) {
     if (!state.doc) return;
     state.manager = kind;
@@ -620,9 +642,7 @@ function closeManager() {
     dom.managerDialog.innerHTML = "";
 }
 
-function closeEditor() {
-    if (dom.editorDialog.open) dom.editorDialog.close();
-}
+/* ---- Node editor image preview modal (avatar / full-body tabs) ---- */
 
 let previewSources = { avatar: "", fullbody: "" };
 let previewTab = "avatar";
@@ -652,25 +672,6 @@ function renderPreviewDialog() {
         });
 }
 
-function openFullbodyModal(node) {
-    dom.fullbodyTitle.textContent = `${node.name} 全身照`;
-    dom.fullbodyDialog.setAttribute("aria-label", `${node.name} 全身照`);
-    dom.fullbodyImage.src = node.fullBodyImage;
-    dom.fullbodyImage.alt = `${node.name} 全身照`;
-    if (!dom.fullbodyDialog.open) dom.fullbodyDialog.showModal();
-}
-
-dom.fullbodyDialog.addEventListener("click", (event) => {
-    if (event.target.closest("[data-fullbody-close]"))
-        dom.fullbodyDialog.close();
-});
-dom.fullbodyDialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-});
-dom.fullbodyDialog.addEventListener("close", () => {
-    dom.fullbodyImage.removeAttribute("src");
-});
-
 function openImagePreview({ avatar, fullbody }) {
     previewSources = { avatar, fullbody };
     previewTab = avatar || !fullbody ? "avatar" : "fullbody";
@@ -696,6 +697,33 @@ dom.previewDialog.addEventListener("close", () => {
     previewSources = { avatar: "", fullbody: "" };
     dom.previewStage.innerHTML = "";
 });
+
+/* ---- Full-body photo modal (opened from the profile card) ---- */
+
+function openFullbodyModal(node) {
+    dom.fullbodyTitle.textContent = `${node.name} 全身照`;
+    dom.fullbodyDialog.setAttribute("aria-label", `${node.name} 全身照`);
+    dom.fullbodyImage.src = node.fullBodyImage;
+    dom.fullbodyImage.alt = `${node.name} 全身照`;
+    if (!dom.fullbodyDialog.open) dom.fullbodyDialog.showModal();
+}
+
+dom.fullbodyDialog.addEventListener("click", (event) => {
+    if (event.target.closest("[data-fullbody-close]"))
+        dom.fullbodyDialog.close();
+});
+dom.fullbodyDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+});
+dom.fullbodyDialog.addEventListener("close", () => {
+    dom.fullbodyImage.removeAttribute("src");
+});
+
+/* ---- Generic editor dialog ---- */
+
+function closeEditor() {
+    if (dom.editorDialog.open) dom.editorDialog.close();
+}
 
 function openEditor({
     title,
@@ -758,6 +786,8 @@ dom.editorDialog.addEventListener("close", () => {
     dom.editorDialog.innerHTML = "";
 });
 
+/* ---- Manager dialog events ---- */
+
 dom.managerDialog.addEventListener("click", (event) => {
     if (event.target.closest("[data-manager-close]")) {
         closeManager();
@@ -774,6 +804,8 @@ dom.managerDialog.addEventListener("close", () => {
     state.manager = null;
     dom.managerDialog.innerHTML = "";
 });
+
+/* ---- Form field builders & validators ---- */
 
 function fieldId(name) {
     return `f_${name}`;
@@ -1584,6 +1616,8 @@ async function boot() {
 
 /* ------------------------------ Static events ----------------------------- */
 
+/* ---- Add / list menu ---- */
+
 function setAddMenuOpen(open) {
     dom.addMenu.hidden = !open;
     dom.addMenuToggle.setAttribute("aria-expanded", String(open));
@@ -1607,6 +1641,8 @@ document.addEventListener("pointerdown", (event) => {
     }
 });
 
+/* ---- Info dialog ---- */
+
 dom.infoToggle.addEventListener("click", () => {
     dom.infoDialog.showModal();
 });
@@ -1620,6 +1656,8 @@ dom.infoDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
 });
 
+/* ---- Relation filters & search ---- */
+
 document.querySelectorAll("[data-filter]").forEach((button) => {
     button.addEventListener("click", () => {
         state.activeFilter = button.dataset.filter;
@@ -1632,6 +1670,8 @@ dom.search.addEventListener("input", () => {
     state.search = dom.search.value;
     refreshGraphOnly();
 });
+
+/* ---- Zoom, theme & edit controls ---- */
 
 $("zoom-in").addEventListener("click", () => graph?.zoomIn());
 $("zoom-out").addEventListener("click", () => graph?.zoomOut());
@@ -1657,6 +1697,8 @@ dom.stateRetry.addEventListener("click", () => {
     void boot();
 });
 
+/* ---- Keyboard shortcuts ---- */
+
 window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (!dom.addMenu.hidden) {
@@ -1667,6 +1709,8 @@ window.addEventListener("keydown", (event) => {
     if (document.querySelector("dialog[open]")) return;
     selectNode(null);
 });
+
+/* ---- Draft persistence & page lifecycle ---- */
 
 // While the page stays open, the edit session lives in localStorage. Switching
 // tabs flushes the latest draft; actually leaving the page clears it, so an
@@ -1695,6 +1739,8 @@ window.addEventListener("beforeunload", (event) => {
     event.preventDefault();
     event.returnValue = "";
 });
+
+/* ---- Start app ---- */
 
 applyTheme();
 void boot();
