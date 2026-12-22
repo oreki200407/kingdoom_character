@@ -190,9 +190,18 @@ select,
 
 /* ---------- Page shell / header ---------- */
 .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
   padding: 24px 30px 16px;
   background: linear-gradient(120deg, var(--toolbar), var(--soft));
   border-bottom: 1px solid var(--line);
+}
+
+.top__main {
+  min-width: 0;
 }
 
 .eyebrow {
@@ -371,6 +380,25 @@ h1 {
 .btn:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+.top .top__link {
+  flex: none;
+  background: #00d564;
+  border-color: #00d564;
+  color: #141b23;
+  text-decoration: none;
+}
+
+.top .top__link:hover {
+  background: #00c25a;
+  border-color: #00c25a;
+  color: #141b23;
+}
+
+.top .top__link:active {
+  background: #00b352;
+  border-color: #00b352;
 }
 
 /* ---------- Save status ---------- */
