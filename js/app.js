@@ -238,7 +238,9 @@ function applyTheme() {
 
 function updateEditUi() {
     document.body.classList.toggle("edit-mode", state.editMode);
-    dom.editToggle.textContent = state.editMode ? "✓ 結束編輯" : "✎ 編輯模式";
+    dom.editToggle.textContent = state.editMode
+        ? "✎ 編輯模式：ON"
+        : "✎ 編輯模式：OFF";
     dom.editToggle.classList.toggle("active", state.editMode);
     dom.editToggle.setAttribute("aria-pressed", String(state.editMode));
     // Keep the unsaved badge visible after leaving edit mode too, until the
