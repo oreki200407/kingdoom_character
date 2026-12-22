@@ -645,6 +645,14 @@ body.dark .race-swatch {
   flex: none;
 }
 
+.profile-card__name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-width: 0;
+}
+
 .profile-card__name {
   margin: 0;
   font-size: 23px;
@@ -690,6 +698,91 @@ body.dark .race-swatch {
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.profile-card__fullbody-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  flex: none;
+  height: 30px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 1px solid rgba(13, 148, 136, 0.5);
+  border-radius: 999px;
+  background: linear-gradient(110deg, #2dd4bf 0%, #5eead4 35%, #7ee8c9 65%, #a7f3d0 100%);
+  color: #064e4a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 18px rgba(20, 184, 166, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  isolation: isolate;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.profile-card__fullbody-btn > span {
+  position: relative;
+  z-index: 1;
+}
+
+.profile-card__fullbody-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 45%, transparent 60%);
+  background-size: 250% 100%;
+  animation: lbShine 3.5s ease-in-out infinite;
+}
+
+.profile-card__fullbody-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05) saturate(1.08);
+  box-shadow: 0 9px 22px rgba(20, 184, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.profile-card__fullbody-btn:active {
+  transform: translateY(0);
+  filter: brightness(0.97);
+}
+
+.profile-card__fullbody-btn:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 2px;
+}
+
+@keyframes lbShine {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* Full-body photo modal opened from the profile card */
+dialog.dialog--fullbody {
+  width: min(620px, calc(100vw - 28px));
+}
+
+.fullbody-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  background: var(--soft);
+}
+
+.fullbody-image {
+  display: block;
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  border-radius: 10px;
 }
 
 .profile-card__section {
@@ -1315,6 +1408,124 @@ dialog.dialog::backdrop {
   border-radius: 9px;
   padding: 4px;
   background: var(--soft);
+}
+
+.node-image-preview-row {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.node-image-preview-row .dialog__hint {
+  margin: 0;
+}
+
+#open-node-image-preview {
+  font-size: 14px;
+}
+
+.preview-tabs {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.preview-tab {
+  min-width: 72px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.preview-tab:hover {
+  color: var(--ink);
+}
+
+.preview-tab.active {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.preview-tab:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 1px;
+}
+
+dialog.dialog--preview {
+  width: min(760px, calc(100vw - 28px));
+}
+
+dialog.dialog--preview[open] {
+  height: min(88vh, 760px);
+}
+
+.preview-head {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 16px;
+}
+
+.preview-head .dialog__title {
+  margin-right: 4px;
+}
+
+.preview-head .dialog__close {
+  margin-left: auto;
+}
+
+.preview-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.preview-stage {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--soft);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.preview-stage__image {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  height: auto;
+  margin: auto;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.preview-stage__image--avatar {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 16px;
 }
 
 .color-row {

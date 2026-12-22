@@ -34,6 +34,11 @@ const dom = {
     themeToggle: $("theme-toggle"),
     managerDialog: $("manager-dialog"),
     editorDialog: $("editor-dialog"),
+    previewDialog: $("preview-dialog"),
+    previewStage: $("preview-stage"),
+    fullbodyDialog: $("fullbody-dialog"),
+    fullbodyImage: $("fullbody-image"),
+    fullbodyTitle: $("fullbody-title"),
     addMenuWrap: $("add-menu-wrap"),
     addMenuToggle: $("add-menu-toggle"),
     addMenu: $("add-menu"),
@@ -44,6 +49,7 @@ const dom = {
 const THEME_STORAGE_KEY = "kingdom-theme";
 const EDIT_SESSION_KEY = "kingdom-edit-session-v1";
 const EDIT_SESSION_VERSION = 1;
+const CHARACTER_IMAGE_PREFIX = "/assets/character/";
 
 const state = {
     doc: null,
@@ -364,6 +370,9 @@ function renderProfileCard() {
     const photo = node.image
         ? `<img class="profile-card__photo" src="${esc(node.image)}" alt="${esc(node.name)}">`
         : "";
+    const fullPhoto = node.fullBodyImage
+        ? `<button class="profile-card__fullbody-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
+        : "";
     const badges = [
         race
             ? `<span class="badge" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
@@ -412,7 +421,10 @@ function renderProfileCard() {
     <div class="profile-card__head">
       ${photo}
       <div class="profile-card__kicker">CHARACTER PROFILE</div>
-      <h2 class="profile-card__name">${esc(node.name)}</h2>
+      <div class="profile-card__name-row">
+        <h2 class="profile-card__name">${esc(node.name)}</h2>
+        ${fullPhoto}
+      </div>
       <div class="profile-card__role">${esc(node.role || "未填寫身分")}</div>
       <div class="profile-card__badges">${badges}</div>
     </div>
@@ -422,6 +434,19 @@ function renderProfileCard() {
     ${relationHtml}`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
+    if (node.fullBodyImage) {
+        const probe = new Image();
+        probe.addEventListener(
+            "error",
+            () => {
+                dom.profileCard
+                    .querySelector('[data-profile-action="show-fullphoto"]')
+                    ?.remove();
+            },
+            { once: true },
+        );
+        probe.src = node.fullBodyImage;
+    }
 }
 
 dom.profileCard.addEventListener("click", (event) => {
@@ -434,6 +459,13 @@ dom.profileCard.addEventListener("click", (event) => {
     }
     if (action === "select-node") {
         selectNode(button.dataset.nodeId);
+        return;
+    }
+    if (action === "show-fullphoto") {
+        const node = state.doc.nodes.find(
+            (item) => item.id === state.selectedId,
+        );
+        if (node?.fullBodyImage) openFullbodyModal(node);
         return;
     }
     if (action === "edit-node") {
@@ -516,6 +548,79 @@ function closeManager() {
 function closeEditor() {
     if (dom.editorDialog.open) dom.editorDialog.close();
 }
+
+let previewSources = { avatar: "", fullbody: "" };
+let previewTab = "avatar";
+
+function renderPreviewDialog() {
+    const src = previewSources[previewTab];
+    const label = previewTab === "avatar" ? "大頭貼" : "全身照";
+    dom.previewStage.innerHTML = src
+        ? `<img class="preview-stage__image preview-stage__image--${previewTab}" src="${esc(src)}" alt="${esc(label)}預覽">`
+        : `<div class="empty-state">尚未設定${esc(label)}路徑</div>`;
+    const img = dom.previewStage.querySelector("img");
+    if (img) {
+        img.addEventListener(
+            "error",
+            () => {
+                dom.previewStage.innerHTML = `<div class="empty-state">找不到${esc(label)}圖片：${esc(src)}</div>`;
+            },
+            { once: true },
+        );
+    }
+    dom.previewDialog
+        .querySelectorAll("[data-preview-tab]")
+        .forEach((button) => {
+            const active = button.dataset.previewTab === previewTab;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-selected", String(active));
+        });
+}
+
+function openFullbodyModal(node) {
+    dom.fullbodyTitle.textContent = `${node.name} 全身照`;
+    dom.fullbodyDialog.setAttribute("aria-label", `${node.name} 全身照`);
+    dom.fullbodyImage.src = node.fullBodyImage;
+    dom.fullbodyImage.alt = `${node.name} 全身照`;
+    if (!dom.fullbodyDialog.open) dom.fullbodyDialog.showModal();
+}
+
+dom.fullbodyDialog.addEventListener("click", (event) => {
+    if (event.target.closest("[data-fullbody-close]"))
+        dom.fullbodyDialog.close();
+});
+dom.fullbodyDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+});
+dom.fullbodyDialog.addEventListener("close", () => {
+    dom.fullbodyImage.removeAttribute("src");
+});
+
+function openImagePreview({ avatar, fullbody }) {
+    previewSources = { avatar, fullbody };
+    previewTab = avatar || !fullbody ? "avatar" : "fullbody";
+    renderPreviewDialog();
+    if (!dom.previewDialog.open) dom.previewDialog.showModal();
+}
+
+dom.previewDialog.addEventListener("click", (event) => {
+    if (event.target.closest("[data-preview-close]")) {
+        dom.previewDialog.close();
+        return;
+    }
+    const tab = event.target.closest("[data-preview-tab]");
+    if (tab) {
+        previewTab = tab.dataset.previewTab;
+        renderPreviewDialog();
+    }
+});
+dom.previewDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+});
+dom.previewDialog.addEventListener("close", () => {
+    previewSources = { avatar: "", fullbody: "" };
+    dom.previewStage.innerHTML = "";
+});
 
 function openEditor({
     title,
@@ -658,6 +763,21 @@ function normalizeHex(value, fallback) {
     return /^#[0-9a-fA-F]{6}$/.test(text) ? text : fallback;
 }
 
+function normalizeCharacterAssetPath(value) {
+    let text = String(value ?? "").trim();
+    if (
+        !text ||
+        text === CHARACTER_IMAGE_PREFIX ||
+        text === CHARACTER_IMAGE_PREFIX.slice(0, -1)
+    )
+        return "";
+    if (/^(?:https?:)?\/\//i.test(text)) return text;
+    if (text.startsWith("/")) return text;
+    if (/^\.?\/?assets\//.test(text)) return text.replace(/^\.\//, "");
+    text = text.replace(/^\.?\/*assets\/character\//, "");
+    return `${CHARACTER_IMAGE_PREFIX}${text}`;
+}
+
 /* ------------------------------- Editors --------------------------------- */
 
 function openNodeEditor(node, isNew) {
@@ -667,6 +787,11 @@ function openNodeEditor(node, isNew) {
         .join("\n\n");
     const factions = doc.factions.map((item) => [item.id, item.name]);
     const races = doc.races.map((item) => [item.id, item.name]);
+    const imageValue =
+        normalizeCharacterAssetPath(node.image) || CHARACTER_IMAGE_PREFIX;
+    const fullBodyValue =
+        normalizeCharacterAssetPath(node.fullBodyImage) ||
+        CHARACTER_IMAGE_PREFIX;
     const html = `
     <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
     <div class="form-grid">
@@ -676,10 +801,11 @@ function openNodeEditor(node, isNew) {
       ${selectField("所屬陣營", "faction", node.faction, factions)}
       ${selectField("種族", "race", node.race, races)}
       ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
-      ${inputField("圖片路徑（相對於網站根目錄）", "imagePath", node.image, { full: true, placeholder: "assets/characters/astrid.png" })}
-      <div class="form-field form-field--full">
-        <span class="dialog__hint">留空則不顯示圖片。</span>
-        <img class="image-preview" id="node-image-preview" alt="圖片預覽"${node.image ? ` src="${esc(node.image)}"` : " hidden"}>
+      ${inputField("大頭貼路徑", "imagePath", imageValue, { full: true, placeholder: `${CHARACTER_IMAGE_PREFIX}Tim.PNG` })}
+      ${inputField("全身照路徑", "fullBodyPath", fullBodyValue, { full: true, placeholder: `${CHARACTER_IMAGE_PREFIX}Tim-full.PNG` })}
+      <div class="form-field form-field--full node-image-preview-row">
+        <span class="dialog__hint">路徑預設目錄為 ${esc(CHARACTER_IMAGE_PREFIX)}，只填檔名會自動補上目錄；留空或只有目錄則不顯示圖片。</span>
+        <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
       </div>
       ${inputField("X 座標", "x", node.x, { type: "number" })}
       ${inputField("Y 座標", "y", node.y, { type: "number" })}
@@ -695,20 +821,16 @@ function openNodeEditor(node, isNew) {
               },
         onMount(form) {
             const imageInput = form.querySelector('[name="imagePath"]');
-            const preview = form.querySelector("#node-image-preview");
-            imageInput.addEventListener("input", () => {
-                const path = imageInput.value.trim();
-                if (path) {
-                    preview.src = path;
-                    preview.hidden = false;
-                } else {
-                    preview.removeAttribute("src");
-                    preview.hidden = true;
-                }
-            });
-            preview.addEventListener("error", () => {
-                preview.hidden = true;
-            });
+            const fullInput = form.querySelector('[name="fullBodyPath"]');
+            form.querySelector("#open-node-image-preview").addEventListener(
+                "click",
+                () => {
+                    openImagePreview({
+                        avatar: normalizeCharacterAssetPath(imageInput.value),
+                        fullbody: normalizeCharacterAssetPath(fullInput.value),
+                    });
+                },
+            );
         },
         onApply(fd) {
             const id = requiredText(fd, "id", "識別碼");
@@ -723,7 +845,10 @@ function openNodeEditor(node, isNew) {
                 y: requiredNumber(fd, "y", "Y 座標"),
                 background: "",
                 note: String(fd.get("introduction") ?? "").trim(),
-                image: String(fd.get("imagePath") ?? "").trim(),
+                image: normalizeCharacterAssetPath(fd.get("imagePath")),
+                fullBodyImage: normalizeCharacterAssetPath(
+                    fd.get("fullBodyPath"),
+                ),
             };
             const current = state.doc;
             let updated;
@@ -1145,6 +1270,7 @@ function openAddNode() {
             background: "",
             note: "",
             image: "",
+            fullBodyImage: "",
         },
         true,
     );

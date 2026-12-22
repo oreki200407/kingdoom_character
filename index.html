@@ -223,6 +223,71 @@
             class="dialog"
             aria-label="編輯資料"
         ></dialog>
+        <dialog
+            id="fullbody-dialog"
+            class="dialog dialog--fullbody"
+            aria-label="全身照"
+        >
+            <div class="dialog__head">
+                <h2 class="dialog__title" id="fullbody-title">全身照</h2>
+                <button
+                    class="dialog__close"
+                    type="button"
+                    data-fullbody-close
+                    aria-label="關閉"
+                >
+                    ✕
+                </button>
+            </div>
+            <div class="dialog__body fullbody-body">
+                <img class="fullbody-image" id="fullbody-image" alt="" />
+            </div>
+            <div class="dialog__foot">
+                <button class="btn" type="button" data-fullbody-close>
+                    關閉
+                </button>
+            </div>
+        </dialog>
+        <dialog
+            id="preview-dialog"
+            class="dialog dialog--preview"
+            aria-label="圖片預覽"
+        >
+            <div class="dialog__head preview-head">
+                <h2 class="dialog__title">圖片預覽</h2>
+                <div class="preview-tabs" role="tablist" aria-label="預覽項目">
+                    <button
+                        class="preview-tab active"
+                        type="button"
+                        role="tab"
+                        data-preview-tab="avatar"
+                        aria-selected="true"
+                    >
+                        大頭貼
+                    </button>
+                    <button
+                        class="preview-tab"
+                        type="button"
+                        role="tab"
+                        data-preview-tab="fullbody"
+                        aria-selected="false"
+                    >
+                        全身照
+                    </button>
+                </div>
+                <button
+                    class="dialog__close"
+                    type="button"
+                    data-preview-close
+                    aria-label="關閉"
+                >
+                    ✕
+                </button>
+            </div>
+            <div class="dialog__body preview-body">
+                <div class="preview-stage" id="preview-stage"></div>
+            </div>
+        </dialog>
 
         <dialog id="info-dialog" class="dialog" aria-label="資料與保存說明">
             <div class="dialog__head">
