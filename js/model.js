@@ -1,3 +1,8 @@
+/**
+ * Document model: schema validation and immutable add/replace/delete helpers.
+ * Every mutator clones the document and returns the next version; callers
+ * never mutate the current document in place.
+ */
 import {
   FALLBACK_FACTION,
   FALLBACK_RACE,
@@ -6,6 +11,8 @@ import {
   RELATION_TYPES,
   SCHEMA_VERSION,
 } from './constants.js';
+
+/* --------------------------- Validation helpers --------------------------- */
 
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
@@ -55,6 +62,9 @@ function assertNode(doc, node) {
   }
   if (!doc.races.some((item) => item.id === node.race)) {
     throw new Error('所選種族不存在，請重新選擇');
+  }
+  if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
+    throw new Error('全身照路徑必須是文字');
   }
 }
 
@@ -107,6 +117,8 @@ function assertRace(race) {
     }
   }
 }
+
+/* --------------------------- Document validation -------------------------- */
 
 /** Used for the file loaded from the repository and for manual edits. */
 export function validateDocument(doc) {
@@ -169,6 +181,9 @@ export function validateDocument(doc) {
     if (!factionIds.has(node.faction)) return `人物「${node.name}」指向不存在的陣營 ${node.faction}`;
     if (!raceIds.has(node.race)) return `人物「${node.name}」指向不存在的種族 ${node.race}`;
     if (!finite(node.x) || !finite(node.y)) return `人物「${node.name}」的座標無效`;
+    if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
+      return `人物「${node.name}」的全身照路徑必須是文字`;
+    }
     nodeIds.add(node.id);
   }
 
@@ -210,6 +225,8 @@ export function validateDocument(doc) {
   }
   return null;
 }
+
+/* ----------------------------- Shared helpers ----------------------------- */
 
 export function cloneDocument(doc) {
   return clone(doc);

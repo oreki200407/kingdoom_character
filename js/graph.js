@@ -1,3 +1,8 @@
+/**
+ * GraphView: renders the relationship graph as SVG and owns viewport
+ * panning/zooming, two-finger pinch zoom, and pointer-based editing on the
+ * canvas. Document mutations are reported to callbacks, never applied here.
+ */
 import { CANVAS_H, CANVAS_W, NODE_H, NODE_W, RELATION_TYPES } from './constants.js';
 import {
   computeFit,
@@ -7,11 +12,23 @@ import {
   projectToNodeBoundary,
 } from './geometry.js';
 
+/* ------------------------------ Constants ------------------------------- */
+
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
 const PANEL_MIN_W = 160;
 const PANEL_MIN_H = 120;
 const PANEL_CORNERS = ['nw', 'ne', 'sw', 'se'];
+
+/** Square avatar geometry inside a 224 x 88 node card. */
+const AVATAR_X = 8;
+const AVATAR_Y = 8;
+const AVATAR_SIZE = 72;
+const AVATAR_RX = 12;
+const NODE_TEXT_X = 92;
+const ROLE_MAX_CHARS = 9;
+
+/* ------------------------------- Helpers -------------------------------- */
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -30,14 +47,6 @@ function safeDomId(value) {
 function round1(value) {
   return Math.round(value * 10) / 10;
 }
-
-/** Square avatar geometry inside a 224 x 88 node card. */
-const AVATAR_X = 8;
-const AVATAR_Y = 8;
-const AVATAR_SIZE = 72;
-const AVATAR_RX = 12;
-const NODE_TEXT_X = 92;
-const ROLE_MAX_CHARS = 9;
 
 function avatarInitial(name) {
   const cleaned = Array.from(String(name ?? '').replace(/[^\p{L}\p{N}]/gu, ''));
@@ -75,6 +84,8 @@ export class GraphView {
     this.view = { x: 0, y: 0, k: 1 };
     this.fitScale = 1;
     this.interaction = null;
+    this.pointers = new Map();
+    this.pinch = null;
     this.lastPanelClick = null;
 
     this.svg.addEventListener('pointerdown', (event) => this.onPointerDown(event));
@@ -84,6 +95,8 @@ export class GraphView {
     this.svg.addEventListener('wheel', (event) => this.onWheel(event), { passive: false });
     this.svg.addEventListener('keydown', (event) => this.onKeyDown(event));
   }
+
+  /* ----------------------------- View controls --------------------------- */
 
   update(nextState, options = {}) {
     const first = !this.state.doc;
@@ -347,7 +360,7 @@ export class GraphView {
     });
   }
 
-  /* ----------------------------- Coordinates ---------------------------- */
+  /* ------------------------ Coordinates & captures ------------------------ */
 
   clientToSvg(client) {
     const matrix = this.svg.getScreenCTM();
@@ -386,8 +399,62 @@ export class GraphView {
 
   /* ------------------------------- Events ------------------------------- */
 
+  /* ---- Two-finger pinch zoom ---- */
+
+  startPinch() {
+    const entries = [...this.pointers.entries()];
+    const [idA, a] = entries[0];
+    const [idB, b] = entries[1];
+    const midClient = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    // A second finger turns the gesture into pinch-zoom; abandon any drag/pan
+    // that the first finger had started.
+    this.interaction = null;
+    this.pinch = {
+      pointerIds: [idA, idB],
+      startDistance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      startView: { ...this.view },
+      startMidSvg: this.clientToSvg(midClient),
+    };
+    this.capture(idA);
+    this.capture(idB);
+  }
+
+  onPinchMove() {
+    const pinch = this.pinch;
+    if (!pinch) return;
+    const [a, b] = pinch.pointerIds.map((id) => this.pointers.get(id));
+    if (!a || !b) return;
+    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    const midSvg = this.clientToSvg({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const nextK = Math.max(
+      MIN_ZOOM,
+      Math.min(MAX_ZOOM, pinch.startView.k * (distance / pinch.startDistance)),
+    );
+    const oldScale = this.fitScale * pinch.startView.k;
+    const nextScale = this.fitScale * nextK;
+    const wx = (pinch.startMidSvg.x - pinch.startView.x) / oldScale;
+    const wy = (pinch.startMidSvg.y - pinch.startView.y) / oldScale;
+    this.view = {
+      k: nextK,
+      x: midSvg.x - wx * nextScale,
+      y: midSvg.y - wy * nextScale,
+    };
+    this.applyView();
+  }
+
+  /* ---- Pointer interactions (pan, node, edge, panel) ---- */
+
   onPointerDown(event) {
-    if (event.button !== 0 || this.interaction) return;
+    if (event.button !== 0) return;
+    if (!this.pointers.has(event.pointerId)) {
+      this.pointers.set(event.pointerId, clientPoint(event));
+    }
+    if (this.pointers.size === 2) {
+      event.preventDefault();
+      this.startPinch();
+      return;
+    }
+    if (this.pinch || this.pointers.size > 2 || this.interaction) return;
     const target = event.target;
     const closest = (selector) => (target.closest ? target.closest(selector) : null);
     const startClient = clientPoint(event);
@@ -493,6 +560,13 @@ export class GraphView {
   }
 
   onPointerMove(event) {
+    if (this.pointers.has(event.pointerId)) {
+      this.pointers.set(event.pointerId, clientPoint(event));
+    }
+    if (this.pinch) {
+      if (this.pinch.pointerIds.includes(event.pointerId)) this.onPinchMove();
+      return;
+    }
     const interaction = this.interaction;
     if (!interaction || interaction.pointerId !== event.pointerId) return;
     const client = clientPoint(event);
@@ -609,6 +683,28 @@ export class GraphView {
   }
 
   onPointerUp(event) {
+    this.pointers.delete(event.pointerId);
+    if (this.pinch) {
+      this.release(event.pointerId);
+      if (this.pinch.pointerIds.includes(event.pointerId)) {
+        this.pinch = null;
+        this.interaction = null;
+        // The finger still on screen continues as a pan without selecting or
+        // jumping; `moved: true` also suppresses the tap-to-deselect click.
+        if (this.pointers.size === 1) {
+          const [id, point] = this.pointers.entries().next().value;
+          this.interaction = {
+            kind: 'pan',
+            pointerId: id,
+            startClient: point,
+            startSvg: this.clientToSvg(point),
+            startView: { ...this.view },
+            moved: true,
+          };
+        }
+      }
+      return;
+    }
     const interaction = this.interaction;
     if (!interaction || interaction.pointerId !== event.pointerId) return;
     this.interaction = null;
@@ -644,11 +740,22 @@ export class GraphView {
   }
 
   onPointerCancel(event) {
+    this.pointers.delete(event.pointerId);
+    if (this.pinch) {
+      if (this.pinch.pointerIds.includes(event.pointerId)) {
+        this.pinch = null;
+        this.interaction = null;
+      }
+      this.release(event.pointerId);
+      return;
+    }
     if (this.interaction && this.interaction.pointerId === event.pointerId) {
       this.interaction = null;
       this.release(event.pointerId);
     }
   }
+
+  /* ---- Wheel & keyboard ---- */
 
   onWheel(event) {
     event.preventDefault();
