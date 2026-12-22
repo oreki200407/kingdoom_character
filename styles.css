@@ -384,6 +384,7 @@ h1 {
 
 .top .top__link {
   flex: none;
+  margin-left: auto;
   background: #00d564;
   border-color: #00d564;
   color: #141b23;
