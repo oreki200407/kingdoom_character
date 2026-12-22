@@ -929,11 +929,11 @@ function openRaceEditor(race, isNew) {
 function managerView(kind) {
     const doc = state.doc;
     const canEdit = state.editMode;
-    const actions = (id, label) =>
+    const actions = (id, label, { deletable = true } = {}) =>
         canEdit
             ? `<div class="manager-row__actions">
          <button class="btn small" type="button" data-manager-action="edit" data-id="${esc(id)}">編輯</button>
-         <button class="btn small danger" type="button" data-manager-action="delete" data-id="${esc(id)}" aria-label="刪除${esc(label)}">刪除</button>
+         ${deletable ? `<button class="btn small danger" type="button" data-manager-action="delete" data-id="${esc(id)}" aria-label="刪除${esc(label)}">刪除</button>` : ""}
        </div>`
             : "";
     const swatch = (fill, stroke) =>
@@ -973,7 +973,7 @@ function managerView(kind) {
           <div class="manager-row__title">${swatch(faction.colors.fill, faction.colors.stroke)}${esc(faction.name)} <span class="manager-row__id">${esc(faction.id)}</span></div>
           <div class="manager-row__meta">${doc.nodes.filter((node) => node.faction === faction.id).length} 位成員</div>
         </div>
-        ${actions(faction.id, faction.name)}
+        ${actions(faction.id, faction.name, { deletable: faction.id !== FALLBACK_FACTION })}
       </div>`,
                 )
                 .join(""),
