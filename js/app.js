@@ -524,6 +524,7 @@ function openEditor({
     submitLabel = "套用變更",
     onApply,
     onMount,
+    onDelete,
 }) {
     dom.editorDialog.setAttribute("aria-label", title);
     dom.editorDialog.innerHTML = `
@@ -538,12 +539,18 @@ function openEditor({
       </form>
     </div>
     <div class="dialog__foot">
+      ${onDelete ? '<button class="btn danger dialog__delete" type="button" data-editor-delete>刪除人物</button>' : ""}
       <button class="btn" type="button" data-editor-close>取消</button>
       <button class="btn primary" type="submit" form="${formId}">${esc(submitLabel)}</button>
     </div>`;
     dom.editorDialog.showModal();
     const form = dom.editorDialog.querySelector("form");
     const errorBox = dom.editorDialog.querySelector("#editor-error");
+    dom.editorDialog
+        .querySelector("[data-editor-delete]")
+        ?.addEventListener("click", () => {
+            onDelete();
+        });
     form.addEventListener("submit", (event) => {
         event.preventDefault();
         try {
@@ -681,6 +688,11 @@ function openNodeEditor(node, isNew) {
         title: isNew ? "新增人物" : `編輯人物｜${node.name}`,
         formId: "node-editor-form",
         html,
+        onDelete: isNew
+            ? undefined
+            : () => {
+                  if (deleteNodeWithConfirm(node)) closeEditor();
+              },
         onMount(form) {
             const imageInput = form.querySelector('[name="imagePath"]');
             const preview = form.querySelector("#node-image-preview");
@@ -1152,9 +1164,10 @@ function deleteNodeWithConfirm(node) {
         (relations.length
             ? `\n\n這會一併刪除 ${relations.length} 條相關連線：\n${preview}${more}`
             : "\n\n目前沒有相關連線。");
-    if (!window.confirm(message)) return;
+    if (!window.confirm(message)) return false;
     applyDoc(model.deleteNode(doc, node.id));
     showToast(`已刪除成員「${node.name}」`);
+    return true;
 }
 
 function deleteEdgeWithConfirm(edge) {

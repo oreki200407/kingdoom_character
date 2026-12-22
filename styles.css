@@ -1170,6 +1170,10 @@ dialog.dialog::backdrop {
   background: var(--panel-2);
 }
 
+.dialog__delete {
+  margin-right: auto;
+}
+
 .dialog__hint {
   margin: 0 0 14px;
   font-size: 11.5px;
