@@ -1,113 +1,301 @@
 <!doctype html>
 <html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="亡國之戰角色關係圖">
-  <title>亡國之戰｜角色關係圖</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="stylesheet" href="./styles.css">
-</head>
-<body class="dark">
-  <div id="state-screen" class="state-screen">
-    <div class="state-card">
-      <h1 id="state-title">正在載入角色關係圖…</h1>
-      <p id="state-message" class="dialog__hint" hidden></p>
-      <button id="state-retry" class="btn primary" type="button" hidden>重新載入</button>
-    </div>
-  </div>
-
-  <div id="app" hidden>
-    <header class="top">
-      <h1>亡國之戰 · 角色關係圖</h1>
-      <p class="sub">
-        <span class="sub-line">點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按 Esc 即可取消篩選。</span>
-        <span class="sub-line sub-line--note">人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。</span>
-      </p>
-    </header>
-
-    <nav class="toolbar" aria-label="圖表工具">
-      <div class="toolbar-row controls-row">
-        <button class="btn" id="zoom-out" type="button" aria-label="縮小">－</button>
-        <span class="zoom-value" id="zoom-value" aria-live="off">100%</span>
-        <button class="btn" id="zoom-in" type="button" aria-label="放大">＋</button>
-        <button class="btn" id="reset-view" type="button">重設視野</button>
-        <button class="btn" id="theme-toggle" type="button" aria-pressed="true">☀ 淺色模式</button>
-        <span class="save-status saved" id="edit-status" role="status" aria-live="polite" hidden></span>
-        <div class="spacer"></div>
-        <div class="export-wrap" id="add-menu-wrap">
-          <button class="btn" id="add-menu-toggle" type="button" aria-haspopup="menu" aria-expanded="false">新增 ▾</button>
-          <div class="export-menu" id="add-menu" role="menu" hidden>
-            <button class="export-menu__item" type="button" role="menuitem" data-manager="members">成員</button>
-            <button class="export-menu__item" type="button" role="menuitem" data-manager="factions">陣營</button>
-            <button class="export-menu__item" type="button" role="menuitem" data-manager="races">種族</button>
-            <button class="export-menu__item" type="button" role="menuitem" data-manager="panels">方框</button>
-          </div>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="亡國之戰角色關係圖" />
+        <title>亡國之戰｜角色關係圖</title>
+        <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+        <link rel="stylesheet" href="./styles.css" />
+    </head>
+    <body class="dark">
+        <div id="state-screen" class="state-screen">
+            <div class="state-card">
+                <h1 id="state-title">正在載入角色關係圖…</h1>
+                <p id="state-message" class="dialog__hint" hidden></p>
+                <button
+                    id="state-retry"
+                    class="btn primary"
+                    type="button"
+                    hidden
+                >
+                    重新載入
+                </button>
+            </div>
         </div>
-        <button class="btn" id="edit-toggle" type="button" aria-pressed="false">✎ 編輯模式</button>
-        <button class="btn primary" id="export-json" type="button">匯出 JSON</button>
-        <button class="btn icon-btn" id="info-toggle" type="button" aria-label="資料與保存說明" title="資料與保存說明">ⓘ</button>
-      </div>
-      <div class="toolbar-row filter-row">
-        <input id="search" class="search" type="search" placeholder="搜尋人物／身分／介紹，例如：提姆、諾娃…" autocomplete="off" aria-label="搜尋人物">
-        <button class="btn active" type="button" data-filter="all">全部關係</button>
-        <button class="btn" type="button" data-filter="family">家庭</button>
-        <button class="btn" type="button" data-filter="hierarchy">組織／上下級</button>
-        <button class="btn" type="button" data-filter="bond">朋友／保護</button>
-        <button class="btn" type="button" data-filter="deal">合作／交易</button>
-        <button class="btn" type="button" data-filter="conflict">敵對／衝突</button>
-        <div class="spacer"></div>
-        <div class="race-legend" id="race-legend" aria-label="種族顏色圖例"></div>
-      </div>
-    </nav>
 
-    <main class="main">
-      <section class="graph-shell" aria-label="角色關係網絡圖">
-        <div class="toast" id="toast" role="status" aria-live="polite"></div>
-        <svg id="graph" class="graph-svg" viewBox="0 0 2700 1800" role="img" aria-label="互動式角色關係圖"></svg>
-        <section class="profile-card" id="profile-card" role="dialog" aria-modal="false" aria-label="角色資訊" hidden></section>
-        <div class="canvas-hint" id="canvas-hint"></div>
-      </section>
-    </main>
-  </div>
+        <div id="app" hidden>
+            <header class="top">
+                <h1>亡國之戰 · 角色關係圖</h1>
+                <p class="sub">
+                    <span class="sub-line"
+                        >點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按
+                        Esc 即可取消篩選。</span
+                    >
+                    <span class="sub-line sub-line--note"
+                        >人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。</span
+                    >
+                </p>
+            </header>
 
-  <dialog id="manager-dialog" class="dialog dialog--wide" aria-label="資料列表"></dialog>
-  <dialog id="editor-dialog" class="dialog" aria-label="編輯資料"></dialog>
+            <nav class="toolbar" aria-label="圖表工具">
+                <div class="toolbar-row controls-row">
+                    <button
+                        class="btn"
+                        id="zoom-out"
+                        type="button"
+                        aria-label="縮小"
+                    >
+                        －
+                    </button>
+                    <span class="zoom-value" id="zoom-value" aria-live="off"
+                        >100%</span
+                    >
+                    <button
+                        class="btn"
+                        id="zoom-in"
+                        type="button"
+                        aria-label="放大"
+                    >
+                        ＋
+                    </button>
+                    <button class="btn" id="reset-view" type="button">
+                        重設視野
+                    </button>
+                    <button
+                        class="btn"
+                        id="theme-toggle"
+                        type="button"
+                        aria-pressed="true"
+                    >
+                        ☀ 淺色模式
+                    </button>
+                    <span
+                        class="save-status saved"
+                        id="edit-status"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    ></span>
+                    <div class="spacer"></div>
+                    <div class="export-wrap" id="add-menu-wrap">
+                        <button
+                            class="btn"
+                            id="add-menu-toggle"
+                            type="button"
+                            aria-haspopup="menu"
+                            aria-expanded="false"
+                        >
+                            新增 ▾
+                        </button>
+                        <div
+                            class="export-menu"
+                            id="add-menu"
+                            role="menu"
+                            hidden
+                        >
+                            <button
+                                class="export-menu__item"
+                                type="button"
+                                role="menuitem"
+                                data-manager="members"
+                            >
+                                成員
+                            </button>
+                            <button
+                                class="export-menu__item"
+                                type="button"
+                                role="menuitem"
+                                data-manager="factions"
+                            >
+                                陣營
+                            </button>
+                            <button
+                                class="export-menu__item"
+                                type="button"
+                                role="menuitem"
+                                data-manager="races"
+                            >
+                                種族
+                            </button>
+                            <button
+                                class="export-menu__item"
+                                type="button"
+                                role="menuitem"
+                                data-manager="panels"
+                            >
+                                方框
+                            </button>
+                        </div>
+                    </div>
+                    <button
+                        class="btn"
+                        id="edit-toggle"
+                        type="button"
+                        aria-pressed="false"
+                    >
+                        ✎ 編輯模式
+                    </button>
+                    <button class="btn primary" id="export-json" type="button">
+                        匯出 JSON
+                    </button>
+                    <button
+                        class="btn icon-btn"
+                        id="info-toggle"
+                        type="button"
+                        aria-label="資料與保存說明"
+                        title="資料與保存說明"
+                    >
+                        ⓘ
+                    </button>
+                </div>
+                <div class="toolbar-row filter-row">
+                    <input
+                        id="search"
+                        class="search"
+                        type="search"
+                        placeholder="搜尋人物／身分／介紹，例如：提姆、諾娃…"
+                        autocomplete="off"
+                        aria-label="搜尋人物"
+                    />
+                    <button class="btn active" type="button" data-filter="all">
+                        全部關係
+                    </button>
+                    <button class="btn" type="button" data-filter="family">
+                        家庭
+                    </button>
+                    <button class="btn" type="button" data-filter="hierarchy">
+                        組織／上下級
+                    </button>
+                    <button class="btn" type="button" data-filter="bond">
+                        朋友／保護
+                    </button>
+                    <button class="btn" type="button" data-filter="deal">
+                        合作／交易
+                    </button>
+                    <button class="btn" type="button" data-filter="conflict">
+                        敵對／衝突
+                    </button>
+                    <div class="spacer"></div>
+                    <div
+                        class="race-legend"
+                        id="race-legend"
+                        aria-label="種族顏色圖例"
+                    ></div>
+                </div>
+            </nav>
 
-  <dialog id="info-dialog" class="dialog" aria-label="資料與保存說明">
-    <div class="dialog__head">
-      <h2 class="dialog__title">資料與保存說明</h2>
-      <button class="dialog__close" type="button" data-info-close aria-label="關閉">✕</button>
-    </div>
-    <div class="dialog__body">
-      <div class="info-content">
-        <h3>這個頁面怎麼運作</h3>
-        <p>這裡是純前端網頁，沒有後端、資料庫或登入。頁面開啟時直接讀取網站根目錄的 <code>modification.json</code>，所有角色、連線、方框與配色都來自這個檔案。</p>
+            <main class="main">
+                <section class="graph-shell" aria-label="角色關係網絡圖">
+                    <div
+                        class="toast"
+                        id="toast"
+                        role="status"
+                        aria-live="polite"
+                    ></div>
+                    <svg
+                        id="graph"
+                        class="graph-svg"
+                        viewBox="0 0 2700 1800"
+                        role="img"
+                        aria-label="互動式角色關係圖"
+                    ></svg>
+                    <section
+                        class="profile-card"
+                        id="profile-card"
+                        role="dialog"
+                        aria-modal="false"
+                        aria-label="角色資訊"
+                        hidden
+                    ></section>
+                    <div class="canvas-hint" id="canvas-hint"></div>
+                </section>
+            </main>
+        </div>
 
-        <h3>編輯時</h3>
-        <p>「編輯模式」可以自由開啟與結束。修改會即時暫存在這個瀏覽器的 localStorage；按「結束編輯」只會收起編輯工具，畫面上仍保留修改，再按一次即可繼續。修改不會自動寫回檔案，也不會同步給其他人。</p>
+        <dialog
+            id="manager-dialog"
+            class="dialog dialog--wide"
+            aria-label="資料列表"
+        ></dialog>
+        <dialog
+            id="editor-dialog"
+            class="dialog"
+            aria-label="編輯資料"
+        ></dialog>
 
-        <h3>保存修改</h3>
-        <ol>
-          <li>按「匯出 JSON」，瀏覽器會下載完整的 <code>modification.json</code>。</li>
-          <li>用下載的檔案替換 repo 根目錄的 <code>modification.json</code>，提交並重新部署網站；本機靜態伺服器直接重新整理即可。</li>
-          <li>若在還有未匯出變更時嘗試關閉或重新整理分頁，瀏覽器會先詢問；確定離開就會丟棄本機進度，下次開啟回到 repo 的 <code>modification.json</code>。已沒有未匯出變更時，關閉分頁不會警告。</li>
-        </ol>
-        <p>匯出的 JSON 包含人物座標、角色介紹、連線與端點、方框位置尺寸、陣營、種族及配色，也可以直接用文字編輯器手動修改。</p>
+        <dialog id="info-dialog" class="dialog" aria-label="資料與保存說明">
+            <div class="dialog__head">
+                <h2 class="dialog__title">資料與保存說明</h2>
+                <button
+                    class="dialog__close"
+                    type="button"
+                    data-info-close
+                    aria-label="關閉"
+                >
+                    ✕
+                </button>
+            </div>
+            <div class="dialog__body">
+                <div class="info-content">
+                    <h3>這個頁面怎麼運作</h3>
+                    <p>
+                        這裡是純前端網頁，沒有後端、資料庫或登入。頁面開啟時直接讀取網站根目錄的
+                        <code>modification.json</code
+                        >，所有角色、連線、方框與配色都來自這個檔案。
+                    </p>
 
-        <h3>未匯出的變更</h3>
-        <p>工具列（包含結束編輯之後）會持續顯示「有未匯出的變更」，直到成功匯出或關閉頁面。成功匯出 JSON 後會變成「沒有未匯出的變更」。按「結束編輯」不會清除進度；只有在關閉或重新整理頁面、且確認離開時，才會丟棄尚未匯出的本機變更。</p>
+                    <h3>編輯時</h3>
+                    <p>
+                        「編輯模式」可以自由開啟與結束。修改會即時暫存在這個瀏覽器的
+                        localStorage；按「結束編輯」只會收起編輯工具，畫面上仍保留修改，再按一次即可繼續。修改不會自動寫回檔案，也不會同步給其他人。
+                    </p>
 
-        <h3>人物圖片</h3>
-        <p>圖片路徑相對於網站根目錄，例如把檔案放在 <code>assets/characters/</code>，再於人物表單填 <code>assets/characters/檔名.png</code>。找不到圖片時卡片仍會正常顯示，只是不顯示圖片。</p>
-      </div>
-    </div>
-    <div class="dialog__foot">
-      <button class="btn" type="button" data-info-close>關閉</button>
-    </div>
-  </dialog>
+                    <h3>保存修改</h3>
+                    <ol>
+                        <li>
+                            按「匯出 JSON」，瀏覽器會下載完整的
+                            <code>modification.json</code>。
+                        </li>
+                        <li>
+                            用下載的檔案替換 repo 根目錄的
+                            <code>modification.json</code
+                            >，提交並重新部署網站；本機靜態伺服器直接重新整理即可。
+                        </li>
+                        <li>
+                            若在還有未匯出變更時嘗試關閉或重新整理分頁，瀏覽器會先詢問；確定離開就會丟棄本機進度，下次開啟回到
+                            repo 的
+                            <code>modification.json</code
+                            >。已沒有未匯出變更時，關閉分頁不會警告。
+                        </li>
+                    </ol>
+                    <p>
+                        匯出的 JSON
+                        包含人物座標、角色介紹、連線與端點、方框位置尺寸、陣營、種族及配色，也可以直接用文字編輯器手動修改。
+                    </p>
 
-  <noscript>此頁需要啟用 JavaScript 才能顯示角色關係圖。</noscript>
-  <script type="module" src="./js/app.js"></script>
-</body>
+                    <h3>未匯出的變更</h3>
+                    <p>
+                        工具列（包含結束編輯之後）會持續顯示「有未匯出的變更」，直到成功匯出或關閉頁面。成功匯出
+                        JSON
+                        後會變成「沒有未匯出的變更」。按「結束編輯」不會清除進度；只有在關閉或重新整理頁面、且確認離開時，才會丟棄尚未匯出的本機變更。
+                    </p>
+
+                    <h3>人物圖片</h3>
+                    <p>
+                        圖片路徑相對於網站根目錄，例如把檔案放在
+                        <code>assets/characters/</code>，再於人物表單填
+                        <code>assets/characters/檔名.png</code
+                        >。找不到圖片時卡片仍會正常顯示，只是不顯示圖片。
+                    </p>
+                </div>
+            </div>
+            <div class="dialog__foot">
+                <button class="btn" type="button" data-info-close>關閉</button>
+            </div>
+        </dialog>
+
+        <noscript>此頁需要啟用 JavaScript 才能顯示角色關係圖。</noscript>
+        <script type="module" src="./js/app.js"></script>
+    </body>
 </html>
