@@ -566,22 +566,19 @@ function openEditor({
 }
 
 dom.editorDialog.addEventListener("click", (event) => {
-    if (
-        event.target === dom.editorDialog ||
-        event.target.closest("[data-editor-close]")
-    ) {
+    if (event.target.closest("[data-editor-close]")) {
         closeEditor();
     }
+});
+dom.editorDialog.addEventListener("cancel", (event) => {
+    // Dialogs only close via their X / 取消 buttons, never by Esc or backdrop.
+    event.preventDefault();
 });
 dom.editorDialog.addEventListener("close", () => {
     dom.editorDialog.innerHTML = "";
 });
 
 dom.managerDialog.addEventListener("click", (event) => {
-    if (event.target === dom.managerDialog) {
-        closeManager();
-        return;
-    }
     if (event.target.closest("[data-manager-close]")) {
         closeManager();
         return;
@@ -589,6 +586,9 @@ dom.managerDialog.addEventListener("click", (event) => {
     const button = event.target.closest("[data-manager-action]");
     if (!button || !state.manager) return;
     handleManagerAction(button.dataset.managerAction, button.dataset.id);
+});
+dom.managerDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
 });
 dom.managerDialog.addEventListener("close", () => {
     state.manager = null;
@@ -1411,12 +1411,12 @@ dom.infoToggle.addEventListener("click", () => {
 });
 
 dom.infoDialog.addEventListener("click", (event) => {
-    if (
-        event.target === dom.infoDialog ||
-        event.target.closest("[data-info-close]")
-    ) {
+    if (event.target.closest("[data-info-close]")) {
         dom.infoDialog.close();
     }
+});
+dom.infoDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
 });
 
 document.querySelectorAll("[data-filter]").forEach((button) => {
