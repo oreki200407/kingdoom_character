@@ -2097,7 +2097,58 @@ body.edit-mode .panel-subtitle--edit {
   width: min(400px, calc(100vw - 32px));
   max-height: min(78vh, 720px);
   overflow: hidden;
+  padding-top: 34px;
   animation: card-in-corner 0.16s ease-out;
+}
+
+.profile-card__drag-handle {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 48px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  transform: translateX(-50%);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.profile-card__drag-handle:hover {
+  background: var(--group-fill);
+  border-color: var(--line-strong);
+}
+
+.profile-card__drag-handle span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+  pointer-events: none;
+}
+
+.profile-card.is-positioned {
+  animation: none;
+}
+
+.profile-card.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.profile-card.is-dragging,
+.profile-card.is-dragging * {
+  cursor: grabbing !important;
 }
 
 .profile-card__head,

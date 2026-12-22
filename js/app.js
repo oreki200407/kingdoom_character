@@ -417,6 +417,7 @@ function renderProfileCard() {
 
     dom.profileCard.setAttribute("aria-label", `${node.name} 的角色資訊`);
     dom.profileCard.innerHTML = `
+    <div class="profile-card__drag-handle" data-profile-drag-handle title="拖曳移動卡片" aria-hidden="true"><span></span><span></span><span></span></div>
     <button class="profile-card__close" type="button" data-profile-action="close" aria-label="關閉角色資訊並取消篩選">✕</button>
     <div class="profile-card__head">
       ${photo}
@@ -492,6 +493,78 @@ dom.profileCard.addEventListener("click", (event) => {
         );
         if (edge) deleteEdgeWithConfirm(edge);
     }
+});
+
+/* --------------------------- Profile card drag ---------------------------- */
+
+let profileDrag = null;
+
+function setProfileCardPosition(left, top) {
+    if (dom.profileCard.hidden) return;
+    // Keep the entrance animation from replaying once the card has been moved.
+    dom.profileCard.classList.add("is-positioned");
+    const rect = dom.profileCard.getBoundingClientRect();
+    const margin = 8;
+    const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - rect.height - margin);
+    dom.profileCard.style.left = `${Math.min(Math.max(left, margin), maxLeft)}px`;
+    dom.profileCard.style.top = `${Math.min(Math.max(top, margin), maxTop)}px`;
+    dom.profileCard.style.right = "auto";
+    dom.profileCard.style.bottom = "auto";
+}
+
+dom.profileCard.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || dom.profileCard.hidden) return;
+    // Only the three-dot handle drags the card, so text stays selectable.
+    if (!event.target.closest?.("[data-profile-drag-handle]")) return;
+    const rect = dom.profileCard.getBoundingClientRect();
+    profileDrag = {
+        pointerId: event.pointerId,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top,
+    };
+    event.preventDefault();
+    setProfileCardPosition(rect.left, rect.top);
+    dom.profileCard.classList.add("is-dragging");
+    try {
+        dom.profileCard.setPointerCapture(event.pointerId);
+    } catch {
+        // Pointer may already be gone.
+    }
+});
+
+dom.profileCard.addEventListener("pointermove", (event) => {
+    if (!profileDrag || profileDrag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    setProfileCardPosition(
+        event.clientX - profileDrag.offsetX,
+        event.clientY - profileDrag.offsetY,
+    );
+});
+
+function endProfileDrag(event) {
+    if (!profileDrag || profileDrag.pointerId !== event.pointerId) return;
+    const { pointerId } = profileDrag;
+    profileDrag = null;
+    dom.profileCard.classList.remove("is-dragging");
+    try {
+        if (dom.profileCard.hasPointerCapture(pointerId)) {
+            dom.profileCard.releasePointerCapture(pointerId);
+        }
+    } catch {
+        // Ignore browsers that already dropped capture.
+    }
+}
+
+dom.profileCard.addEventListener("pointerup", endProfileDrag);
+dom.profileCard.addEventListener("pointercancel", endProfileDrag);
+
+window.addEventListener("resize", () => {
+    if (dom.profileCard.hidden || !dom.profileCard.style.left) return;
+    setProfileCardPosition(
+        Number.parseFloat(dom.profileCard.style.left) || 0,
+        Number.parseFloat(dom.profileCard.style.top) || 0,
+    );
 });
 
 /* ------------------------------ Edit mode -------------------------------- */
