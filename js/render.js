@@ -10,8 +10,13 @@ import {
 import { dom } from "./dom.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
-import { hasMapPosition, viewDocument } from "./model.js";
-import { state } from "./state.js";
+import {
+    hasMapPosition,
+    viewDocument,
+    yearLabelFull,
+    yearLabelShort,
+} from "./model.js";
+import { isMobileViewport, state } from "./state.js";
 
 /** @typedef {import("./types.js").GraphState} GraphState */
 /** @typedef {import("./types.js").MapState} MapState */
@@ -82,7 +87,8 @@ export function mapState() {
 }
 
 export function renderYearPicker() {
-    const years = state.doc?.years ?? [];
+    const doc = state.doc;
+    const years = doc?.years ?? [];
     const activeId =
         years.find((year) => year.id === state.activeYearId)?.id ??
         years[0]?.id ??
@@ -90,11 +96,15 @@ export function renderYearPicker() {
     dom.yearSelect.innerHTML = years
         .map(
             (year) =>
-                `<option value="${esc(year.id)}"${year.id === activeId ? " selected" : ""}>${esc(year.name)}</option>`,
+                `<option value="${esc(year.id)}" title="${esc(yearLabelFull(year))}"${year.id === activeId ? " selected" : ""}>${esc(yearLabelShort(year))}</option>`,
         )
         .join("");
     dom.yearSelect.value = activeId;
     dom.yearSelect.disabled = years.length === 0;
+    const activeYear = years.find((year) => year.id === activeId);
+    dom.yearSelect.title = activeYear
+        ? `切換顯示年份圖層（目前：${yearLabelFull(activeYear)}）`
+        : "切換顯示年份圖層";
 }
 
 export function applyTheme() {
@@ -111,6 +121,9 @@ export function updateEditUi() {
     dom.editToggle.innerHTML = `${icon("edit")}編輯模式：${state.editMode ? "ON" : "OFF"}`;
     dom.editToggle.classList.toggle("active", state.editMode);
     dom.editToggle.setAttribute("aria-pressed", String(state.editMode));
+    dom.editToggle.title = isMobileViewport()
+        ? "手機版不支援編輯，請到電腦版編輯"
+        : "";
     // Keep the unsaved badge visible after leaving edit mode too, until the
     // changes are exported or the page is closed.
     dom.editStatus.hidden = !state.editMode && !state.dirty;

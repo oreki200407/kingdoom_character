@@ -30,7 +30,7 @@ import {
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
 import * as model from "./model.js";
-import { state } from "./state.js";
+import { isMobileViewport, state } from "./state.js";
 
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
 /** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
@@ -61,6 +61,7 @@ function managerView(kind, doc) {
     const swatch = (fill, stroke) =>
         `<span aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${esc(fill)};border:1.5px solid ${esc(stroke)};margin-right:8px;vertical-align:-2px"></span>`;
 
+    const viewNodes = model.viewDocument(doc, state.activeYearId).nodes;
     if (kind === "members") {
         /**
          * @param {string} id
@@ -72,20 +73,42 @@ function managerView(kind, doc) {
          */
         const raceName = (id) =>
             doc.races.find((item) => item.id === id)?.name ?? id;
+        /** @param {CharacterNode} node */
+        const statusSuffix = (node) => {
+            if (!model.activeYearOf(doc, state.activeYearId)) return "";
+            const status = model.characterStatus(doc, node, state.activeYearId);
+            if (status === "unborn") return "尚未出生";
+            if (status === "dead") return "已故";
+            if (status === "hidden") return "此年未登場";
+            return "";
+        };
         return {
             title: `成員列表 · ${doc.nodes.length}`,
             addLabel: "新增成員",
             empty: "目前沒有任何成員。",
             rows: doc.nodes
-                .map(
-                    (node) => `<div class="manager-row">
+                .map((node) => {
+                    const resolved = model.resolveNodeForYear(
+                        doc,
+                        node,
+                        state.activeYearId,
+                    );
+                    const meta = [
+                        resolved.role,
+                        factionName(resolved.faction),
+                        raceName(resolved.race),
+                        statusSuffix(node),
+                    ]
+                        .filter(Boolean)
+                        .join(" · ");
+                    return `<div class="manager-row">
         <div class="manager-row__main">
           <div class="manager-row__title">${esc(node.name)} <span class="manager-row__id">${esc(node.id)}</span></div>
-          <div class="manager-row__meta">${esc([node.role, factionName(node.faction), raceName(node.race)].filter(Boolean).join(" · "))}</div>
+          <div class="manager-row__meta">${esc(meta)}</div>
         </div>
         ${actions(node.id, node.name)}
-      </div>`,
-                )
+      </div>`;
+                })
                 .join(""),
         };
     }
@@ -99,7 +122,7 @@ function managerView(kind, doc) {
                     (faction) => `<div class="manager-row">
         <div class="manager-row__main">
           <div class="manager-row__title">${swatch(faction.colors.fill, faction.colors.stroke)}${esc(faction.name)} <span class="manager-row__id">${esc(faction.id)}</span></div>
-          <div class="manager-row__meta">${doc.nodes.filter((node) => node.faction === faction.id).length} 位成員</div>
+          <div class="manager-row__meta">${viewNodes.filter((node) => node.faction === faction.id).length} 位成員</div>
         </div>
         ${actions(faction.id, faction.name, { deletable: faction.id !== FALLBACK_FACTION })}
       </div>`,
@@ -121,7 +144,7 @@ function managerView(kind, doc) {
                     return `<div class="manager-row">
           <div class="manager-row__main">
             <div class="manager-row__title">${swatch(fill, race.colors.stroke)}${esc(race.name)} <span class="manager-row__id">${esc(race.id)}</span></div>
-            <div class="manager-row__meta">${doc.nodes.filter((node) => node.race === race.id).length} 位成員${race.gradient ? " · 彩虹漸層" : ""}</div>
+            <div class="manager-row__meta">${viewNodes.filter((node) => node.race === race.id).length} 位成員${race.gradient ? " · 彩虹漸層" : ""}</div>
           </div>
           ${actions(race.id, race.name)}
         </div>`;
@@ -137,18 +160,26 @@ function managerView(kind, doc) {
             empty: "目前沒有任何年份。新增後可在畫布左上角切換不同時間線檢視。",
             rows: years
                 .map((year) => {
-                    const nodeCount = doc.nodes.filter(
-                        (node) => node.years && year.id in node.years,
+                    const nodeCount = doc.nodes.filter((node) =>
+                        node.timeline?.some(
+                            (change) => change.from === year.id,
+                        ),
                     ).length;
-                    const edgeCount = doc.edges.filter((edge) =>
-                        edge.years?.includes(year.id),
+                    const edgeCount = doc.edges.filter(
+                        (edge) =>
+                            edge.timeline?.some(
+                                (change) => change.from === year.id,
+                            ) ||
+                            edge.fromYear === year.id ||
+                            edge.toYear === year.id,
                     ).length;
+                    const label = model.yearLabelFull(year);
                     return `<div class="manager-row">
           <div class="manager-row__main">
-            <div class="manager-row__title">${esc(year.name)} <span class="manager-row__id">${esc(year.id)}</span></div>
-            <div class="manager-row__meta">${nodeCount} 位人物有年份設定 · ${edgeCount} 條連線限定</div>
+            <div class="manager-row__title">${esc(label)} <span class="manager-row__id">${esc(year.id)}</span></div>
+            <div class="manager-row__meta">${nodeCount} 位人物有變更點 · ${edgeCount} 條連線有期間或內容設定</div>
           </div>
-          ${actions(year.id, year.name, { deletable: years.length > 1 })}
+          ${actions(year.id, label, { deletable: years.length > 1 })}
         </div>`;
                 })
                 .join(""),
@@ -178,13 +209,18 @@ export function renderManager() {
     if (!kind || !doc) return;
     const view = managerView(kind, doc);
     dom.managerDialog.setAttribute("aria-label", view.title);
+    const previewHint = state.editMode
+        ? ""
+        : isMobileViewport()
+          ? '<p class="dialog__hint">目前是預覽模式，只能查看列表。手機版不支援編輯，請到電腦版編輯。</p>'
+          : '<p class="dialog__hint">目前是預覽模式，只能查看列表。開啟編輯模式後可新增、編輯與刪除。</p>';
     dom.managerDialog.innerHTML = `
     <div class="dialog__head">
       <h2 class="dialog__title">${esc(view.title)}</h2>
       <button class="dialog__close" type="button" data-manager-close aria-label="關閉">${icon("close")}</button>
     </div>
     <div class="dialog__body">
-      ${state.editMode ? "" : '<p class="dialog__hint">目前是預覽模式，只能查看列表。開啟編輯模式後可新增、編輯與刪除。</p>'}
+      ${previewHint}
       ${view.rows ? `<div class="manager-list">${view.rows}</div>` : `<div class="empty-state">${esc(view.empty)}</div>`}
     </div>
     <div class="dialog__foot">
@@ -245,13 +281,16 @@ function handleManagerAction(action, id) {
             );
         if (kind === "panels") openAddPanel();
         if (kind === "years") {
+            const years = doc.years ?? [];
+            const lastYear = years[years.length - 1];
             openYearEditor(
                 {
                     id: model.uniqueId(
                         "year-",
-                        (doc.years ?? []).map((item) => item.id),
+                        years.map((item) => item.id),
                     ),
-                    name: "",
+                    era: years[0]?.era ?? "聖曆",
+                    year: (lastYear?.year ?? 1826) + 1,
                 },
                 true,
             );
@@ -362,7 +401,7 @@ export function renderEdgeManager() {
     const hintParts = [];
     if (activeYear) {
         hintParts.push(
-            `目前顯示「${activeYear.name}」的連線；新增連線會預設只套用此年份。`,
+            `目前顯示「${model.yearLabelFull(activeYear)}」的連線；新增連線會預設自這個年份起生效。`,
         );
     }
     hintParts.push(

@@ -103,7 +103,7 @@ function makeDoc() {
             conflict: "#c43b3b",
             identity: "#8a83d5",
         },
-        years: [{ id: "base", name: "聖曆1827年" }],
+        years: [{ id: "base", era: "聖曆", year: 1827 }],
     };
 }
 
@@ -1312,32 +1312,49 @@ test("relatedEdges returns edges where the node is from or to", () => {
 function makeYearDoc() {
     const doc = makeDoc();
     doc.years = [
-        { id: "y1", name: "聖曆1000年" },
-        { id: "y2", name: "聖曆1010年" },
+        { id: "y1", era: "聖曆", year: 1000 },
+        { id: "y2", era: "聖曆", year: 1010 },
+        { id: "y3", era: "聖曆", year: 1020 },
     ];
-    doc.nodes[0].years = {
-        y1: {
-            age: "8",
+    doc.nodes[0].birthYear = 992;
+    doc.nodes[0].timeline = [
+        {
+            from: "y1",
             role: "見習生",
             faction: "neutral",
             note: "年幼時",
             image: "./public/character/avatar/a-child.webp",
             fullBodyImage: "./public/character/full_body/a-child.webp",
         },
-        y2: { age: "18", role: "主角" },
-    };
-    doc.nodes[1].years = { y2: { hidden: true } };
-    doc.edges[0].years = ["y2"];
+        { from: "y2", role: "主角", age: "約 18" },
+    ];
+    doc.nodes[1].timeline = [
+        { from: "y1", hidden: true },
+        { from: "y2", hidden: false },
+    ];
+    doc.nodes[2].birthYear = 1005;
+    doc.nodes[2].deathYear = 1015;
+    doc.edges[0].fromYear = "y2";
+    doc.edges[1].timeline = [
+        { from: "y2", label: "敵人", type: "conflict" },
+    ];
     return doc;
 }
 
-test("validateDocument accepts years, node overrides, and edge year scope", () => {
+test("validateDocument accepts structured years, timelines, and edge periods", () => {
     const doc = makeYearDoc();
     assert.equal(model.validateDocument(doc), null);
 
     const legacy = makeDoc();
     delete legacy.years;
     assert.match(model.validateDocument(legacy), /至少需要指定一個顯示年份/);
+
+    const oldShape = makeYearDoc();
+    oldShape.years[0] = { id: "y1", name: "聖曆1000年" };
+    assert.match(model.validateDocument(oldShape), /年份資料格式錯誤/);
+
+    assert.equal(model.yearLabelFull(doc.years[0]), "聖曆1000年");
+    assert.equal(model.yearLabelShort(doc.years[0]), "1000");
 });
 
 test("validateDocument rejects invalid year definitions", () => {
@@ -1354,79 +1371,168 @@ test("validateDocument rejects invalid year definitions", () => {
     assert.match(model.validateDocument(nullYears), /years 必須是陣列/);
 
     const dupId = makeYearDoc();
-    dupId.years.push({ id: "y1", name: "別名" });
+    dupId.years.push({ id: "y1", era: "聖曆", year: 1030 });
     assert.match(model.validateDocument(dupId), /年份識別碼重複：y1/);
 
-    const dupName = makeYearDoc();
-    dupName.years.push({ id: "y3", name: "聖曆1000年" });
-    assert.match(model.validateDocument(dupName), /年份名稱重複：聖曆1000年/);
+    const dupLabel = makeYearDoc();
+    dupLabel.years[1] = { id: "y2", era: "聖曆", year: 1000 };
+    assert.match(model.validateDocument(dupLabel), /年份重複：聖曆1000年/);
+
+    const dupNumber = makeYearDoc();
+    dupNumber.years[1] = { id: "y2", era: "新曆", year: 1020 };
+    assert.match(model.validateDocument(dupNumber), /年份數字重複：1020/);
+
+    const unordered = makeYearDoc();
+    unordered.years[1].year = 990;
+    assert.match(
+        model.validateDocument(unordered),
+        /年份必須依時間先後排列：聖曆990年/,
+    );
 
     const badId = makeYearDoc();
     badId.years[0].id = "bad id!";
     assert.match(model.validateDocument(badId), /年份資料格式錯誤/);
 
-    const emptyName = makeYearDoc();
-    emptyName.years[0].name = "   ";
-    assert.match(model.validateDocument(emptyName), /年份資料格式錯誤/);
+    const emptyEra = makeYearDoc();
+    emptyEra.years[0].era = "   ";
+    assert.match(model.validateDocument(emptyEra), /年份資料格式錯誤/);
+
+    const fractional = makeYearDoc();
+    fractional.years[0].year = 1000.5;
+    assert.match(model.validateDocument(fractional), /年份資料格式錯誤/);
 });
 
-test("validateDocument rejects invalid node year overrides", () => {
+test("validateDocument rejects invalid node lifecycles and timelines", () => {
+    const badBirth = makeYearDoc();
+    badBirth.nodes[0].birthYear = "992";
+    assert.match(model.validateDocument(badBirth), /出生年必須是整數/);
+
+    const fractionalBirth = makeYearDoc();
+    fractionalBirth.nodes[0].birthYear = 992.5;
+    assert.match(model.validateDocument(fractionalBirth), /出生年必須是整數/);
+
+    const badDeath = makeYearDoc();
+    badDeath.nodes[2].deathYear = "1015";
+    assert.match(model.validateDocument(badDeath), /卒年必須是整數/);
+
+    const deathBeforeBirth = makeYearDoc();
+    deathBeforeBirth.nodes[2].deathYear = 1000;
+    assert.match(model.validateDocument(deathBeforeBirth), /卒年不可早於出生年/);
+
+    const legacy = makeYearDoc();
+    legacy.nodes[0].years = { y1: { age: "8" } };
+    assert.match(model.validateDocument(legacy), /使用舊版年份設定/);
+
     const unknownYear = makeYearDoc();
-    unknownYear.nodes[0].years.y9 = { age: "99" };
+    unknownYear.nodes[0].timeline[0].from = "y9";
     assert.match(
         model.validateDocument(unknownYear),
-        /人物「甲」的年份設定指向不存在的年份：y9/,
+        /人物「甲」的年份變化指向不存在的年份：y9/,
+    );
+
+    const duplicate = makeYearDoc();
+    duplicate.nodes[0].timeline[1].from = "y1";
+    assert.match(model.validateDocument(duplicate), /年份變化重複：y1/);
+
+    const unordered = makeYearDoc();
+    unordered.nodes[0].timeline.reverse();
+    assert.match(
+        model.validateDocument(unordered),
+        /人物「甲」的年份變化必須依時間先後排列/,
     );
 
     const badAge = makeYearDoc();
-    badAge.nodes[0].years.y1.age = 8;
+    badAge.nodes[0].timeline[0].age = 8;
     assert.match(model.validateDocument(badAge), /欄位 age 必須是文字/);
 
     const badHidden = makeYearDoc();
-    badHidden.nodes[0].years.y1.hidden = "yes";
+    badHidden.nodes[1].timeline[0].hidden = "yes";
     assert.match(model.validateDocument(badHidden), /hidden 必須是布林值/);
 
     const badFaction = makeYearDoc();
-    badFaction.nodes[0].years.y1.faction = "missing";
+    badFaction.nodes[0].timeline[0].faction = "missing";
     assert.match(
         model.validateDocument(badFaction),
-        /人物「甲」的年份設定指向不存在的陣營 missing/,
+        /人物「甲」的年份變化指向不存在的陣營：missing/,
     );
 
-    const badYearsShape = makeYearDoc();
-    badYearsShape.nodes[0].years = [];
-    assert.match(model.validateDocument(badYearsShape), /年份設定格式錯誤/);
+    const badShape = makeYearDoc();
+    badShape.nodes[0].timeline = {};
+    assert.match(model.validateDocument(badShape), /年份變化設定必須是陣列/);
 });
 
-test("validateDocument rejects invalid edge year scope", () => {
-    const unknownYear = makeYearDoc();
-    unknownYear.edges[0].years = ["y9"];
-    assert.match(model.validateDocument(unknownYear), /指向不存在的年份 y9/);
+test("validateDocument rejects invalid edge periods and timelines", () => {
+    const legacy = makeYearDoc();
+    legacy.edges[0].years = ["y2"];
+    assert.match(model.validateDocument(legacy), /使用舊版年份設定/);
 
-    const dupYear = makeYearDoc();
-    dupYear.edges[0].years = ["y1", "y1"];
-    assert.match(model.validateDocument(dupYear), /年份重複：y1/);
+    const unknownFrom = makeYearDoc();
+    unknownFrom.edges[0].fromYear = "y9";
+    assert.match(model.validateDocument(unknownFrom), /起始年份不存在：y9/);
 
-    const notArray = makeYearDoc();
-    notArray.edges[0].years = "y1";
-    assert.match(model.validateDocument(notArray), /年份設定必須是陣列/);
+    const unknownTo = makeYearDoc();
+    unknownTo.edges[0].toYear = "y9";
+    assert.match(model.validateDocument(unknownTo), /結束年份不存在：y9/);
 
-    const noYears = makeYearDoc();
-    delete noYears.years;
-    noYears.nodes.forEach((node) => delete node.years);
+    const inverted = makeYearDoc();
+    inverted.edges[0].fromYear = "y2";
+    inverted.edges[0].toYear = "y1";
+    assert.match(model.validateDocument(inverted), /結束年份不可早於起始年份/);
+
+    const badShape = makeYearDoc();
+    badShape.edges[0].timeline = {};
+    assert.match(model.validateDocument(badShape), /年份變化設定必須是陣列/);
+
+    const unknownTimelineYear = makeYearDoc();
+    unknownTimelineYear.edges[0].timeline = [{ from: "y9", label: "新" }];
     assert.match(
-        model.validateDocument(noYears),
-        /至少需要指定一個顯示年份/,
+        model.validateDocument(unknownTimelineYear),
+        /連線「朋友」的年份變化指向不存在的年份：y9/,
     );
+
+    const duplicate = makeYearDoc();
+    duplicate.edges[0].timeline = [
+        { from: "y2", label: "新" },
+        { from: "y2", type: "conflict" },
+    ];
+    assert.match(model.validateDocument(duplicate), /年份變化重複：y2/);
+
+    const unordered = makeYearDoc();
+    unordered.edges[0].timeline = [
+        { from: "y2", label: "新" },
+        { from: "y1", label: "舊" },
+    ];
+    assert.match(
+        model.validateDocument(unordered),
+        /連線「朋友」的年份變化必須依時間先後排列/,
+    );
+
+    const emptyLabel = makeYearDoc();
+    emptyLabel.edges[0].timeline = [{ from: "y1", label: "   " }];
+    assert.match(model.validateDocument(emptyLabel), /描述必須是非空文字/);
+
+    const badType = makeYearDoc();
+    badType.edges[0].timeline = [{ from: "y1", type: "nope" }];
+    assert.match(model.validateDocument(badType), /年份變化類型無效/);
 });
 
-test("addYear appends trimmed years and rejects duplicates", () => {
-    const { result } = withFixture((doc) =>
-        model.addYear(doc, { id: " y1 ", name: " 聖曆1000年 " }),
+test("addYear inserts trimmed years chronologically and rejects duplicates", () => {
+    const doc = makeYearDoc();
+    const before = snapshot(doc);
+    const result = model.addYear(doc, {
+        id: " y-mid ",
+        era: " 聖曆 ",
+        year: 1005,
+    });
+    assert.equal(snapshot(doc), before);
+    assert.deepEqual(
+        result.years.map((year) => year.id),
+        ["y1", "y-mid", "y2", "y3"],
     );
-    assert.deepEqual(result.years.at(-1), {
-        id: "y1",
-        name: "聖曆1000年",
+    assert.deepEqual(result.years[1], {
+        id: "y-mid",
+        era: "聖曆",
+        year: 1005,
     });
     assert.equal(model.validateDocument(result), null);
 
@@ -1434,38 +1540,81 @@ test("addYear appends trimmed years and rejects duplicates", () => {
         () =>
             model.addYear(makeYearDoc(), {
                 id: "y1",
-                name: "重複識別碼",
+                era: "聖曆",
+                year: 1030,
             }),
         /年份識別碼已存在：y1/,
     );
     assert.throws(
         () =>
             model.addYear(makeYearDoc(), {
-                id: "y3",
-                name: "聖曆1000年",
+                id: "y9",
+                era: "聖曆",
+                year: 1010,
             }),
-        /年份名稱已存在：聖曆1000年/,
+        /年份重複：聖曆1010年/,
     );
     assert.throws(
-        () => model.addYear(makeDoc(), { id: "bad id", name: "無效" }),
+        () =>
+            model.addYear(makeYearDoc(), {
+                id: "y9",
+                era: "新曆",
+                year: 1010,
+            }),
+        /年份數字重複：1010/,
+    );
+    assert.throws(
+        () =>
+            model.addYear(makeDoc(), {
+                id: "bad id",
+                era: "聖曆",
+                year: 1828,
+            }),
         /年份識別碼只能使用/,
+    );
+    assert.throws(
+        () =>
+            model.addYear(makeDoc(), { id: "y9", era: "  ", year: 1828 }),
+        /年號不可空白/,
+    );
+    assert.throws(
+        () =>
+            model.addYear(makeDoc(), { id: "y9", era: "聖曆", year: 1828.5 }),
+        /年份必須是整數/,
+    );
+    assert.throws(
+        () =>
+            model.addYear(makeDoc(), { id: "y9", era: "聖曆", year: null }),
+        /年份必須是整數/,
     );
 });
 
-test("replaceYear renames a year while keeping its id stable", () => {
+test("replaceYear re-sorts years and timelines while keeping the id stable", () => {
     const doc = makeYearDoc();
     const before = snapshot(doc);
-    const result = model.replaceYear(doc, "y1", { id: "y1", name: " 新名稱 " });
+    const result = model.replaceYear(doc, "y1", {
+        id: "y1",
+        era: "新曆",
+        year: 1015,
+    });
     assert.equal(snapshot(doc), before);
-    assert.deepEqual(result.years[0], { id: "y1", name: "新名稱" });
-    assert.equal(result.years[1].name, "聖曆1010年");
     assert.equal(model.validateDocument(result), null);
+    assert.deepEqual(
+        result.years.map((year) => year.id),
+        ["y2", "y1", "y3"],
+    );
+    assert.deepEqual(result.years[1], { id: "y1", era: "新曆", year: 1015 });
+    assert.deepEqual(
+        result.nodes[0].timeline.map((change) => change.from),
+        ["y2", "y1"],
+    );
 
     assert.throws(
         () =>
             model.replaceYear(makeYearDoc(), "y1", {
                 id: "y2",
-                name: "改名",
+                era: "聖曆",
+                year: 1000,
             }),
         /年份識別碼建立後不可修改/,
     );
@@ -1473,20 +1622,51 @@ test("replaceYear renames a year while keeping its id stable", () => {
         () =>
             model.replaceYear(makeYearDoc(), "y1", {
                 id: "y1",
-                name: "聖曆1010年",
+                era: "聖曆",
+                year: 1010,
             }),
-        /年份名稱已存在/,
+        /年份重複：聖曆1010年/,
     );
     assert.throws(
-        () => model.replaceYear(makeYearDoc(), "missing", { id: "missing", name: "x" }),
+        () =>
+            model.replaceYear(makeYearDoc(), "y1", {
+                id: "y1",
+                era: "新曆",
+                year: 1010,
+            }),
+        /年份數字重複：1010/,
+    );
+    assert.throws(
+        () =>
+            model.replaceYear(makeYearDoc(), "missing", {
+                id: "missing",
+                era: "聖曆",
+                year: 1030,
+            }),
         /找不到要編輯的年份/,
+    );
+
+    const inverted = makeYearDoc();
+    inverted.edges[0].fromYear = "y1";
+    inverted.edges[0].toYear = "y2";
+    assert.throws(
+        () =>
+            model.replaceYear(inverted, "y1", {
+                id: "y1",
+                era: "新曆",
+                year: 1015,
+            }),
+        /結束年份不可早於起始年份/,
     );
 });
 
-test("deleteYear cleans node overrides and edge year scopes", () => {
+test("deleteYear cleans timelines, shrinks edge periods, and drops only-year edges", () => {
     const doc = makeYearDoc();
-    // e2 only applies to y1, e3 applies to both years.
-    doc.edges[1].years = ["y1"];
+    doc.nodes[2].timeline = [{ from: "y1", role: "早期" }];
+    doc.edges[0].fromYear = "y1";
+    doc.edges[0].toYear = "y2";
+    doc.edges[0].timeline = [{ from: "y1", label: "早期朋友" }];
+    doc.edges[1].fromYear = "y1";
     doc.edges.push({
         id: "e3",
         from: "a",
@@ -1495,33 +1675,85 @@ test("deleteYear cleans node overrides and edge year scopes", () => {
         type: "bond",
         curve: 0,
         both: false,
-        years: ["y1", "y2"],
+        fromYear: "y2",
+        toYear: "y3",
     });
-    doc.nodes[2].years = { y1: { age: "20" } };
+    doc.edges.push({
+        id: "e4",
+        from: "a",
+        to: "c",
+        label: "只此一年",
+        type: "bond",
+        curve: 0,
+        both: false,
+        fromYear: "y1",
+        toYear: "y1",
+    });
+    doc.edges.push({
+        id: "e5",
+        from: "a",
+        to: "c",
+        label: "去年為止",
+        type: "bond",
+        curve: 0,
+        both: false,
+        toYear: "y1",
+    });
     assert.equal(model.validateDocument(doc), null);
     const before = snapshot(doc);
     const result = model.deleteYear(doc, "y1");
     assert.equal(snapshot(doc), before);
-    assert.deepEqual(result.years, [{ id: "y2", name: "聖曆1010年" }]);
-    assert.deepEqual(result.nodes[0].years, { y2: { age: "18", role: "主角" } });
-    assert.equal(result.nodes[2].years, undefined);
-    assert.deepEqual(result.nodes[1].years, { y2: { hidden: true } });
+    assert.equal(model.validateDocument(result), null);
+    assert.deepEqual(
+        result.years.map((year) => year.id),
+        ["y2", "y3"],
+    );
+    assert.deepEqual(result.nodes[0].timeline, [
+        { from: "y2", role: "主角", age: "約 18" },
+    ]);
+    assert.deepEqual(result.nodes[1].timeline, [
+        { from: "y2", hidden: false },
+    ]);
+    assert.equal(result.nodes[2].timeline, undefined);
+
+    const e1 = result.edges.find((edge) => edge.id === "e1");
+    assert.equal(e1.fromYear, "y2");
+    assert.equal(e1.toYear, "y2");
+    assert.equal(e1.timeline, undefined);
+    const e2 = result.edges.find((edge) => edge.id === "e2");
+    assert.equal(e2.fromYear, "y2");
+    assert.deepEqual(e2.timeline, [
+        { from: "y2", label: "敵人", type: "conflict" },
+    ]);
+    const e3 = result.edges.find((edge) => edge.id === "e3");
+    assert.equal(e3.fromYear, "y2");
+    assert.equal(e3.toYear, "y3");
     assert.deepEqual(
         result.edges.map((edge) => edge.id),
-        ["e1", "e3"],
+        ["e1", "e2", "e3"],
     );
-    assert.deepEqual(result.edges[0].years, ["y2"]);
-    assert.deepEqual(result.edges[1].years, ["y2"]);
-    assert.equal(model.validateDocument(result), null);
 
+    const middle = makeYearDoc();
+    middle.edges[0].fromYear = "y1";
+    middle.edges[0].toYear = "y3";
+    const afterMiddle = model.deleteYear(middle, "y2");
+    const kept = afterMiddle.edges.find((edge) => edge.id === "e1");
+    assert.equal(kept.fromYear, "y1");
+    assert.equal(kept.toYear, "y3");
+    assert.equal(kept.timeline, undefined);
+
+    const single = makeDoc();
     assert.throws(
-        () => model.deleteYear(result, "y2"),
+        () => model.deleteYear(single, "base"),
         /至少需要保留一個顯示年份/,
     );
-    assert.throws(() => model.deleteYear(doc, "missing"), /找不到要刪除的年份/);
+    assert.throws(
+        () => model.deleteYear(doc, "missing"),
+        /找不到要刪除的年份/,
+    );
 });
 
-test("addEdge and replaceEdge normalize edge year scopes", () => {
+test("addEdge and replaceEdge normalize periods and change points", () => {
     const doc = makeYearDoc();
     const edge = {
         id: "e9",
@@ -1531,40 +1763,64 @@ test("addEdge and replaceEdge normalize edge year scopes", () => {
         type: "bond",
         curve: 0,
         both: false,
-        years: ["y2", "y1"],
+        fromYear: "",
+        toYear: "",
+        timeline: [
+            { from: "y2", label: "後期" },
+            { from: "y1", label: "初期" },
+        ],
     };
     const added = model.addEdge(doc, edge);
-    assert.deepEqual(added.edges.find((item) => item.id === "e9").years, [
-        "y1",
-        "y2",
-    ]);
+    const saved = added.edges.find((item) => item.id === "e9");
+    assert.equal("fromYear" in saved, false);
+    assert.equal("toYear" in saved, false);
+    assert.deepEqual(
+        saved.timeline.map((change) => change.from),
+        ["y1", "y2"],
+    );
     assert.equal(model.validateDocument(added), null);
-
-    const noYears = model.addEdge(doc, {
-        ...edge,
-        id: "e10",
-        years: [],
-    });
-    assert.equal("years" in noYears.edges.find((item) => item.id === "e10"), false);
-
-    assert.throws(
-        () => model.addEdge(doc, { ...edge, id: "e11", years: ["missing"] }),
-        /連線指向不存在的年份：missing/,
-    );
-    assert.throws(
-        () => model.addEdge(doc, { ...edge, id: "e12", years: ["y1", "y1"] }),
-        /連線年份重複：y1/,
-    );
 
     const replaced = model.replaceEdge(doc, {
         ...doc.edges[0],
-        years: [],
+        timeline: [],
     });
-    assert.equal("years" in replaced.edges[0], false);
+    assert.equal("timeline" in replaced.edges[0], false);
     assert.equal(model.validateDocument(replaced), null);
+
+    assert.throws(
+        () =>
+            model.addEdge(doc, {
+                ...edge,
+                id: "e10",
+                fromYear: "y2",
+                toYear: "y1",
+            }),
+        /結束年份不可早於起始年份/,
+    );
+    assert.throws(
+        () =>
+            model.addEdge(doc, {
+                ...edge,
+                id: "e11",
+                timeline: [{ from: "missing", label: "新" }],
+            }),
+        /年份變化指向不存在的年份：missing/,
+    );
+    assert.throws(
+        () =>
+            model.addEdge(doc, {
+                ...edge,
+                id: "e12",
+                timeline: [
+                    { from: "y1", label: "甲" },
+                    { from: "y1", label: "乙" },
+                ],
+            }),
+        /年份變化重複：y1/,
+    );
 });
 
-test("addNode and replaceNode validate and preserve year overrides", () => {
+test("addNode and replaceNode validate and preserve lifecycles and timelines", () => {
     const doc = makeYearDoc();
     const node = {
         id: "d",
@@ -1580,23 +1836,42 @@ test("addNode and replaceNode validate and preserve year overrides", () => {
     const before = snapshot(doc);
     const added = model.addNode(doc, {
         ...node,
-        years: { y1: { age: "5" } },
+        birthYear: 1000,
+        deathYear: 1050,
+        timeline: [
+            { from: "y2", role: "成年" },
+            { from: "y1", age: "1" },
+        ],
     });
     assert.equal(snapshot(doc), before);
-    assert.deepEqual(added.nodes.at(-1).years, { y1: { age: "5" } });
+    const saved = added.nodes.find((item) => item.id === "d");
+    assert.equal(saved.birthYear, 1000);
+    assert.equal(saved.deathYear, 1050);
+    assert.deepEqual(
+        saved.timeline.map((change) => change.from),
+        ["y1", "y2"],
+    );
     assert.equal(model.validateDocument(added), null);
 
     assert.throws(
-        () => model.addNode(doc, { ...node, years: { y9: { age: "5" } } }),
-        /年份設定指向不存在的年份：y9/,
+        () =>
+            model.addNode(doc, {
+                ...node,
+                timeline: [{ from: "y9", age: "1" }],
+            }),
+        /年份變化指向不存在的年份：y9/,
     );
     assert.throws(
         () =>
             model.addNode(doc, {
                 ...node,
-                years: { y1: { faction: "missing" } },
+                timeline: [{ from: "y1", faction: "missing" }],
             }),
-        /年份設定指向不存在的陣營：missing/,
+        /年份變化指向不存在的陣營：missing/,
+    );
+    assert.throws(
+        () => model.addNode(doc, { ...node, birthYear: 1000, deathYear: 990 }),
+        /卒年不可早於出生年/,
     );
 
     const replaced = model.replaceNode(doc, "a", {
@@ -1604,18 +1879,22 @@ test("addNode and replaceNode validate and preserve year overrides", () => {
         name: "甲改名",
     });
     assert.equal(snapshot(doc), before);
-    assert.deepEqual(replaced.nodes[0].years, doc.nodes[0].years);
+    assert.deepEqual(replaced.nodes[0].timeline, doc.nodes[0].timeline);
+    assert.equal(replaced.nodes[0].birthYear, doc.nodes[0].birthYear);
     assert.equal(model.validateDocument(replaced), null);
 });
 
-test("viewDocument resolves overrides and filters edges for a year", () => {
+test("viewDocument resolves lifecycles, change points, and edge periods", () => {
     const doc = makeYearDoc();
     const before = snapshot(doc);
     assert.equal(model.viewDocument(doc, null), doc);
     assert.equal(model.viewDocument(doc, "missing"), doc);
 
     const first = model.viewDocument(doc, "y1");
-    assert.equal(first.nodes.length, 3);
+    assert.deepEqual(
+        first.nodes.map((node) => node.id),
+        ["a"],
+    );
     const a1 = first.nodes.find((node) => node.id === "a");
     assert.equal(a1.role, "見習生");
     assert.equal(a1.faction, "neutral");
@@ -1627,36 +1906,84 @@ test("viewDocument resolves overrides and filters edges for a year", () => {
     );
     assert.deepEqual(
         first.edges.map((edge) => edge.id),
-        ["e2"],
+        [],
     );
-    assert.equal(model.yearDataOf(doc.nodes[0], "y1").age, "8");
-    assert.equal(model.isHiddenInYear(doc.nodes[1], "y1"), false);
-    assert.equal(model.edgeAppliesToYear(doc.edges[0], "y1"), false);
-    assert.equal(model.edgeAppliesToYear(doc.edges[1], "y1"), true);
-    assert.equal(model.activeYearOf(doc, "y2").name, "聖曆1010年");
+    assert.equal(model.characterStatus(doc, doc.nodes[0], "y1"), "present");
+    assert.equal(model.characterStatus(doc, doc.nodes[1], "y1"), "hidden");
+    assert.equal(model.characterStatus(doc, doc.nodes[2], "y1"), "unborn");
+    assert.equal(model.ageTextForYear(doc, doc.nodes[0], "y1"), "8");
+    assert.equal(model.ageTextForYear(doc, doc.nodes[2], "y1"), "");
+    assert.equal(model.edgeCoversYear(doc, doc.edges[0], "y1"), false);
+    assert.equal(model.edgeCoversYear(doc, doc.edges[0], "y2"), true);
+    assert.equal(model.activeYearOf(doc, "y2").year, 1010);
 
     const second = model.viewDocument(doc, "y2");
     assert.deepEqual(
         second.nodes.map((node) => node.id),
-        ["a", "c"],
+        ["a", "b", "c"],
     );
-    assert.equal(second.nodes.find((node) => node.id === "a").role, "主角");
+    const a2 = second.nodes.find((node) => node.id === "a");
+    assert.equal(a2.role, "主角");
+    assert.equal(a2.faction, "neutral");
+    assert.equal(a2.note, "年幼時");
+    assert.equal(a2.image, "./public/character/avatar/a-child.webp");
+    assert.equal(model.ageTextForYear(doc, doc.nodes[0], "y2"), "約 18");
+    assert.equal(model.ageTextForYear(doc, doc.nodes[2], "y2"), "5");
+    assert.equal(model.characterStatus(doc, doc.nodes[1], "y2"), "present");
+    assert.equal(model.characterStatus(doc, doc.nodes[2], "y2"), "present");
     assert.deepEqual(
         second.edges.map((edge) => edge.id),
-        [],
+        ["e1", "e2"],
     );
-    assert.equal(model.isHiddenInYear(doc.nodes[1], "y2"), true);
+    const e2 = second.edges.find((edge) => edge.id === "e2");
+    assert.equal(e2.label, "敵人");
+    assert.equal(e2.type, "conflict");
+    const e1 = second.edges.find((edge) => edge.id === "e1");
+    assert.equal(e1.label, "朋友");
+    assert.equal(model.resolveEdgeForYear(doc, doc.edges[1], "y1").label, "家人");
+    assert.equal(
+        model.resolveEdgeForYear(doc, doc.edges[1], "y1").type,
+        "family",
+    );
+
+    const third = model.viewDocument(doc, "y3");
+    assert.deepEqual(
+        third.nodes.map((node) => node.id),
+        ["a", "b"],
+    );
+    const a3 = third.nodes.find((node) => node.id === "a");
+    assert.equal(a3.role, "主角");
+    assert.equal(model.ageTextForYear(doc, doc.nodes[0], "y3"), "約 18");
+    assert.equal(model.characterStatus(doc, doc.nodes[2], "y3"), "dead");
+    assert.deepEqual(
+        third.edges.map((edge) => edge.id),
+        ["e1"],
+    );
     assert.equal(snapshot(doc), before);
 });
 
-test("resolveNodeForYear falls back to base fields when no override exists", () => {
+test("resolveNodeForYear falls back to base fields when no change applies", () => {
     const doc = makeDoc();
-    assert.equal(model.resolveNodeForYear(doc.nodes[0], "y1"), doc.nodes[0]);
-    doc.nodes[0].years = { y1: { age: "8" } };
-    const resolved = model.resolveNodeForYear(doc.nodes[0], "y1");
+    assert.equal(
+        model.resolveNodeForYear(doc, doc.nodes[0], "base"),
+        doc.nodes[0],
+    );
+    doc.nodes[0].timeline = [{ from: "base", age: "8" }];
+    const resolved = model.resolveNodeForYear(doc, doc.nodes[0], "base");
     assert.notEqual(resolved, doc.nodes[0]);
     assert.equal(resolved.role, doc.nodes[0].role);
     assert.equal(resolved.note, doc.nodes[0].note);
     assert.equal(resolved.image, doc.nodes[0].image);
+    assert.equal(model.ageTextForYear(doc, doc.nodes[0], "base"), "8");
 });
 
+test("deleteFaction remaps both base and change-point faction ids", () => {
+    const doc = makeYearDoc();
+    doc.nodes[2].timeline = [{ from: "y2", faction: "f1" }];
+    assert.equal(model.validateDocument(doc), null);
+    const result = model.deleteFaction(doc, "f1");
+    assert.equal(result.nodes[0].faction, "neutral");
+    assert.equal(result.nodes[2].faction, "neutral");
+    assert.equal(result.nodes[2].timeline[0].faction, "neutral");
+    assert.equal(model.validateDocument(result), null);
+});

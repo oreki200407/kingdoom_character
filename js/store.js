@@ -20,7 +20,13 @@ import {
     updateEditUi,
 } from "./render.js";
 import { flushEditSessionSave, scheduleEditSessionSave } from "./session.js";
-import { graph, mapView, snapshotOf, state } from "./state.js";
+import {
+    graph,
+    isMobileViewport,
+    mapView,
+    snapshotOf,
+    state,
+} from "./state.js";
 
 /** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("./types.js").ViewKind} ViewKind */
@@ -42,12 +48,19 @@ export function applyDoc(next, options = {}) {
     state.doc = next;
     if (options.activeYearId !== undefined) {
         state.activeYearId = options.activeYearId;
+        state.profileYearId = options.activeYearId;
     }
     if (
         !state.activeYearId ||
         !(next.years ?? []).some((year) => year.id === state.activeYearId)
     ) {
         state.activeYearId = (next.years ?? [])[0]?.id ?? null;
+    }
+    if (
+        !state.profileYearId ||
+        !(next.years ?? []).some((year) => year.id === state.profileYearId)
+    ) {
+        state.profileYearId = state.activeYearId;
     }
     const view = viewDocument(next, state.activeYearId);
     if (options.selectedId !== undefined) {
@@ -109,6 +122,7 @@ export function setActiveYear(yearId) {
             : (years[0]?.id ?? null);
     if (state.activeYearId === nextId) return;
     state.activeYearId = nextId;
+    state.profileYearId = nextId;
     mapView?.cancelPlacing();
     if (state.selectedId) {
         const view = viewDocument(doc, state.activeYearId);
@@ -136,21 +150,29 @@ export function setActiveView(view) {
 
 /**
  * @param {string | null} id
- * @param {{ toggle?: boolean }} [options]
+ * @param {{ toggle?: boolean, keepProfileYear?: boolean }} [options]
  */
-export function selectNode(id, { toggle = false } = {}) {
+export function selectNode(
+    id,
+    { toggle = false, keepProfileYear = false } = {},
+) {
     if (id === null) {
         state.selectedId = null;
     } else if (toggle && state.selectedId === id) {
         state.selectedId = null;
     } else {
         state.selectedId = id;
+        if (!keepProfileYear) state.profileYearId = state.activeYearId;
     }
     refreshGraphOnly();
     renderProfileCard();
 }
 
 export function toggleEditMode() {
+    if (!state.editMode && isMobileViewport()) {
+        showToast("手機版不支援編輯，請到電腦版編輯");
+        return;
+    }
     if (state.editMode) {
         // Leaving edit mode only hides the editing tools. The edited document stays
         // on screen and in localStorage, and re-entering edit mode continues it.

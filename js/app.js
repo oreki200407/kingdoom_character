@@ -29,8 +29,10 @@ import {
     readEditSession,
 } from "./session.js";
 import {
+    MOBILE_VIEWPORT_QUERY,
     THEME_STORAGE_KEY,
     graph,
+    isMobileViewport,
     mapView,
     setGraph,
     setMapView,
@@ -171,12 +173,13 @@ async function boot() {
 
         const savedSession = readEditSession();
         const publishedSnapshot = snapshotOf(parsed);
+        const mobileViewport = isMobileViewport();
         if (savedSession) {
             state.doc = savedSession.doc;
             state.baselineSnapshot =
                 savedSession.baselineSnapshot ?? publishedSnapshot;
             state.dirty = snapshotOf(state.doc) !== state.baselineSnapshot;
-            state.editMode = true;
+            state.editMode = !mobileViewport;
             state.editSessionActive = true;
         } else {
             state.doc = parsed;
@@ -189,6 +192,7 @@ async function boot() {
         state.search = "";
         state.activeFilter = "all";
         state.activeYearId = (state.doc?.years ?? [])[0]?.id ?? null;
+        state.profileYearId = state.activeYearId;
 
         if (!graph) initGraph();
         if (!mapView) initMap();
@@ -206,9 +210,11 @@ async function boot() {
         if (savedSession) {
             flushEditSessionSave();
             showToast(
-                state.dirty
-                    ? "已還原上次未結束的編輯進度"
-                    : "已還原上次的編輯模式",
+                mobileViewport
+                    ? "已還原上次編輯進度；手機版不支援編輯，請到電腦版編輯"
+                    : state.dirty
+                      ? "已還原上次未結束的編輯進度"
+                      : "已還原上次的編輯模式",
             );
         }
     } catch (error) {
@@ -357,6 +363,17 @@ dom.yearSelect.addEventListener("change", () => {
 dom.stateRetry.addEventListener("click", () => {
     void boot();
 });
+
+window
+    .matchMedia(MOBILE_VIEWPORT_QUERY)
+    .addEventListener("change", (event) => {
+        if (event.matches && state.editMode) {
+            toggleEditMode();
+            showToast("手機版不支援編輯，請到電腦版編輯");
+            return;
+        }
+        updateEditUi();
+    });
 
 /* ---- Keyboard shortcuts ---- */
 

@@ -12,6 +12,12 @@
 /** @typedef {"dark" | "light"} Theme */
 
 export const THEME_STORAGE_KEY = "kingdom-theme";
+export const MOBILE_VIEWPORT_QUERY = "(max-width: 650px)";
+
+/** @returns {boolean} */
+export function isMobileViewport() {
+    return window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+}
 
 /**
  * @typedef {Object} AppState
@@ -22,6 +28,7 @@ export const THEME_STORAGE_KEY = "kingdom-theme";
  * @property {boolean} editSessionActive
  * @property {string | null} selectedId
  * @property {string | null} activeYearId
+ * @property {string | null} profileYearId
  * @property {string} search
  * @property {string} activeFilter
  * @property {ManagerKind | null} manager
@@ -39,6 +46,7 @@ export const state = {
     editSessionActive: false,
     selectedId: null,
     activeYearId: null,
+    profileYearId: null,
     search: "",
     activeFilter: "all",
     manager: null,
