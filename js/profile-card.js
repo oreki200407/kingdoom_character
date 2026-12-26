@@ -3,7 +3,7 @@
  * (edit/add/delete/open), and supports dragging via the three-dot handle.
  */
 import { removeNodeFromMap } from "./actions.js";
-import { openFullbodyModal } from "./dialogs.js";
+import { openImagePreview } from "./dialogs.js";
 import { dom } from "./dom.js";
 import { openNodeEditor } from "./editors.js";
 import { esc } from "./html.js";
@@ -41,12 +41,19 @@ function wireImageFallback(container) {
 }
 
 export function renderProfileCard() {
-    const doc = state.doc;
-    const node =
-        doc && state.selectedId
-            ? doc.nodes.find((item) => item.id === state.selectedId)
+    const rawDoc = state.doc;
+    const rawNode =
+        rawDoc && state.selectedId
+            ? rawDoc.nodes.find((item) => item.id === state.selectedId)
             : null;
-    if (!doc || !node) {
+    const doc = rawDoc
+        ? model.viewDocument(rawDoc, state.activeYearId)
+        : null;
+    const node =
+        doc && rawNode
+            ? doc.nodes.find((item) => item.id === rawNode.id)
+            : null;
+    if (!rawDoc || !doc || !rawNode || !node) {
         dom.profileCard.hidden = true;
         dom.profileCard.innerHTML = "";
         return;
@@ -68,9 +75,25 @@ export function renderProfileCard() {
             : "";
     const fullPhoto =
         node.fullBodyImage && !hasImageFailed(node.fullBodyImage)
-            ? `<button class="profile-card__fullbody-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
+            ? `<button class="profile-card__image-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
             : "";
+    const threeViewPhoto =
+        node.threeViewImage && !hasImageFailed(node.threeViewImage)
+            ? `<button class="profile-card__image-btn" type="button" data-profile-action="show-threeview"><span>查看三視圖</span></button>`
+            : "";
+    const photoActions =
+        fullPhoto || threeViewPhoto
+            ? `<div class="profile-card__photo-actions">${fullPhoto}${threeViewPhoto}</div>`
+            : "";
+    const activeYear = model.activeYearOf(rawDoc, state.activeYearId);
+    const age = model
+        .yearDataOf(rawNode, state.activeYearId)
+        ?.age?.trim();
+    const yearBadge = activeYear
+        ? `<span class="badge badge--year">${esc(activeYear.name)}${age ? ` · 年齡 ${esc(age)}` : ""}</span>`
+        : "";
     const badges = [
+        yearBadge,
         race
             ? `<span class="badge" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
             : "",
@@ -140,7 +163,7 @@ export function renderProfileCard() {
       <div class="profile-card__role">${esc(node.role || "未填寫身分")}</div>
       <div class="profile-card__badges">${badges}</div>
     </div>
-    ${fullPhoto ? `<div class="profile-card__fullphoto">${fullPhoto}</div>` : ""}
+    ${photoActions}
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
     <section class="profile-card__section">
       ${relationsHead}
@@ -148,19 +171,29 @@ export function renderProfileCard() {
     </section>`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
-    if (node.fullBodyImage && !hasImageFailed(node.fullBodyImage)) {
+    /** @type {[string | undefined, string][]} */
+    const imageChecks = [
+        [node.fullBodyImage, "show-fullphoto"],
+        [node.threeViewImage, "show-threeview"],
+    ];
+    for (const [url, action] of imageChecks) {
+        if (!url || hasImageFailed(url)) continue;
         const probe = new Image();
         probe.addEventListener(
             "error",
             () => {
-                markImageFailed(node.fullBodyImage ?? "");
+                markImageFailed(url);
                 dom.profileCard
-                    .querySelector('[data-profile-action="show-fullphoto"]')
+                    .querySelector(`[data-profile-action="${action}"]`)
                     ?.remove();
+                const container = dom.profileCard.querySelector(
+                    ".profile-card__photo-actions",
+                );
+                if (container && !container.children.length) container.remove();
             },
             { once: true },
         );
-        probe.src = imageSrc(node.fullBodyImage);
+        probe.src = imageSrc(url);
     }
 }
 
@@ -180,9 +213,18 @@ dom.profileCard.addEventListener("click", (event) => {
         selectNode(button.dataset.nodeId ?? null);
         return;
     }
-    if (action === "show-fullphoto") {
-        const node = doc.nodes.find((item) => item.id === state.selectedId);
-        if (node?.fullBodyImage) openFullbodyModal(node);
+    if (action === "show-fullphoto" || action === "show-threeview") {
+        const view = model.viewDocument(doc, state.activeYearId);
+        const node = view.nodes.find((item) => item.id === state.selectedId);
+        if (!node) return;
+        openImagePreview(
+            {
+                avatar: node.image ?? "",
+                fullbody: node.fullBodyImage ?? "",
+                threeview: node.threeViewImage ?? "",
+            },
+            action === "show-fullphoto" ? "fullbody" : "threeview",
+        );
         return;
     }
     if (action === "edit-node") {

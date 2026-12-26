@@ -52,6 +52,7 @@ export const FALLBACK_RACE = 'unknown';
 
 export const AVATAR_IMAGE_BASE = './public/character/avatar/';
 export const FULL_BODY_IMAGE_BASE = './public/character/full_body/';
+export const THREE_VIEW_IMAGE_BASE = './public/character/three_view/';
 
 /* ------------------------------ Default colors ---------------------------- */
 

@@ -21,6 +21,7 @@ import { applyDoc } from "./store.js";
 /** @typedef {import("./types.js").Panel} Panel */
 /** @typedef {import("./types.js").Race} Race */
 /** @typedef {import("./types.js").RelationEdge} RelationEdge */
+/** @typedef {import("./types.js").StoryYear} StoryYear */
 
 export function openAddNode() {
     const doc = state.doc;
@@ -203,4 +204,38 @@ export function deleteRaceWithConfirm(race) {
     if (!window.confirm(`確定刪除種族「${race.name}」嗎？${note}`)) return;
     applyDoc(model.deleteRace(doc, race.id));
     showToast(`已刪除種族「${race.name}」`);
+}
+
+/**
+ * @param {StoryYear} year
+ */
+export function deleteYearWithConfirm(year) {
+    const doc = state.doc;
+    if (!doc) return;
+    const nodeCount = doc.nodes.filter(
+        (node) => node.years && year.id in node.years,
+    ).length;
+    const exactEdges = doc.edges.filter((edge) =>
+        edge.years?.includes(year.id),
+    );
+    const onlyEdges = exactEdges.filter(
+        (edge) => (edge.years?.length ?? 0) === 1,
+    ).length;
+    const details = [];
+    if (nodeCount) {
+        details.push(`${nodeCount} 位人物在該年份的年齡、介紹與照片設定會一併移除。`);
+    }
+    if (exactEdges.length) {
+        details.push(
+            `${exactEdges.length} 條連線會移除這個年份的套用設定${
+                onlyEdges ? `，其中 ${onlyEdges} 條只屬於該年份的連線會被刪除` : ""
+            }。`,
+        );
+    }
+    const note = details.length
+        ? `\n\n${details.join("\n")}`
+        : "\n\n目前沒有使用這個年份的設定。";
+    if (!window.confirm(`確定刪除年份「${year.name}」嗎？${note}`)) return;
+    applyDoc(model.deleteYear(doc, year.id));
+    showToast(`已刪除年份「${year.name}」`);
 }

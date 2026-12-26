@@ -5,6 +5,7 @@
  */
 import { dom } from "./dom.js";
 import { renderEdgeManager, renderManager } from "./managers.js";
+import { viewDocument } from "./model.js";
 import { renderProfileCard } from "./profile-card.js";
 import {
     applyTheme,
@@ -12,6 +13,7 @@ import {
     mapState,
     renderLegend,
     renderMapStatus,
+    renderYearPicker,
     showToast,
     syncFilterButtons,
     syncViewUi,
@@ -26,6 +28,7 @@ import { graph, mapView, snapshotOf, state } from "./state.js";
 /**
  * @typedef {Object} ApplyDocOptions
  * @property {string | null} [selectedId]
+ * @property {string | null} [activeYearId]
  * @property {boolean} [transient]
  */
 
@@ -37,11 +40,21 @@ import { graph, mapView, snapshotOf, state } from "./state.js";
  */
 export function applyDoc(next, options = {}) {
     state.doc = next;
+    if (options.activeYearId !== undefined) {
+        state.activeYearId = options.activeYearId;
+    }
+    if (
+        state.activeYearId &&
+        !(next.years ?? []).some((year) => year.id === state.activeYearId)
+    ) {
+        state.activeYearId = null;
+    }
+    const view = viewDocument(next, state.activeYearId);
     if (options.selectedId !== undefined) {
         state.selectedId = options.selectedId;
     } else if (
         state.selectedId &&
-        !next.nodes.some((node) => node.id === state.selectedId)
+        !view.nodes.some((node) => node.id === state.selectedId)
     ) {
         state.selectedId = null;
     }
@@ -53,6 +66,7 @@ export function applyDoc(next, options = {}) {
     mapView?.update(mapState());
     updateEditUi();
     if (!options.transient) {
+        renderYearPicker();
         renderProfileCard();
         if (state.manager) renderManager();
         if (state.edgeManagerNodeId) renderEdgeManager();
@@ -64,6 +78,7 @@ export function renderEverything() {
     if (!state.doc) return;
     applyTheme();
     renderLegend();
+    renderYearPicker();
     syncFilterButtons();
     dom.search.value = state.search;
     graph?.update(graphState());
@@ -77,6 +92,29 @@ export function renderEverything() {
 export function refreshGraphOnly() {
     graph?.update(graphState());
     mapView?.update(mapState());
+}
+
+/**
+ * Switches the active timeline year; null shows the all-years overview.
+ * @param {string | null} yearId
+ */
+export function setActiveYear(yearId) {
+    const doc = state.doc;
+    if (!doc) return;
+    const nextId =
+        yearId && (doc.years ?? []).some((year) => year.id === yearId)
+            ? yearId
+            : null;
+    if (state.activeYearId === nextId) return;
+    state.activeYearId = nextId;
+    mapView?.cancelPlacing();
+    if (state.selectedId) {
+        const view = viewDocument(doc, state.activeYearId);
+        if (!view.nodes.some((node) => node.id === state.selectedId)) {
+            state.selectedId = null;
+        }
+    }
+    renderEverything();
 }
 
 /**

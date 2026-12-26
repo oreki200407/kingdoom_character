@@ -1,6 +1,6 @@
 # AGENTS.md — Project Guidelines
 
-《亡國之戰》通用圖表 (character relationship map + world map) is a pure static frontend site with no build step or backend. Follow these guidelines to keep the project consistent.
+《亡國之戰》．劇情圖表 (character relationship map + world map) is a pure static frontend site with no build step or backend. Follow these guidelines to keep the project consistent.
 
 ## Tech Stack and File Responsibilities
 
@@ -10,31 +10,31 @@
 - `styles.css`: All styles, including dark/light themes and responsive layouts.
 - `js/app.js`: Entry point; initializes GraphView and MapView, loads data, and wires static tabs, toolbar, search, keyboard, and page-lifecycle events.
 - `js/dom.js`: Cached DOM element references (fails loudly on missing id).
-- `js/state.js`: Shared app state, live `graph`/`mapView` references (`setGraph`/`setMapView`), `snapshotOf`, and theme storage key.
-- `js/render.js`: Theme and edit-mode UI chrome, view-tab/subtitle/toolbar sync, relation filter legend, race legends, map status, `showToast`, and graph/map state snapshots.
+- `js/state.js`: Shared app state, live `graph`/`mapView` references (`setGraph`/`setMapView`), active year (`activeYearId`), `snapshotOf`, and theme storage key.
+- `js/render.js`: Theme and edit-mode UI chrome, view-tab/subtitle/toolbar sync, year picker (`renderYearPicker`), relation filter legend, race legends, map status, `showToast`, and graph/map state snapshots (all derived from `viewDocument`).
 - `js/session.js`: `localStorage` edit-session draft read/persist/schedule/flush/clear.
-- `js/store.js`: Document application and re-render orchestration: `applyDoc`, `renderEverything`, `selectNode`, `refreshGraphOnly`, `setActiveView`, `toggleEditMode`, `exportJson`.
-- `js/profile-card.js`: Profile card rendering, collapsible read-only relation list, action click dispatch, and three-dot-handle dragging.
-- `js/dialogs.js`: Generic editor dialog shell (supports stacked editor dialogs), node image preview modal, full-body modal, and info dialog wiring.
+- `js/store.js`: Document application and re-render orchestration: `applyDoc`, `renderEverything`, `selectNode`, `refreshGraphOnly`, `setActiveView`, `setActiveYear`, `toggleEditMode`, `exportJson`. `applyDoc` writes the raw document while rendering from `viewDocument(doc, activeYearId)`.
+- `js/profile-card.js`: Profile card rendering (resolved for the active year, including the year badge and photo action buttons), collapsible read-only relation list, action click dispatch, and three-dot-handle dragging.
+- `js/dialogs.js`: Generic editor dialog shell (supports stacked editor dialogs), image preview modal (avatar / full-body / three-view tabs), and info dialog wiring.
 - `js/forms.js`: Form field builders and validators.
-- `js/editors.js`: Node, edge, panel, faction, and race editors.
-- `js/managers.js`: Member/faction/race/panel list dialogs, the per-character edge manager dialog, and manager actions.
-- `js/actions.js`: Add helpers (new node/panel) and delete-with-confirm helpers.
+- `js/editors.js`: Node, edge, panel, faction, race, and year editors, including the per-year node data section and per-edge year scoping.
+- `js/managers.js`: Member/faction/race/panel/year list dialogs, the per-character edge manager dialog (rendered from the active-year view), and manager actions.
+- `js/actions.js`: Add helpers (new node/panel) and delete-with-confirm helpers (node, faction, race, panel, year).
 - `js/html.js`: `esc()` HTML/SVG escape helper.
 - `js/images.js`: Shared image helpers: `imageSrc()` appends a cache-busting version query (keep data paths clean; bump `IMAGE_VERSION` when replacing files at the same path), and failed URLs are remembered for the session so prefilled-but-missing images are not requested repeatedly by graph/map/profile re-renders.
 - `js/icons.js`: Inline Material Icons SVG paths (`icon()` for dynamic templates, `hydrateIcons()` for `<span data-icon="…">` placeholders in static HTML). No external icon fonts or packages.
-- `js/types.js`: Shared JSDoc `@typedef`s (`KingdomDocument`, `CharacterNode`, `RelationEdge`, `Panel`, `Faction`, `Race`, `Colors`, `ViewKind`, etc.); type-only, no runtime code.
+- `js/types.js`: Shared JSDoc `@typedef`s (`KingdomDocument`, `CharacterNode`, `CharacterYearData`, `RelationEdge`, `Panel`, `Faction`, `Race`, `StoryYear`, `Colors`, `ViewKind`, etc.); type-only, no runtime code.
 - `js/graph.js`: SVG graph rendering, pan/zoom, two-finger pinch zoom, and canvas drag interactions.
 - `js/map.js`: World map view over `public/world_map.webp`: renders characters at `mapX`/`mapY` (race-colored dots, switching to circular avatars at 160% zoom), pan/zoom/pinch, marker selection, edit-mode marker dragging, and the unplaced-character tray.
 - `js/geometry.js`: Edge path, fit-to-view, and drag-threshold calculations.
-- `js/model.js`: Document validation and all add/replace/delete data operations. Data operations must return new objects and must not mutate the existing document.
-- `js/constants.js`: Shared constants, default colors, map dimensions, and the `isRelationType()` type guard.
+- `js/model.js`: Document validation and all add/replace/delete data operations (including `addYear`/`replaceYear`/`deleteYear`), plus year helpers (`activeYearOf`, `resolveNodeForYear`, `isHiddenInYear`, `edgeAppliesToYear`, `viewDocument`). Data operations must return new objects and must not mutate the existing document.
+- `js/constants.js`: Shared constants, default colors, map dimensions, image base directories (`AVATAR_IMAGE_BASE`, `FULL_BODY_IMAGE_BASE`, `THREE_VIEW_IMAGE_BASE`), and the `isRelationType()` type guard.
 - `tests/model.test.js`: Unit tests for `model.js` using the built-in `node:test` runner.
 - `tests/forms.test.js`: Unit tests for the image path helpers and `optionalNumber()` in `forms.js`.
 - `tests/images.test.js`: Unit tests for cache-busting image URLs and failed-image tracking in `images.js`.
 - `package.json`, `package-lock.json`, `tsconfig.json`: Dev-only type checking and test configuration; not needed to run the site.
 - `modification.json`: Single source of truth and export format (`schemaVersion: 1`).
-- `public/character/`: Character images served with the site (`avatar/` portraits, `full_body/` full-body photos). Reference them in `modification.json` with relative `./public/character/...` URLs so they load from the same static host instead of external hosts.
+- `public/character/`: Character images served with the site (`avatar/` portraits, `full_body/` full-body photos, `three_view/` three-view sheets). Reference them in `modification.json` with relative `./public/character/...` URLs so they load from the same static host instead of external hosts.
 
 ## Code Style
 
@@ -51,12 +51,14 @@
 - Every document change must pass `model.validateDocument()`; `faction` and `race` on nodes must reference existing IDs.
 - `neutral` (中立) and `unknown` (未知) are fallback ownership values and cannot be deleted. Do not show a delete button for the neutral faction in the faction manager.
 - World map positions are optional `mapX`/`mapY` on nodes, in native `public/world_map.webp` pixels (`MAP_W`/`MAP_H`, 0–802). Both fields must be present together; nodes without them are simply not shown on the map.
+- Years (`doc.years`, ordered by time) overlay the base document without changing it. `state.activeYearId` is `null` for the all-years overview (base fields) or a year ID; `viewDocument(doc, yearId)` returns the derived view used for the graph, map, profile card, and edge manager. Per-node overrides live in `node.years[yearId]` (`age`, `role`, `note`, `faction`, `image`, `fullBodyImage`, `threeViewImage`, `hidden`; missing fields fall back to the base node, and `hidden: true` hides the node in that year). Per-edge scoping lives in `edge.years` (a list of year IDs; absent or empty means all years; `normalizeEdgeYears` drops empty lists and orders by `doc.years`). Always edit and persist the raw `state.doc` (IDs stay stable) and derive views with `viewDocument`; new edges default to the active year when one is selected. `deleteYear` removes the year, all node overrides for it (and `node.years` when empty), trims it from edge year lists, and deletes edges that belonged only to that year. Active-year removal in `applyDoc` falls back to the overview. Year fields are optional for backward compatibility; keep `SCHEMA_VERSION = 1`.
 - Character image fields:
   - `image`: avatar/portrait used on map nodes and in the profile card.
-  - `fullBodyImage`: full-body photo used by the profile card button and modal.
-  - Repo images live under `public/character/avatar/` (avatar) and `public/character/full_body/` (full-body) and are stored in `modification.json` as relative `./public/character/...` URLs. The node editor accepts just the filename (e.g. `tim.png`) and prefixes `AVATAR_IMAGE_BASE` / `FULL_BODY_IMAGE_BASE` from `js/constants.js` on save; the editor displays the short filename for values under those directories. Full URLs (`http(s)://`, `//`, `/`, `./`, `data:image/`) are kept as-is so external images still work. Other URL schemes and `..` path segments are rejected. Empty input means no image. Use `imageFieldValue()` / `resolveImageUrl()` / `requiredImageUrl()` from `js/forms.js`; never prefix ad hoc.
+  - `fullBodyImage`: full-body photo used by the profile card button and preview modal.
+  - `threeViewImage`: three-view sheet (e.g. front/side/back) used by the profile card button and preview modal; may also be overridden per year.
+  - Repo images live under `public/character/avatar/` (avatar), `public/character/full_body/` (full-body), and `public/character/three_view/` (three-view) and are stored in `modification.json` as relative `./public/character/...` URLs. The node editor accepts just the filename (e.g. `tim.png`) and prefixes `AVATAR_IMAGE_BASE` / `FULL_BODY_IMAGE_BASE` / `THREE_VIEW_IMAGE_BASE` from `js/constants.js` on save; the editor displays the short filename for values under those directories. Full URLs (`http(s)://`, `//`, `/`, `./`, `data:image/`) are kept as-is so external images still work. Other URL schemes and `..` path segments are rejected. Empty input means no image. Use `imageFieldValue()` / `resolveImageUrl()` / `requiredImageUrl()` from `js/forms.js`; never prefix ad hoc.
 - Edits in edit mode apply immediately and are persisted to `localStorage` as a draft. Leaving edit mode keeps the draft; only page close discards it after the existing warning flow. Do not break draft restore or the unexported-changes indicator.
-- Deleting a node, faction, or race must show a `window.confirm()` dialog describing the consequences (e.g. related edges are deleted, members fall back to the default value).
+- Deleting a node, faction, race, or year must show a `window.confirm()` dialog describing the consequences (e.g. related edges are deleted, members fall back to the default value, a deleted year removes node overrides and edges that belonged only to it).
 
 ## UI and Interaction Rules
 
@@ -65,7 +67,8 @@
 - The profile card can be dragged freely, but only via the three-dot handle centered at its top edge, so text selection and list scrolling are not affected. Keep the card clamped inside the viewport and do not replay its entrance animation after it has been moved.
 - The graph supports mouse wheel zoom, drag-to-pan, and two-finger pinch zoom on touch devices. Do not hijack scrolling inside scrollable UI regions on touch devices.
 - The world map shares the profile card and selection with the graph. Markers are constant screen size: race-colored dots below 160% zoom, circular avatars (image or initial) at 160% and above; clicking a marker toggles the profile card. In edit mode, placed markers are draggable, the unplaced-character tray lets you pick a character then click the map to place them, and the profile card shows a "從地圖移除" action that clears `mapX`/`mapY` (keeping the character) so they return to the tray for re-placement.
-- The image preview modal places its tab selector in the title bar and gives the remaining space to the image; tall images scroll inside the preview area.
+- The image preview modal places its tab selector in the title bar (大頭貼 / 全身照 / 三視圖) and gives the remaining space to the image; tall images scroll inside the preview area.
+- The year picker in the toolbar (「年份」select) swaps between 全部年份（總覽） and configured years for the graph, world map, profile card, and edge manager. The profile card shows a year badge (`year name` + optional `· 年齡 N`) when a year is active; the node editor's 「年份資料」 section lets the user pick a year from `#node-year-picker`, override fields, clear that year's settings, or preview that year's photos with base-image fallback. Edge editors expose an 「套用年份」 checkbox list (`yearAll` + `edgeYear_<id>`); selecting specific years is required unless 全部年份 is checked.
 - New styles must remain legible in both dark and light themes and respect `prefers-reduced-motion`.
 - Below 650px viewport width, keep the mobile layout usable (wrapping toolbar, single-column dialogs).
 

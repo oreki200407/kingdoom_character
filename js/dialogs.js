@@ -1,15 +1,13 @@
 /**
- * Generic dialogs: the editor shell, the image preview modal, the full-body
- * photo modal, and the info dialog. Also wires their static DOM listeners.
- * A dialog may only be closed via its header close button or its cancel/close
- * buttons, never via Escape or a backdrop click.
+ * Generic dialogs: the editor shell, the image preview modal, and the info
+ * dialog. Also wires their static DOM listeners. A dialog may only be closed
+ * via its header close button or its cancel/close buttons, never via Escape or
+ * a backdrop click.
  */
 import { dom } from "./dom.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
 import { imageSrc } from "./images.js";
-
-/** @typedef {import("./types.js").CharacterNode} CharacterNode */
 
 /**
  * @typedef {Object} EditorOptions
@@ -22,17 +20,26 @@ import { imageSrc } from "./images.js";
  * @property {() => void} [onDelete]
  */
 
-/* ---------------- Node editor image preview modal (avatar/full-body) ------ */
+/* ---------------- Image preview modal (avatar / full-body / three-view) --- */
 
-/** @type {{ avatar: string, fullbody: string }} */
-let previewSources = { avatar: "", fullbody: "" };
+/** @typedef {"avatar" | "fullbody" | "threeview"} PreviewTab */
 
-/** @type {"avatar" | "fullbody"} */
+/** @type {Record<PreviewTab, string>} */
+const PREVIEW_LABELS = {
+    avatar: "大頭貼",
+    fullbody: "全身照",
+    threeview: "三視圖",
+};
+
+/** @type {{ avatar: string, fullbody: string, threeview: string }} */
+let previewSources = { avatar: "", fullbody: "", threeview: "" };
+
+/** @type {PreviewTab} */
 let previewTab = "avatar";
 
 function renderPreviewDialog() {
     const src = previewSources[previewTab];
-    const label = previewTab === "avatar" ? "大頭貼" : "全身照";
+    const label = PREVIEW_LABELS[previewTab];
     dom.previewStage.innerHTML = src
         ? `<img class="preview-stage__image preview-stage__image--${previewTab}" src="${esc(imageSrc(src))}" alt="${esc(label)}預覽">`
         : `<div class="empty-state">尚未設定${esc(label)}網址</div>`;
@@ -57,11 +64,17 @@ function renderPreviewDialog() {
 }
 
 /**
- * @param {{ avatar: string, fullbody: string }} sources
+ * @param {{ avatar?: string, fullbody?: string, threeview?: string }} sources
+ * @param {PreviewTab} [initialTab]
  */
-export function openImagePreview({ avatar, fullbody }) {
-    previewSources = { avatar, fullbody };
-    previewTab = avatar || !fullbody ? "avatar" : "fullbody";
+export function openImagePreview(sources, initialTab) {
+    const avatar = sources.avatar ?? "";
+    const fullbody = sources.fullbody ?? "";
+    const threeview = sources.threeview ?? "";
+    previewSources = { avatar, fullbody, threeview };
+    previewTab =
+        initialTab ??
+        (avatar ? "avatar" : fullbody ? "fullbody" : threeview ? "threeview" : "avatar");
     renderPreviewDialog();
     if (!dom.previewDialog.open) dom.previewDialog.showModal();
 }
@@ -75,10 +88,9 @@ dom.previewDialog.addEventListener("click", (event) => {
     const tab = /** @type {HTMLElement | null} */ (
         event.target.closest("[data-preview-tab]")
     );
-    if (tab) {
-        previewTab = /** @type {"avatar" | "fullbody"} */ (
-            tab.dataset.previewTab
-        );
+    const name = tab?.dataset.previewTab;
+    if (name === "avatar" || name === "fullbody" || name === "threeview") {
+        previewTab = name;
         renderPreviewDialog();
     }
 });
@@ -86,38 +98,8 @@ dom.previewDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
 });
 dom.previewDialog.addEventListener("close", () => {
-    previewSources = { avatar: "", fullbody: "" };
+    previewSources = { avatar: "", fullbody: "", threeview: "" };
     dom.previewStage.innerHTML = "";
-});
-
-/* ---- Full-body photo modal (opened from the profile card) ---- */
-
-/**
- * @param {CharacterNode} node
- */
-export function openFullbodyModal(node) {
-    const src = node.fullBodyImage;
-    if (!src) return;
-    dom.fullbodyTitle.textContent = `${node.name} 全身照`;
-    dom.fullbodyDialog.setAttribute("aria-label", `${node.name} 全身照`);
-    dom.fullbodyImage.src = imageSrc(src);
-    dom.fullbodyImage.alt = `${node.name} 全身照`;
-    if (!dom.fullbodyDialog.open) dom.fullbodyDialog.showModal();
-}
-
-dom.fullbodyDialog.addEventListener("click", (event) => {
-    if (
-        event.target instanceof Element &&
-        event.target.closest("[data-fullbody-close]")
-    ) {
-        dom.fullbodyDialog.close();
-    }
-});
-dom.fullbodyDialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-});
-dom.fullbodyDialog.addEventListener("close", () => {
-    dom.fullbodyImage.removeAttribute("src");
 });
 
 /* ---- Generic editor dialog ---- */

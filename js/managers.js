@@ -8,6 +8,7 @@ import {
     deleteNodeWithConfirm,
     deletePanelWithConfirm,
     deleteRaceWithConfirm,
+    deleteYearWithConfirm,
     openAddNode,
     openAddPanel,
 } from "./actions.js";
@@ -24,6 +25,7 @@ import {
     openNodeEditor,
     openPanelEditor,
     openRaceEditor,
+    openYearEditor,
 } from "./editors.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
@@ -127,6 +129,31 @@ function managerView(kind, doc) {
                 .join(""),
         };
     }
+    if (kind === "years") {
+        const years = doc.years ?? [];
+        return {
+            title: `年份列表 · ${years.length}`,
+            addLabel: "新增年份",
+            empty: "目前沒有任何年份。新增後可在工具列切換不同時間線檢視。",
+            rows: years
+                .map((year) => {
+                    const nodeCount = doc.nodes.filter(
+                        (node) => node.years && year.id in node.years,
+                    ).length;
+                    const edgeCount = doc.edges.filter((edge) =>
+                        edge.years?.includes(year.id),
+                    ).length;
+                    return `<div class="manager-row">
+          <div class="manager-row__main">
+            <div class="manager-row__title">${esc(year.name)} <span class="manager-row__id">${esc(year.id)}</span></div>
+            <div class="manager-row__meta">${nodeCount} 位人物有年份設定 · ${edgeCount} 條連線限定</div>
+          </div>
+          ${actions(year.id, year.name)}
+        </div>`;
+                })
+                .join(""),
+        };
+    }
     return {
         title: `陣營方框列表 · ${doc.panels.length}`,
         addLabel: "新增方框",
@@ -217,6 +244,18 @@ function handleManagerAction(action, id) {
                 true,
             );
         if (kind === "panels") openAddPanel();
+        if (kind === "years") {
+            openYearEditor(
+                {
+                    id: model.uniqueId(
+                        "year-",
+                        (doc.years ?? []).map((item) => item.id),
+                    ),
+                    name: "",
+                },
+                true,
+            );
+        }
         return;
     }
     if (action === "edit") {
@@ -232,6 +271,9 @@ function handleManagerAction(action, id) {
         } else if (kind === "panels") {
             const panel = doc.panels.find((item) => item.id === id);
             if (panel) openPanelEditor(panel, false);
+        } else if (kind === "years") {
+            const year = (doc.years ?? []).find((item) => item.id === id);
+            if (year) openYearEditor(year, false);
         }
         return;
     }
@@ -248,6 +290,9 @@ function handleManagerAction(action, id) {
         } else if (kind === "panels") {
             const panel = doc.panels.find((item) => item.id === id);
             if (panel) deletePanelWithConfirm(panel);
+        } else if (kind === "years") {
+            const year = (doc.years ?? []).find((item) => item.id === id);
+            if (year) deleteYearWithConfirm(year);
         }
     }
 }
@@ -276,8 +321,9 @@ dom.managerDialog.addEventListener("close", () => {
 
 export function renderEdgeManager() {
     const nodeId = state.edgeManagerNodeId;
-    const doc = state.doc;
-    if (!nodeId || !doc) return;
+    const rawDoc = state.doc;
+    if (!nodeId || !rawDoc) return;
+    const doc = model.viewDocument(rawDoc, state.activeYearId);
     const node = doc.nodes.find((item) => item.id === nodeId);
     if (!node) {
         closeEdgeManager();
@@ -289,6 +335,7 @@ export function renderEdgeManager() {
         doc.nodes.map((item) => [item.id, item]),
     );
     const canAdd = doc.nodes.length >= 2;
+    const activeYear = model.activeYearOf(rawDoc, state.activeYearId);
     const rows = relations
         .map((edge) => {
             const outgoing = edge.from === node.id;
@@ -312,6 +359,17 @@ export function renderEdgeManager() {
         })
         .join("");
     const title = `編輯連線｜${node.name}`;
+    const hintParts = [];
+    if (activeYear) {
+        hintParts.push(
+            `目前顯示「${activeYear.name}」的連線；新增連線會預設只套用此年份。`,
+        );
+    }
+    hintParts.push(
+        canAdd
+            ? "點選連線右側按鈕即可編輯或刪除；修改會立即套用。"
+            : "至少需要兩位成員才能新增連線；修改會立即套用。",
+    );
     dom.edgeManagerDialog.setAttribute("aria-label", title);
     dom.edgeManagerDialog.innerHTML = `
     <div class="dialog__head">
@@ -319,11 +377,7 @@ export function renderEdgeManager() {
       <button class="dialog__close" type="button" data-edge-close aria-label="關閉">${icon("close")}</button>
     </div>
     <div class="dialog__body">
-      <p class="dialog__hint">${
-          canAdd
-              ? "點選連線右側按鈕即可編輯或刪除；修改會立即套用。"
-              : "至少需要兩位成員才能新增連線；修改會立即套用。"
-      }</p>
+      <p class="dialog__hint">${esc(hintParts.join(" "))}</p>
       ${
           relations.length
               ? `<div class="edge-list">${rows}</div>`

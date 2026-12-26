@@ -10,7 +10,7 @@ import {
 import { dom } from "./dom.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
-import { hasMapPosition } from "./model.js";
+import { hasMapPosition, viewDocument } from "./model.js";
 import { state } from "./state.js";
 
 /** @typedef {import("./types.js").GraphState} GraphState */
@@ -58,7 +58,9 @@ export function showToast(message) {
 /** @returns {GraphState} */
 export function graphState() {
     return {
-        doc: state.doc,
+        doc: state.doc
+            ? viewDocument(state.doc, state.activeYearId)
+            : null,
         selectedId: state.selectedId,
         activeFilter: state.activeFilter,
         search: state.search,
@@ -70,11 +72,29 @@ export function graphState() {
 /** @returns {MapState} */
 export function mapState() {
     return {
-        doc: state.doc,
+        doc: state.doc
+            ? viewDocument(state.doc, state.activeYearId)
+            : null,
         selectedId: state.selectedId,
         editMode: state.editMode,
         dark: state.theme === "dark",
     };
+}
+
+export function renderYearPicker() {
+    const years = state.doc?.years ?? [];
+    const activeId = state.activeYearId ?? "";
+    dom.yearSelect.innerHTML = [
+        `<option value="">${years.length ? "全部年份（總覽）" : "全部年份"}</option>`,
+        ...years.map(
+            (year) =>
+                `<option value="${esc(year.id)}"${year.id === activeId ? " selected" : ""}>${esc(year.name)}</option>`,
+        ),
+    ].join("");
+    dom.yearSelect.value = activeId;
+    dom.yearSelect.title = years.length
+        ? "切換檢視年份"
+        : "可從「列表 → 年份」新增年份";
 }
 
 export function applyTheme() {
@@ -159,7 +179,9 @@ export function renderLegend() {
 
 /** Updates the map toolbar count; cheap enough to run while dragging. */
 export function renderMapStatus() {
-    const doc = state.doc;
+    const doc = state.doc
+        ? viewDocument(state.doc, state.activeYearId)
+        : null;
     if (!doc) return;
     const placed = doc.nodes.filter(hasMapPosition).length;
     dom.mapStatus.textContent = placed
