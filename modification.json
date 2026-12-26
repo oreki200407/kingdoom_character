@@ -11,7 +11,8 @@
       "y": 190,
       "background": "",
       "note": "沃爾特的隨從，負責傳達命令與協助安排提姆的行動。逐字稿中也曾親自向提姆說明國內局勢。",
-      "image": ""
+      "image": "./public/character/avatar/moritz.webp",
+      "fullBodyImage": "./public/character/full_body/moritz.webp"
     },
     {
       "id": "OL",
@@ -23,7 +24,8 @@
       "y": 273.3,
       "background": "",
       "note": "沃爾特麾下的人物，與雷蒙是兒時玩伴。後來在堡壘事件中身亡，雷蒙對他的死深受影響。",
-      "image": ""
+      "image": "./public/character/avatar/oliver.webp",
+      "fullBodyImage": "./public/character/full_body/oliver.webp"
     },
     {
       "id": "RM",
@@ -35,7 +37,8 @@
       "y": 455.0246514214408,
       "background": "",
       "note": "邊境偵察團團長，吉賽爾的上司。奉沃爾特之命調查克里格人，也曾招攬格倫合作。",
-      "image": ""
+      "image": "./public/character/avatar/raymond.webp",
+      "fullBodyImage": "./public/character/full_body/raymond.webp"
     },
     {
       "id": "GS",
@@ -47,7 +50,8 @@
       "y": 461.77991739908856,
       "background": "",
       "note": "雷蒙的部下，協助他執行調查與逮捕行動；逐字稿也呈現她長期留在雷蒙身邊支持他。",
-      "image": ""
+      "image": "./public/character/avatar/giselle.webp",
+      "fullBodyImage": "./public/character/full_body/giselle.webp"
     },
     {
       "id": "WT",
@@ -59,7 +63,8 @@
       "y": 205.5,
       "background": "",
       "note": "布利茲的寶石代理人，掌握軍政權力，也是提姆與安娜的父親。提姆被派往西北部礦坑，是沃爾特安排的一部分。",
-      "image": ""
+      "image": "./public/character/avatar/walter.webp",
+      "fullBodyImage": "./public/character/full_body/walter.webp"
     },
     {
       "id": "AN",
@@ -71,7 +76,8 @@
       "y": 198.8,
       "background": "",
       "note": "提姆的姐姐。她對戰爭與克里格人抱持強烈怨恨，也曾在提姆年幼時與他共同經歷村莊遭襲。",
-      "image": ""
+      "image": "./public/character/avatar/anna.webp",
+      "fullBodyImage": "./public/character/full_body/anna.webp"
     },
     {
       "id": "TM",
@@ -108,7 +114,8 @@
       "y": 812.9,
       "background": "",
       "note": "提姆抵達礦坑後最先接待他的礦工之一。後來為了保護提姆而墜落懸崖。",
-      "image": ""
+      "image": "./public/character/avatar/albert.webp",
+      "fullBodyImage": "./public/character/full_body/albert.webp"
     },
     {
       "id": "FR",
@@ -120,7 +127,8 @@
       "y": 1101.9,
       "background": "",
       "note": "在礦坑工作多年，與提姆多次同行。逐字稿後續揭露他是克里格人，並與亞絲翠等人有共同的身分背景。",
-      "image": ""
+      "image": "./public/character/avatar/freddie.webp",
+      "fullBodyImage": "./public/character/full_body/freddie.webp"
     },
     {
       "id": "AS",
@@ -132,8 +140,8 @@
       "y": 1103.8,
       "background": "",
       "note": "在礦坑附近生活的少女，與提姆成為朋友。她與霍華德有長期的照顧／保護關係，也是克里格人，但8歲以前不知道自己的身份，直到電池找上家門。",
-      "image": "",
-      "fullBodyImage": ""
+      "image": "./public/character/avatar/astrid.webp",
+      "fullBodyImage": "./public/character/full_body/astrid.webp"
     },
     {
       "id": "HW",
@@ -158,7 +166,8 @@
       "y": 1164.3,
       "background": "",
       "note": "精英騎士團測試中的戰鬥對手，使用大斧。提姆曾低估他的實力。",
-      "image": ""
+      "image": "./public/character/avatar/logic.webp",
+      "fullBodyImage": "./public/character/full_body/logic.webp"
     },
     {
       "id": "AC",
@@ -170,7 +179,8 @@
       "y": 1171.8,
       "background": "",
       "note": "參加精英騎士團測試的應試者。言談冷峻，對提姆參軍的動機提出尖銳質疑；原始角色註記將他列為第二場戰鬥對手。",
-      "image": ""
+      "image": "./public/character/avatar/ac.webp",
+      "fullBodyImage": "./public/character/full_body/ac.webp"
     },
     {
       "id": "ST",
@@ -182,7 +192,8 @@
       "y": 461,
       "background": "",
       "note": "被關押在埃維格監獄。霍華德曾表示自從自己入獄後便再沒見過他；維克後來刻意入獄與他會合，並表示要帶他離開。",
-      "image": ""
+      "image": "./public/character/avatar/sture.webp",
+      "fullBodyImage": "./public/character/full_body/sture.webp"
     },
     {
       "id": "VK",
@@ -194,7 +205,8 @@
       "y": 676.7,
       "background": "",
       "note": "克里格人，諾娃一方的重要行動者。他刻意被捕並進入埃維格監獄，與斯圖爾會合，表示要帶他離開。",
-      "image": ""
+      "image": "./public/character/avatar/vic.webp",
+      "fullBodyImage": "./public/character/full_body/vic.webp"
     },
     {
       "id": "NV",
@@ -206,7 +218,8 @@
       "y": 455.9432949490018,
       "background": "",
       "note": "傭兵團團長，領導拉爾斯、小編、月月等成員。與霍華德是舊識，並與馬庫斯之間存在交易合作。",
-      "image": ""
+      "image": "./public/character/avatar/nova.webp",
+      "fullBodyImage": "./public/character/full_body/nova.webp"
     },
     {
       "id": "LS",
@@ -218,7 +231,8 @@
       "y": 183.6845804850262,
       "background": "",
       "note": "諾娃團成員，對維克的計畫抱持疑慮，但仍表示會為了團長挺身而出。",
-      "image": ""
+      "image": "./public/character/avatar/lars.webp",
+      "fullBodyImage": "./public/character/full_body/lars.webp"
     },
     {
       "id": "XB",
@@ -254,7 +268,8 @@
       "y": 1136.622568766276,
       "background": "",
       "note": "具有教主與隊長雙重身分，帶領羅蘭、庫特等人。與諾娃進行利益交換，也試圖利用提姆牽制或扳倒沃爾特。",
-      "image": ""
+      "image": "./public/character/avatar/marcus.webp",
+      "fullBodyImage": "./public/character/full_body/marcus.webp"
     },
     {
       "id": "RL",
@@ -266,7 +281,8 @@
       "y": 1354.6111178927952,
       "background": "",
       "note": "馬庫斯的部下。曾與霍華德交手，右手遭霍華德斬斷，因此對霍華德懷有敵意。",
-      "image": ""
+      "image": "./public/character/avatar/roland.webp",
+      "fullBodyImage": "./public/character/full_body/roland.webp"
     },
     {
       "id": "KT",
@@ -278,7 +294,8 @@
       "y": 1353.2,
       "background": "",
       "note": "馬庫斯的部下。",
-      "image": ""
+      "image": "./public/character/avatar/kurt.webp",
+      "fullBodyImage": "./public/character/full_body/kurt.webp"
     },
     {
       "id": "GL",
@@ -302,7 +319,8 @@
       "y": 1530,
       "background": "",
       "note": "格倫的妹妹。格倫長期在黑市冒險討生活，很大一部分原因是希望她能過得安穩。",
-      "image": ""
+      "image": "./public/character/avatar/minna.webp",
+      "fullBodyImage": "./public/character/full_body/minna.webp"
     },
     {
       "id": "XV",
@@ -314,7 +332,8 @@
       "y": 1464.5,
       "background": "",
       "note": "從霍華德藏放處偷走寶石，並留下寫著「寶石在我手上。想要寶石就來西格爾找我。澤維爾」的紙條，刻意引誘霍華德前往西格爾；他似乎很期待與克里格人真正見面。與野路合作。",
-      "image": ""
+      "image": "./public/character/avatar/xavier.webp",
+      "fullBodyImage": "./public/character/full_body/xavier.webp"
     },
     {
       "id": "YL",
