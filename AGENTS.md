@@ -30,7 +30,7 @@
 - Character image fields:
   - `image`: avatar/portrait used on map nodes and in the profile card.
   - `fullBodyImage`: full-body photo used by the profile card button and modal.
-  - The default directory is `/assets/character/`. When only a filename is entered in the form, prepend the prefix automatically. Empty input or the bare directory means no image.
+  - Both fields take a full image URL (e.g. `https://example.com/avatar.png`); the app never prefixes a directory. Accepted forms: `http(s)://`, protocol-relative `//`, root-relative `/`, `./`, or `data:image/`; anything else is rejected in the form. Empty input means no image.
 - Edits in edit mode apply immediately and are persisted to `localStorage` as a draft. Leaving edit mode keeps the draft; only page close discards it after the existing warning flow. Do not break draft restore or the unexported-changes indicator.
 - Deleting a node, faction, or race must show a `window.confirm()` dialog describing the consequences (e.g. related edges are deleted, members fall back to the default value).
 

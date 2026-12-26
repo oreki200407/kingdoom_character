@@ -26,16 +26,25 @@
 
         <div id="app" hidden>
             <header class="top">
-                <h1>亡國之戰 · 角色關係圖</h1>
-                <p class="sub">
-                    <span class="sub-line"
-                        >點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按
-                        Esc 即可取消篩選。</span
-                    >
-                    <span class="sub-line sub-line--note"
-                        >人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。</span
-                    >
-                </p>
+                <div class="top__main">
+                    <h1>亡國之戰 · 角色關係圖</h1>
+                    <p class="sub">
+                        <span class="sub-line"
+                            >點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按
+                            Esc 即可取消篩選。</span
+                        >
+                        <span class="sub-line sub-line--note"
+                            >人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。</span
+                        >
+                    </p>
+                </div>
+                <a
+                    class="btn top__link"
+                    href="https://www.webtoons.com/zh-hant/canvas/%25E4%25BA%25A2%25E5%259C%258B%25E4%25B9%258B%25E6%2588%25B0/list?title_no=778434"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >WEBTOON 漫畫</a
+                >
             </header>
 
             <nav class="toolbar" aria-label="圖表工具">
@@ -348,10 +357,9 @@
 
                     <h3>人物圖片</h3>
                     <p>
-                        圖片路徑相對於網站根目錄，例如把檔案放在
-                        <code>assets/characters/</code>，再於人物表單填
-                        <code>assets/characters/檔名.png</code
-                        >。找不到圖片時卡片仍會正常顯示，只是不顯示圖片。
+                        大頭貼與全身照欄位請填圖片的完整網址（例如
+                        <code>https://example.com/avatar.png</code
+                        >），網站不會再自動對應 repo 目錄；欄位留空即不顯示圖片。找不到圖片時卡片仍會正常顯示，只是不顯示圖片。
                     </p>
                 </div>
             </div>
