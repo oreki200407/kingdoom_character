@@ -12,7 +12,9 @@
       "background": "",
       "note": "沃爾特的隨從，負責傳達命令與協助安排提姆的行動。逐字稿中也曾親自向提姆說明國內局勢。",
       "image": "./public/character/avatar/moritz.webp",
-      "fullBodyImage": "./public/character/full_body/moritz.webp"
+      "fullBodyImage": "./public/character/full_body/moritz.webp",
+      "mapX": 396.5,
+      "mapY": 383.7
     },
     {
       "id": "OL",
@@ -38,7 +40,9 @@
       "background": "",
       "note": "邊境偵察團團長，吉賽爾的上司。奉沃爾特之命調查克里格人，也曾招攬格倫合作。",
       "image": "./public/character/avatar/raymond.webp",
-      "fullBodyImage": "./public/character/full_body/raymond.webp"
+      "fullBodyImage": "./public/character/full_body/raymond.webp",
+      "mapX": 564.7,
+      "mapY": 761
     },
     {
       "id": "GS",
@@ -64,7 +68,9 @@
       "background": "",
       "note": "布利茲的寶石代理人，掌握軍政權力，也是提姆與安娜的父親。提姆被派往西北部礦坑，是沃爾特安排的一部分。",
       "image": "./public/character/avatar/walter.webp",
-      "fullBodyImage": "./public/character/full_body/walter.webp"
+      "fullBodyImage": "./public/character/full_body/walter.webp",
+      "mapX": 408.5,
+      "mapY": 384.1
     },
     {
       "id": "AN",
@@ -90,7 +96,9 @@
       "background": "",
       "note": "故事主角。沃爾特之子、安娜的弟弟；先被派往西北部礦坑，後來與霍華德、弗雷迪、亞絲翠等人建立關係。目標是通過測試並加入精英騎士團。",
       "image": "./public/character/avatar/tim.webp",
-      "fullBodyImage": "./public/character/full_body/tim.webp"
+      "fullBodyImage": "./public/character/full_body/tim.webp",
+      "mapX": 649.2,
+      "mapY": 393.2
     },
     {
       "id": "KC",
@@ -128,7 +136,9 @@
       "background": "",
       "note": "在礦坑工作多年，與提姆多次同行。逐字稿後續揭露他是克里格人，並與亞絲翠等人有共同的身分背景。",
       "image": "./public/character/avatar/freddie.webp",
-      "fullBodyImage": "./public/character/full_body/freddie.webp"
+      "fullBodyImage": "./public/character/full_body/freddie.webp",
+      "mapX": 638.5,
+      "mapY": 393
     },
     {
       "id": "AS",
@@ -141,7 +151,9 @@
       "background": "",
       "note": "在礦坑附近生活的少女，與提姆成為朋友。她與霍華德有長期的照顧／保護關係，也是克里格人，但8歲以前不知道自己的身份，直到電池找上家門。",
       "image": "./public/character/avatar/astrid.webp",
-      "fullBodyImage": "./public/character/full_body/astrid.webp"
+      "fullBodyImage": "./public/character/full_body/astrid.webp",
+      "mapX": 628.7,
+      "mapY": 392.6
     },
     {
       "id": "HW",
@@ -154,7 +166,9 @@
       "background": "",
       "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他；與諾娃、斯圖爾、維克等人有過往關係。",
       "image": "./public/character/avatar/howard.webp",
-      "fullBodyImage": "./public/character/full_body/howard.webp"
+      "fullBodyImage": "./public/character/full_body/howard.webp",
+      "mapX": 527.4,
+      "mapY": 761.1
     },
     {
       "id": "LJ",
@@ -193,7 +207,9 @@
       "background": "",
       "note": "被關押在埃維格監獄。霍華德曾表示自從自己入獄後便再沒見過他；維克後來刻意入獄與他會合，並表示要帶他離開。",
       "image": "./public/character/avatar/sture.webp",
-      "fullBodyImage": "./public/character/full_body/sture.webp"
+      "fullBodyImage": "./public/character/full_body/sture.webp",
+      "mapX": 151.8,
+      "mapY": 327.8
     },
     {
       "id": "VK",
@@ -206,7 +222,9 @@
       "background": "",
       "note": "克里格人，諾娃一方的重要行動者。他刻意被捕並進入埃維格監獄，與斯圖爾會合，表示要帶他離開。",
       "image": "./public/character/avatar/vic.webp",
-      "fullBodyImage": "./public/character/full_body/vic.webp"
+      "fullBodyImage": "./public/character/full_body/vic.webp",
+      "mapX": 163.1,
+      "mapY": 326.5
     },
     {
       "id": "NV",
@@ -269,7 +287,9 @@
       "background": "",
       "note": "具有教主與隊長雙重身分，帶領羅蘭、庫特等人。與諾娃進行利益交換，也試圖利用提姆牽制或扳倒沃爾特。",
       "image": "./public/character/avatar/marcus.webp",
-      "fullBodyImage": "./public/character/full_body/marcus.webp"
+      "fullBodyImage": "./public/character/full_body/marcus.webp",
+      "mapX": 419.9,
+      "mapY": 384.3
     },
     {
       "id": "RL",
