@@ -1,6 +1,6 @@
 # AGENTS.md — Project Guidelines
 
-《亡國之戰》｜劇情圖表 (character relationship map + world map) is a pure static frontend site with no build step or backend. Follow these guidelines to keep the project consistent.
+《亡國之戰》．劇情圖表 (character relationship map + world map) is a pure static frontend site with no build step or backend. Follow these guidelines to keep the project consistent.
 
 ## Tech Stack and File Responsibilities
 
