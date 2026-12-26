@@ -64,6 +64,16 @@
 - New styles must remain legible in both dark and light themes and respect `prefers-reduced-motion`.
 - Below 650px viewport width, keep the mobile layout usable (wrapping toolbar, single-column dialogs).
 
+## Local Skills (gitignored, not committed)
+
+`.claude/` is local-only and listed in `.gitignore`; it is not shared across clones or devices. Before UI work, check `.claude/skills/<name>/SKILL.md` and use the relevant skills if present — if missing, fetch/install the skill yourself or proceed with the rules in this file:
+
+- `verify-ui`: run once at the end of a UI milestone for a batched check (types, tests, and the page at 390 / 768 / 1440 widths). Adapt its template to this repo: use `npm run typecheck` (not `vue-tsc`), `npm test`, and `python -m http.server 8080` (not port 5173); skip checklist items that do not exist here (tabs, statistics, tab rail).
+- `ui-ux-pro-max`: use for UI/UX reviews of layout, accessibility, interaction, responsive behavior, typography, and color in both themes.
+- `ui-styling`: reference for accessibility, theming, and layout patterns only; ignore its Tailwind / shadcn / Radix recommendations because this repo is plain CSS and vanilla JS.
+
+The other locally installed skills (`banner-design`, `brand`, `design`, `design-system`, `slides`) target branding, slides, or frameworks not used here — do not apply them, and ignore the `.claude/design-system/` and `.claude/ux-refinement/` data. Never commit `.claude/` or add packages suggested by those skills to this project.
+
 ## Verification
 
 - After editing JavaScript, run: `npm run typecheck`, `node --check js/app.js`, `node --check js/graph.js`, and `node --check js/model.js`.

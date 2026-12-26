@@ -8,3 +8,6 @@ Thumbs.db
 
 # dev tooling (type checking only; the site itself has no dependencies)
 node_modules/
+
+# local agent skills (not shared; see AGENTS.md → Local Skills)
+.claude/
