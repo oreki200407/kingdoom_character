@@ -64,7 +64,7 @@ function assertNode(doc, node) {
     throw new Error('所選種族不存在，請重新選擇');
   }
   if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
-    throw new Error('全身照路徑必須是文字');
+    throw new Error('全身照網址必須是文字');
   }
 }
 
@@ -182,7 +182,7 @@ export function validateDocument(doc) {
     if (!raceIds.has(node.race)) return `人物「${node.name}」指向不存在的種族 ${node.race}`;
     if (!finite(node.x) || !finite(node.y)) return `人物「${node.name}」的座標無效`;
     if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
-      return `人物「${node.name}」的全身照路徑必須是文字`;
+      return `人物「${node.name}」的全身照網址必須是文字`;
     }
     nodeIds.add(node.id);
   }

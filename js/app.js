@@ -69,7 +69,6 @@ const dom = {
 const THEME_STORAGE_KEY = "kingdom-theme";
 const EDIT_SESSION_KEY = "kingdom-edit-session-v1";
 const EDIT_SESSION_VERSION = 1;
-const CHARACTER_IMAGE_PREFIX = "/assets/character/";
 
 const state = {
     doc: null,
@@ -652,7 +651,7 @@ function renderPreviewDialog() {
     const label = previewTab === "avatar" ? "大頭貼" : "全身照";
     dom.previewStage.innerHTML = src
         ? `<img class="preview-stage__image preview-stage__image--${previewTab}" src="${esc(src)}" alt="${esc(label)}預覽">`
-        : `<div class="empty-state">尚未設定${esc(label)}路徑</div>`;
+        : `<div class="empty-state">尚未設定${esc(label)}網址</div>`;
     const img = dom.previewStage.querySelector("img");
     if (img) {
         img.addEventListener(
@@ -870,19 +869,19 @@ function normalizeHex(value, fallback) {
     return /^#[0-9a-fA-F]{6}$/.test(text) ? text : fallback;
 }
 
-function normalizeCharacterAssetPath(value) {
-    let text = String(value ?? "").trim();
-    if (
-        !text ||
-        text === CHARACTER_IMAGE_PREFIX ||
-        text === CHARACTER_IMAGE_PREFIX.slice(0, -1)
-    )
-        return "";
-    if (/^(?:https?:)?\/\//i.test(text)) return text;
-    if (text.startsWith("/")) return text;
-    if (/^\.?\/?assets\//.test(text)) return text.replace(/^\.\//, "");
-    text = text.replace(/^\.?\/*assets\/character\//, "");
-    return `${CHARACTER_IMAGE_PREFIX}${text}`;
+const IMAGE_URL_PATTERN = /^(?:https?:\/\/|\/\/|\/|\.\/|data:image\/)/i;
+
+function normalizeImageUrl(value) {
+    return String(value ?? "").trim();
+}
+
+function requiredImageUrl(fd, name, label) {
+    const value = normalizeImageUrl(fd.get(name));
+    if (value && !IMAGE_URL_PATTERN.test(value))
+        throw new Error(
+            `${label}請填完整網址，例如 https://example.com/photo.png`,
+        );
+    return value;
 }
 
 /* ------------------------------- Editors --------------------------------- */
@@ -894,11 +893,8 @@ function openNodeEditor(node, isNew) {
         .join("\n\n");
     const factions = doc.factions.map((item) => [item.id, item.name]);
     const races = doc.races.map((item) => [item.id, item.name]);
-    const imageValue =
-        normalizeCharacterAssetPath(node.image) || CHARACTER_IMAGE_PREFIX;
-    const fullBodyValue =
-        normalizeCharacterAssetPath(node.fullBodyImage) ||
-        CHARACTER_IMAGE_PREFIX;
+    const imageValue = normalizeImageUrl(node.image);
+    const fullBodyValue = normalizeImageUrl(node.fullBodyImage);
     const html = `
     <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
     <div class="form-grid">
@@ -908,10 +904,10 @@ function openNodeEditor(node, isNew) {
       ${selectField("所屬陣營", "faction", node.faction, factions)}
       ${selectField("種族", "race", node.race, races)}
       ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
-      ${inputField("大頭貼路徑", "imagePath", imageValue, { full: true, placeholder: `${CHARACTER_IMAGE_PREFIX}Tim.PNG` })}
-      ${inputField("全身照路徑", "fullBodyPath", fullBodyValue, { full: true, placeholder: `${CHARACTER_IMAGE_PREFIX}Tim-full.PNG` })}
+      ${inputField("大頭貼網址", "imageUrl", imageValue, { full: true, placeholder: "https://example.com/avatar.png" })}
+      ${inputField("全身照網址", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "https://example.com/fullbody.png" })}
       <div class="form-field form-field--full node-image-preview-row">
-        <span class="dialog__hint">路徑預設目錄為 ${esc(CHARACTER_IMAGE_PREFIX)}，只填檔名會自動補上目錄；留空或只有目錄則不顯示圖片。</span>
+        <span class="dialog__hint">貼上圖片的完整網址（https://…）；留空則不顯示圖片。</span>
         <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
       </div>
       ${inputField("X 座標", "x", node.x, { type: "number" })}
@@ -927,14 +923,14 @@ function openNodeEditor(node, isNew) {
                   if (deleteNodeWithConfirm(node)) closeEditor();
               },
         onMount(form) {
-            const imageInput = form.querySelector('[name="imagePath"]');
-            const fullInput = form.querySelector('[name="fullBodyPath"]');
+            const imageInput = form.querySelector('[name="imageUrl"]');
+            const fullInput = form.querySelector('[name="fullBodyUrl"]');
             form.querySelector("#open-node-image-preview").addEventListener(
                 "click",
                 () => {
                     openImagePreview({
-                        avatar: normalizeCharacterAssetPath(imageInput.value),
-                        fullbody: normalizeCharacterAssetPath(fullInput.value),
+                        avatar: normalizeImageUrl(imageInput.value),
+                        fullbody: normalizeImageUrl(fullInput.value),
                     });
                 },
             );
@@ -952,10 +948,8 @@ function openNodeEditor(node, isNew) {
                 y: requiredNumber(fd, "y", "Y 座標"),
                 background: "",
                 note: String(fd.get("introduction") ?? "").trim(),
-                image: normalizeCharacterAssetPath(fd.get("imagePath")),
-                fullBodyImage: normalizeCharacterAssetPath(
-                    fd.get("fullBodyPath"),
-                ),
+                image: requiredImageUrl(fd, "imageUrl", "大頭貼"),
+                fullBodyImage: requiredImageUrl(fd, "fullBodyUrl", "全身照"),
             };
             const current = state.doc;
             let updated;
