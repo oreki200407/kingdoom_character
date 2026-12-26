@@ -83,18 +83,18 @@ export function mapState() {
 
 export function renderYearPicker() {
     const years = state.doc?.years ?? [];
-    const activeId = state.activeYearId ?? "";
-    dom.yearSelect.innerHTML = [
-        `<option value="">${years.length ? "全部年份（總覽）" : "全部年份"}</option>`,
-        ...years.map(
+    const activeId =
+        years.find((year) => year.id === state.activeYearId)?.id ??
+        years[0]?.id ??
+        "";
+    dom.yearSelect.innerHTML = years
+        .map(
             (year) =>
                 `<option value="${esc(year.id)}"${year.id === activeId ? " selected" : ""}>${esc(year.name)}</option>`,
-        ),
-    ].join("");
+        )
+        .join("");
     dom.yearSelect.value = activeId;
-    dom.yearSelect.title = years.length
-        ? "切換檢視年份"
-        : "可從「列表 → 年份」新增年份";
+    dom.yearSelect.disabled = years.length === 0;
 }
 
 export function applyTheme() {

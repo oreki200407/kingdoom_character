@@ -103,6 +103,7 @@ function makeDoc() {
             conflict: "#c43b3b",
             identity: "#8a83d5",
         },
+        years: [{ id: "base", name: "聖曆1827年" }],
     };
 }
 
@@ -1311,10 +1312,9 @@ test("relatedEdges returns edges where the node is from or to", () => {
 function makeYearDoc() {
     const doc = makeDoc();
     doc.years = [
-        { id: "y1", name: "王國曆 1000 年" },
-        { id: "y2", name: "王國曆 1010 年" },
+        { id: "y1", name: "聖曆1000年" },
+        { id: "y2", name: "聖曆1010年" },
     ];
-    doc.nodes[0].threeViewImage = "./public/character/three_view/a.webp";
     doc.nodes[0].years = {
         y1: {
             age: "8",
@@ -1323,7 +1323,6 @@ function makeYearDoc() {
             note: "年幼時",
             image: "./public/character/avatar/a-child.webp",
             fullBodyImage: "./public/character/full_body/a-child.webp",
-            threeViewImage: "./public/character/three_view/a-child.webp",
         },
         y2: { age: "18", role: "主角" },
     };
@@ -1337,11 +1336,15 @@ test("validateDocument accepts years, node overrides, and edge year scope", () =
     assert.equal(model.validateDocument(doc), null);
 
     const legacy = makeDoc();
-    assert.equal(legacy.years, undefined);
-    assert.equal(model.validateDocument(legacy), null);
+    delete legacy.years;
+    assert.match(model.validateDocument(legacy), /至少需要指定一個顯示年份/);
 });
 
 test("validateDocument rejects invalid year definitions", () => {
+    const empty = makeYearDoc();
+    empty.years = [];
+    assert.match(model.validateDocument(empty), /至少需要指定一個顯示年份/);
+
     const badType = makeYearDoc();
     badType.years = { y1: "x" };
     assert.match(model.validateDocument(badType), /years 必須是陣列/);
@@ -1355,8 +1358,8 @@ test("validateDocument rejects invalid year definitions", () => {
     assert.match(model.validateDocument(dupId), /年份識別碼重複：y1/);
 
     const dupName = makeYearDoc();
-    dupName.years.push({ id: "y3", name: "王國曆 1000 年" });
-    assert.match(model.validateDocument(dupName), /年份名稱重複：王國曆 1000 年/);
+    dupName.years.push({ id: "y3", name: "聖曆1000年" });
+    assert.match(model.validateDocument(dupName), /年份名稱重複：聖曆1000年/);
 
     const badId = makeYearDoc();
     badId.years[0].id = "bad id!";
@@ -1393,10 +1396,6 @@ test("validateDocument rejects invalid node year overrides", () => {
     const badYearsShape = makeYearDoc();
     badYearsShape.nodes[0].years = [];
     assert.match(model.validateDocument(badYearsShape), /年份設定格式錯誤/);
-
-    const badThreeView = makeYearDoc();
-    badThreeView.nodes[0].threeViewImage = 42;
-    assert.match(model.validateDocument(badThreeView), /三視圖網址必須是文字/);
 });
 
 test("validateDocument rejects invalid edge year scope", () => {
@@ -1415,16 +1414,20 @@ test("validateDocument rejects invalid edge year scope", () => {
     const noYears = makeYearDoc();
     delete noYears.years;
     noYears.nodes.forEach((node) => delete node.years);
-    assert.match(model.validateDocument(noYears), /指向不存在的年份 y2/);
+    assert.match(
+        model.validateDocument(noYears),
+        /至少需要指定一個顯示年份/,
+    );
 });
 
 test("addYear appends trimmed years and rejects duplicates", () => {
     const { result } = withFixture((doc) =>
-        model.addYear(doc, { id: " y1 ", name: " 王國曆 1000 年 " }),
+        model.addYear(doc, { id: " y1 ", name: " 聖曆1000年 " }),
     );
-    assert.deepEqual(result.years, [
-        { id: "y1", name: "王國曆 1000 年" },
-    ]);
+    assert.deepEqual(result.years.at(-1), {
+        id: "y1",
+        name: "聖曆1000年",
+    });
     assert.equal(model.validateDocument(result), null);
 
     assert.throws(
@@ -1439,9 +1442,9 @@ test("addYear appends trimmed years and rejects duplicates", () => {
         () =>
             model.addYear(makeYearDoc(), {
                 id: "y3",
-                name: "王國曆 1000 年",
+                name: "聖曆1000年",
             }),
-        /年份名稱已存在：王國曆 1000 年/,
+        /年份名稱已存在：聖曆1000年/,
     );
     assert.throws(
         () => model.addYear(makeDoc(), { id: "bad id", name: "無效" }),
@@ -1455,7 +1458,7 @@ test("replaceYear renames a year while keeping its id stable", () => {
     const result = model.replaceYear(doc, "y1", { id: "y1", name: " 新名稱 " });
     assert.equal(snapshot(doc), before);
     assert.deepEqual(result.years[0], { id: "y1", name: "新名稱" });
-    assert.equal(result.years[1].name, "王國曆 1010 年");
+    assert.equal(result.years[1].name, "聖曆1010年");
     assert.equal(model.validateDocument(result), null);
 
     assert.throws(
@@ -1470,7 +1473,7 @@ test("replaceYear renames a year while keeping its id stable", () => {
         () =>
             model.replaceYear(makeYearDoc(), "y1", {
                 id: "y1",
-                name: "王國曆 1010 年",
+                name: "聖曆1010年",
             }),
         /年份名稱已存在/,
     );
@@ -1499,7 +1502,7 @@ test("deleteYear cleans node overrides and edge year scopes", () => {
     const before = snapshot(doc);
     const result = model.deleteYear(doc, "y1");
     assert.equal(snapshot(doc), before);
-    assert.deepEqual(result.years, [{ id: "y2", name: "王國曆 1010 年" }]);
+    assert.deepEqual(result.years, [{ id: "y2", name: "聖曆1010年" }]);
     assert.deepEqual(result.nodes[0].years, { y2: { age: "18", role: "主角" } });
     assert.equal(result.nodes[2].years, undefined);
     assert.deepEqual(result.nodes[1].years, { y2: { hidden: true } });
@@ -1511,6 +1514,10 @@ test("deleteYear cleans node overrides and edge year scopes", () => {
     assert.deepEqual(result.edges[1].years, ["y2"]);
     assert.equal(model.validateDocument(result), null);
 
+    assert.throws(
+        () => model.deleteYear(result, "y2"),
+        /至少需要保留一個顯示年份/,
+    );
     assert.throws(() => model.deleteYear(doc, "missing"), /找不到要刪除的年份/);
 });
 
@@ -1614,7 +1621,10 @@ test("viewDocument resolves overrides and filters edges for a year", () => {
     assert.equal(a1.faction, "neutral");
     assert.equal(a1.note, "年幼時");
     assert.equal(a1.image, "./public/character/avatar/a-child.webp");
-    assert.equal(a1.threeViewImage, "./public/character/three_view/a-child.webp");
+    assert.equal(
+        a1.fullBodyImage,
+        "./public/character/full_body/a-child.webp",
+    );
     assert.deepEqual(
         first.edges.map((edge) => edge.id),
         ["e2"],
@@ -1623,7 +1633,7 @@ test("viewDocument resolves overrides and filters edges for a year", () => {
     assert.equal(model.isHiddenInYear(doc.nodes[1], "y1"), false);
     assert.equal(model.edgeAppliesToYear(doc.edges[0], "y1"), false);
     assert.equal(model.edgeAppliesToYear(doc.edges[1], "y1"), true);
-    assert.equal(model.activeYearOf(doc, "y2").name, "王國曆 1010 年");
+    assert.equal(model.activeYearOf(doc, "y2").name, "聖曆1010年");
 
     const second = model.viewDocument(doc, "y2");
     assert.deepEqual(

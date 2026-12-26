@@ -11,7 +11,6 @@ import {
     RAINBOW_STOPS,
     RELATION_TYPES,
     RELATION_TYPE_LABELS,
-    THREE_VIEW_IMAGE_BASE,
     isRelationType,
 } from "./constants.js";
 import { openEditor, closeEditor, openImagePreview } from "./dialogs.js";
@@ -53,6 +52,89 @@ function yearFieldName(yearId, field) {
     return `year_${yearId}_${field}`;
 }
 
+const YEAR_SECTION_HINT =
+    "選擇年份後可覆寫該年份的年齡、身分、陣營、介紹與照片；未填寫的欄位沿用上方基本設定。儲存時會一併套用所有年份的設定。";
+
+/**
+ * @param {StoryYear} year
+ * @param {CharacterYearData | undefined} data
+ * @param {[string, string][]} factions
+ * @param {Faction | undefined} baseFaction
+ * @param {boolean} selected
+ * @returns {string}
+ */
+function yearPanelHtml(year, data, factions, baseFaction, selected) {
+    /** @param {string} fieldName */
+    const field = (fieldName) => yearFieldName(year.id, fieldName);
+    /** @type {[string, string][]} */
+    const factionOptions = [
+        [
+            "",
+            `沿用基本設定${baseFaction ? `（${baseFaction.name}）` : ""}`,
+        ],
+        ...factions,
+    ];
+    return `<div class="year-panel" data-year-panel="${esc(year.id)}"${selected ? "" : " hidden"}>
+          <div class="form-grid">
+            ${inputField("年齡", field("age"), data?.age ?? "", { placeholder: "例如：12、約 30" })}
+            ${inputField("身分／職稱", field("role"), data?.role ?? "", { placeholder: "留空沿用基本設定" })}
+            ${selectField("所屬陣營", field("faction"), data?.faction ?? "", factionOptions, true)}
+            ${textareaField("人物介紹", field("note"), data?.note ?? "", { full: true, rows: 3 })}
+            ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data?.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "留空沿用上方大頭貼" })}
+            ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data?.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "留空沿用上方全身照" })}
+            <div class="form-field form-field--full year-panel__options">
+              <label class="form-check"><input type="checkbox" name="${field("hidden")}"${data?.hidden ? " checked" : ""}> 此年份不出現（在關係圖與世界地圖隱藏）</label>
+              <div class="year-panel__actions">
+                <button class="btn small" type="button" data-preview-year="${esc(year.id)}">預覽此年份照片</button>
+                <button class="btn small" type="button" data-clear-year="${esc(year.id)}">清除此年份設定</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+}
+
+/**
+ * Appends a newly created year to an open node editor so it can be
+ * configured without reopening the dialog.
+ * @param {HTMLFormElement} form
+ * @param {StoryYear} year
+ */
+function addYearToNodeEditor(form, year) {
+    const doc = state.doc;
+    const pickerField = form.querySelector("#node-year-picker-field");
+    const picker = form.querySelector("#node-year-picker");
+    const panels = form.querySelector("#node-year-panels");
+    const hint = form.querySelector("#node-years-hint");
+    if (
+        !doc ||
+        !(pickerField instanceof HTMLElement) ||
+        !(picker instanceof HTMLSelectElement) ||
+        !(panels instanceof HTMLElement)
+    ) {
+        return;
+    }
+    const factionSelect = form.querySelector('[name="faction"]');
+    const baseFactionId =
+        factionSelect instanceof HTMLSelectElement ? factionSelect.value : "";
+    const baseFaction = doc.factions.find((item) => item.id === baseFactionId);
+    /** @type {[string, string][]} */
+    const factions = doc.factions.map((item) => [item.id, item.name]);
+    const option = document.createElement("option");
+    option.value = year.id;
+    option.textContent = year.name;
+    picker.appendChild(option);
+    picker.value = year.id;
+    pickerField.hidden = false;
+    panels.querySelectorAll("[data-year-panel]").forEach((panel) => {
+        if (panel instanceof HTMLElement) panel.hidden = true;
+    });
+    panels.insertAdjacentHTML(
+        "beforeend",
+        yearPanelHtml(year, undefined, factions, baseFaction, true),
+    );
+    if (hint instanceof HTMLElement) hint.textContent = YEAR_SECTION_HINT;
+}
+
 /**
  * @param {CharacterNode} node
  * @param {boolean} isNew
@@ -72,63 +154,42 @@ export function openNodeEditor(node, isNew) {
         node.fullBodyImage,
         FULL_BODY_IMAGE_BASE,
     );
-    const threeViewValue = imageFieldValue(
-        node.threeViewImage,
-        THREE_VIEW_IMAGE_BASE,
-    );
     const docYears = doc.years ?? [];
     const baseFaction = doc.factions.find((item) => item.id === node.faction);
     const activeYear = model.activeYearOf(doc, state.activeYearId);
     const selectedYearId = activeYear?.id ?? docYears[0]?.id ?? "";
     const yearPanels = docYears
-        .map((year) => {
-            const data = node.years?.[year.id];
-            /** @param {string} fieldName */
-            const field = (fieldName) =>
-                yearFieldName(year.id, fieldName);
-            /** @type {[string, string][]} */
-            const factionOptions = [
-                [
-                    "",
-                    `沿用基本設定${baseFaction ? `（${baseFaction.name}）` : ""}`,
-                ],
-                ...factions,
-            ];
-            return `<div class="year-panel" data-year-panel="${esc(year.id)}"${year.id === selectedYearId ? "" : " hidden"}>
-          <div class="form-grid">
-            ${inputField("年齡", field("age"), data?.age ?? "", { placeholder: "例如：12、約 30" })}
-            ${inputField("身分／職稱", field("role"), data?.role ?? "", { placeholder: "留空沿用基本設定" })}
-            ${selectField("所屬陣營", field("faction"), data?.faction ?? "", factionOptions, true)}
-            ${textareaField("人物介紹", field("note"), data?.note ?? "", { full: true, rows: 3 })}
-            ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data?.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "留空沿用上方大頭貼" })}
-            ${inputField("全身照", field("fullBodyUrl"), imageFieldValue(data?.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "留空沿用上方全身照" })}
-            ${inputField("三視圖", field("threeViewUrl"), imageFieldValue(data?.threeViewImage, THREE_VIEW_IMAGE_BASE), { full: true, placeholder: "留空沿用上方三視圖" })}
-            <div class="form-field form-field--full year-panel__options">
-              <label class="form-check"><input type="checkbox" name="${field("hidden")}"${data?.hidden ? " checked" : ""}> 此年份不出現（在關係圖與世界地圖隱藏）</label>
-              <div class="year-panel__actions">
-                <button class="btn small" type="button" data-preview-year="${esc(year.id)}">預覽此年份照片</button>
-                <button class="btn small" type="button" data-clear-year="${esc(year.id)}">清除此年份設定</button>
-              </div>
-            </div>
-          </div>
-        </div>`;
-        })
+        .map((year) =>
+            yearPanelHtml(
+                year,
+                node.years?.[year.id],
+                factions,
+                baseFaction,
+                year.id === selectedYearId,
+            ),
+        )
         .join("");
-    const yearsSection = docYears.length
-        ? `<div class="form-field year-picker-field">
-        <label for="node-year-picker">選擇要設定的年份</label>
-        <select id="node-year-picker">
-          ${docYears
-              .map(
-                  (year) =>
-                      `<option value="${esc(year.id)}"${year.id === selectedYearId ? " selected" : ""}>${esc(year.name)}${node.years?.[year.id] ? "（已設定）" : ""}</option>`,
-              )
-              .join("")}
-        </select>
+    const yearsSection = `
+      <div class="year-picker-row">
+        <div class="form-field year-picker-field" id="node-year-picker-field"${docYears.length ? "" : " hidden"}>
+          <label for="node-year-picker">選擇要設定的年份</label>
+          <select id="node-year-picker">
+            ${docYears
+                .map(
+                    (year) =>
+                        `<option value="${esc(year.id)}"${year.id === selectedYearId ? " selected" : ""}>${esc(year.name)}${node.years?.[year.id] ? "（已設定）" : ""}</option>`,
+                )
+                .join("")}
+          </select>
+        </div>
+        <button class="btn year-add-btn" type="button" id="open-add-year">${icon("add")}新增年份</button>
       </div>
-      <p class="dialog__hint">選擇年份後可覆寫該年份的年齡、身分、陣營、介紹與照片；未填寫的欄位沿用上方基本設定。儲存時會一併套用所有年份的設定。</p>
-      <div class="year-panels">${yearPanels}</div>`
-        : '<p class="dialog__hint">尚未設定全域年份。請先從工具列的「列表 → 年份」新增年份，再回來設定這位人物在不同年份的年齡與外觀。</p>';
+      <p class="dialog__hint" id="node-years-hint">${
+          docYears.length
+              ? YEAR_SECTION_HINT
+              : "尚未設定全域年份。按「新增年份」就能為這位人物設定不同年份的年齡與外觀。"
+      }</p>
+      <div class="year-panels" id="node-year-panels">${yearPanels}</div>`;
     const edgesHint = isNew
         ? "儲存人物後即可新增或編輯這位人物的連線。"
         : "開啟連線編輯視窗，可新增、編輯或刪除這位人物的連線。";
@@ -152,10 +213,9 @@ export function openNodeEditor(node, isNew) {
       <h3 class="form-section__title">照片</h3>
       <div class="form-grid">
         ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
-        ${inputField("全身照", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
-        ${inputField("三視圖", "threeViewUrl", threeViewValue, { full: true, placeholder: "例如：tim.png" })}
+        ${inputField("全身照（三視圖）", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
         <div class="form-field form-field--full node-image-preview-row">
-          <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照補上 ./public/character/full_body/，三視圖補上 ./public/character/three_view/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
+          <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照（三視圖）補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
           <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
         </div>
       </div>
@@ -196,9 +256,6 @@ export function openNodeEditor(node, isNew) {
             const fullInput = /** @type {HTMLInputElement} */ (
                 form.querySelector('[name="fullBodyUrl"]')
             );
-            const threeInput = /** @type {HTMLInputElement} */ (
-                form.querySelector('[name="threeViewUrl"]')
-            );
             form.querySelector("#open-node-image-preview")?.addEventListener(
                 "click",
                 () => {
@@ -210,10 +267,6 @@ export function openNodeEditor(node, isNew) {
                         fullbody: resolveImageUrl(
                             fullInput.value,
                             FULL_BODY_IMAGE_BASE,
-                        ),
-                        threeview: resolveImageUrl(
-                            threeInput.value,
-                            THREE_VIEW_IMAGE_BASE,
                         ),
                     });
                 },
@@ -227,11 +280,13 @@ export function openNodeEditor(node, isNew) {
                     panel.hidden = panel.dataset.yearPanel !== yearPicker.value;
                 });
             });
-            form.querySelectorAll("[data-clear-year]").forEach((button) => {
-                button.addEventListener("click", () => {
-                    const yearId =
-                        /** @type {HTMLElement} */ (button).dataset
-                            .clearYear ?? "";
+            form.addEventListener("click", (event) => {
+                if (!(event.target instanceof Element)) return;
+                const clearButton = /** @type {HTMLElement | null} */ (
+                    event.target.closest("[data-clear-year]")
+                );
+                if (clearButton) {
+                    const yearId = clearButton.dataset.clearYear ?? "";
                     const panel = form.querySelector(
                         `[data-year-panel="${yearId}"]`,
                     );
@@ -252,43 +307,56 @@ export function openNodeEditor(node, isNew) {
                                 element.value = "";
                             }
                         });
+                    return;
+                }
+                const previewButton = /** @type {HTMLElement | null} */ (
+                    event.target.closest("[data-preview-year]")
+                );
+                if (!previewButton) return;
+                const yearId = previewButton.dataset.previewYear ?? "";
+                /**
+                 * @param {string} fieldName
+                 * @param {string} fallback
+                 */
+                const value = (fieldName, fallback) => {
+                    const input = /** @type {HTMLInputElement | null} */ (
+                        form.querySelector(
+                            `[name="${yearFieldName(yearId, fieldName)}"]`,
+                        )
+                    );
+                    return input && input.value.trim()
+                        ? input.value
+                        : fallback;
+                };
+                openImagePreview({
+                    avatar: resolveImageUrl(
+                        value("imageUrl", imageInput.value),
+                        AVATAR_IMAGE_BASE,
+                    ),
+                    fullbody: resolveImageUrl(
+                        value("fullBodyUrl", fullInput.value),
+                        FULL_BODY_IMAGE_BASE,
+                    ),
                 });
             });
-            form.querySelectorAll("[data-preview-year]").forEach((button) => {
-                button.addEventListener("click", () => {
-                    const yearId =
-                        /** @type {HTMLElement} */ (button).dataset
-                            .previewYear ?? "";
-                    /**
-                     * @param {string} field
-                     * @param {string} fallback
-                     */
-                    const value = (field, fallback) => {
-                        const input = /** @type {HTMLInputElement | null} */ (
-                            form.querySelector(
-                                `[name="${yearFieldName(yearId, field)}"]`,
-                            )
-                        );
-                        return input && input.value.trim()
-                            ? input.value
-                            : fallback;
-                    };
-                    openImagePreview({
-                        avatar: resolveImageUrl(
-                            value("imageUrl", imageInput.value),
-                            AVATAR_IMAGE_BASE,
-                        ),
-                        fullbody: resolveImageUrl(
-                            value("fullBodyUrl", fullInput.value),
-                            FULL_BODY_IMAGE_BASE,
-                        ),
-                        threeview: resolveImageUrl(
-                            value("threeViewUrl", threeInput.value),
-                            THREE_VIEW_IMAGE_BASE,
-                        ),
-                    });
-                });
-            });
+            form.querySelector("#open-add-year")?.addEventListener(
+                "click",
+                () => {
+                    const current = state.doc;
+                    if (!current) return;
+                    openYearEditor(
+                        {
+                            id: model.uniqueId(
+                                "year-",
+                                (current.years ?? []).map((item) => item.id),
+                            ),
+                            name: "",
+                        },
+                        true,
+                        (created) => addYearToNodeEditor(form, created),
+                    );
+                },
+            );
             form.querySelector("#open-node-edges")?.addEventListener(
                 "click",
                 () => {
@@ -337,12 +405,6 @@ export function openNodeEditor(node, isNew) {
                     "全身照",
                     FULL_BODY_IMAGE_BASE,
                 ),
-                threeViewImage: requiredImageUrl(
-                    fd,
-                    "threeViewUrl",
-                    "三視圖",
-                    THREE_VIEW_IMAGE_BASE,
-                ),
             };
             if (mapX !== undefined && mapY !== undefined) {
                 next.mapX = mapX;
@@ -380,13 +442,6 @@ export function openNodeEditor(node, isNew) {
                     FULL_BODY_IMAGE_BASE,
                 );
                 if (fullBody) data.fullBodyImage = fullBody;
-                const threeView = requiredImageUrl(
-                    fd,
-                    field("threeViewUrl"),
-                    `三視圖（${year.name}）`,
-                    THREE_VIEW_IMAGE_BASE,
-                );
-                if (threeView) data.threeViewImage = threeView;
                 if (fd.get(field("hidden")) === "on") data.hidden = true;
                 if (Object.keys(data).length > 0) {
                     yearOverrides[year.id] = data;
@@ -700,13 +755,14 @@ export function openRaceEditor(race, isNew) {
 /**
  * @param {StoryYear} year
  * @param {boolean} isNew
+ * @param {(year: StoryYear) => void} [onCreated]
  */
-export function openYearEditor(year, isNew) {
+export function openYearEditor(year, isNew, onCreated) {
     const html = `
-    <p class="dialog__hint">年份用來建立多時間線：切換工具列的年份後，關係圖、世界地圖與角色資訊卡會套用該年份的人物設定、外觀與連線。列表順序代表時間順序。</p>
+    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份圖層後，關係圖、世界地圖與角色資訊卡會套用該年份的人物設定、外觀與連線。列表順序代表時間順序，且至少要保留一個顯示年份。</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
-      ${inputField("名稱", "name", year.name, { placeholder: "例如：王國曆 1020 年" })}
+      ${inputField("名稱", "name", year.name, { placeholder: "例如：聖曆1827年" })}
     </div>`;
     openEditor({
         title: isNew ? "新增年份" : `編輯年份｜${year.name}`,
@@ -723,6 +779,7 @@ export function openYearEditor(year, isNew) {
                 ? model.addYear(doc, next)
                 : model.replaceYear(doc, year.id, next);
             applyDoc(updated, isNew ? { activeYearId: next.id } : {});
+            if (isNew) onCreated?.(next);
         },
     });
 }

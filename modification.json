@@ -40,7 +40,7 @@
       "background": "",
       "note": "邊境偵察團團長，吉賽爾的上司。奉沃爾特之命調查克里格人，也曾招攬格倫合作。",
       "image": "./public/character/avatar/raymond.webp",
-      "fullBodyImage": "./public/character/full_body/raymond.webp",
+      "fullBodyImage": "./public/character/full_body/raymond_1827.webp",
       "mapX": 564.7,
       "mapY": 761
     },
@@ -96,7 +96,7 @@
       "background": "",
       "note": "故事主角。沃爾特之子、安娜的弟弟；先被派往西北部礦坑，後來與霍華德、弗雷迪、亞絲翠等人建立關係。目標是通過測試並加入精英騎士團。",
       "image": "./public/character/avatar/tim.webp",
-      "fullBodyImage": "./public/character/full_body/tim.webp",
+      "fullBodyImage": "./public/character/full_body/tim_1827.webp",
       "mapX": 649.2,
       "mapY": 393.2
     },
@@ -166,7 +166,7 @@
       "background": "",
       "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他；與諾娃、斯圖爾、維克等人有過往關係。",
       "image": "./public/character/avatar/howard.webp",
-      "fullBodyImage": "./public/character/full_body/howard.webp",
+      "fullBodyImage": "./public/character/full_body/howard_1827.webp",
       "mapX": 527.4,
       "mapY": 761.1
     },
@@ -977,5 +977,10 @@
     "deal": "#8b63b6",
     "identity": "#1796a0"
   },
-  "years": []
+  "years": [
+    {
+      "id": "year-1827",
+      "name": "聖曆1827年"
+    }
+  ]
 }

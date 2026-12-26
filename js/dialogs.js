@@ -20,19 +20,18 @@ import { imageSrc } from "./images.js";
  * @property {() => void} [onDelete]
  */
 
-/* ---------------- Image preview modal (avatar / full-body / three-view) --- */
+/* ---------------- Image preview modal (avatar / full-body) ---------------- */
 
-/** @typedef {"avatar" | "fullbody" | "threeview"} PreviewTab */
+/** @typedef {"avatar" | "fullbody"} PreviewTab */
 
 /** @type {Record<PreviewTab, string>} */
 const PREVIEW_LABELS = {
     avatar: "大頭貼",
     fullbody: "全身照",
-    threeview: "三視圖",
 };
 
-/** @type {{ avatar: string, fullbody: string, threeview: string }} */
-let previewSources = { avatar: "", fullbody: "", threeview: "" };
+/** @type {{ avatar: string, fullbody: string }} */
+let previewSources = { avatar: "", fullbody: "" };
 
 /** @type {PreviewTab} */
 let previewTab = "avatar";
@@ -64,17 +63,15 @@ function renderPreviewDialog() {
 }
 
 /**
- * @param {{ avatar?: string, fullbody?: string, threeview?: string }} sources
+ * @param {{ avatar?: string, fullbody?: string }} sources
  * @param {PreviewTab} [initialTab]
  */
 export function openImagePreview(sources, initialTab) {
     const avatar = sources.avatar ?? "";
     const fullbody = sources.fullbody ?? "";
-    const threeview = sources.threeview ?? "";
-    previewSources = { avatar, fullbody, threeview };
+    previewSources = { avatar, fullbody };
     previewTab =
-        initialTab ??
-        (avatar ? "avatar" : fullbody ? "fullbody" : threeview ? "threeview" : "avatar");
+        initialTab ?? (avatar || !fullbody ? "avatar" : "fullbody");
     renderPreviewDialog();
     if (!dom.previewDialog.open) dom.previewDialog.showModal();
 }
@@ -89,7 +86,7 @@ dom.previewDialog.addEventListener("click", (event) => {
         event.target.closest("[data-preview-tab]")
     );
     const name = tab?.dataset.previewTab;
-    if (name === "avatar" || name === "fullbody" || name === "threeview") {
+    if (name === "avatar" || name === "fullbody") {
         previewTab = name;
         renderPreviewDialog();
     }
@@ -98,7 +95,7 @@ dom.previewDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
 });
 dom.previewDialog.addEventListener("close", () => {
-    previewSources = { avatar: "", fullbody: "", threeview: "" };
+    previewSources = { avatar: "", fullbody: "" };
     dom.previewStage.innerHTML = "";
 });
 

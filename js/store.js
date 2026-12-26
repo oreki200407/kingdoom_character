@@ -44,10 +44,10 @@ export function applyDoc(next, options = {}) {
         state.activeYearId = options.activeYearId;
     }
     if (
-        state.activeYearId &&
+        !state.activeYearId ||
         !(next.years ?? []).some((year) => year.id === state.activeYearId)
     ) {
-        state.activeYearId = null;
+        state.activeYearId = (next.years ?? [])[0]?.id ?? null;
     }
     const view = viewDocument(next, state.activeYearId);
     if (options.selectedId !== undefined) {
@@ -95,16 +95,18 @@ export function refreshGraphOnly() {
 }
 
 /**
- * Switches the active timeline year; null shows the all-years overview.
+ * Switches the displayed timeline year layer. A year must always be shown, so
+ * an unknown id falls back to the first year in the document.
  * @param {string | null} yearId
  */
 export function setActiveYear(yearId) {
     const doc = state.doc;
     if (!doc) return;
+    const years = doc.years ?? [];
     const nextId =
-        yearId && (doc.years ?? []).some((year) => year.id === yearId)
+        yearId && years.some((year) => year.id === yearId)
             ? yearId
-            : null;
+            : (years[0]?.id ?? null);
     if (state.activeYearId === nextId) return;
     state.activeYearId = nextId;
     mapView?.cancelPlacing();

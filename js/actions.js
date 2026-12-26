@@ -212,6 +212,10 @@ export function deleteRaceWithConfirm(race) {
 export function deleteYearWithConfirm(year) {
     const doc = state.doc;
     if (!doc) return;
+    if ((doc.years ?? []).length <= 1) {
+        showToast("至少需要保留一個顯示年份");
+        return;
+    }
     const nodeCount = doc.nodes.filter(
         (node) => node.years && year.id in node.years,
     ).length;

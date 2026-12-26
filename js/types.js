@@ -36,8 +36,7 @@
  * @property {string} [note]
  * @property {string} [faction]
  * @property {string} [image]
- * @property {string} [fullBodyImage]
- * @property {string} [threeViewImage]
+ * @property {string} [fullBodyImage] Full-body sheet (also used as the three-view)
  * @property {boolean} [hidden] Character is absent in this year
  */
 
@@ -53,8 +52,7 @@
  * @property {string} background
  * @property {string} note
  * @property {string} [image]
- * @property {string} [fullBodyImage]
- * @property {string} [threeViewImage]
+ * @property {string} [fullBodyImage] Full-body sheet (also used as the three-view)
  * @property {number} [mapX] World map X in native map pixels (0–MAP_W)
  * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
  * @property {Record<string, CharacterYearData>} [years] Keyed by year id
@@ -114,7 +112,7 @@
  * @property {Faction[]} factions
  * @property {Race[]} races
  * @property {RelationColors} relationColors
- * @property {StoryYear[]} [years] Global timeline years in chronological order
+ * @property {StoryYear[]} [years] Global timeline years in chronological order (at least one required)
  */
 
 /**
