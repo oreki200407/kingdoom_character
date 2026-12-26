@@ -80,6 +80,30 @@ export function deleteNodeWithConfirm(node) {
 }
 
 /**
+ * Clears a character's world map position so they go back to the unplaced
+ * tray. The character and their relations are kept.
+ * @param {CharacterNode} node
+ */
+export function removeNodeFromMap(node) {
+    const doc = state.doc;
+    if (!doc) return;
+    const next = {
+        ...doc,
+        nodes: doc.nodes.map((item) => {
+            if (item.id !== node.id) return item;
+            const copy = { ...item };
+            delete copy.mapX;
+            delete copy.mapY;
+            return copy;
+        }),
+    };
+    applyDoc(next, { selectedId: null });
+    showToast(
+        `已從地圖移除「${node.name}」，可從未定位人物清單重新放置`,
+    );
+}
+
+/**
  * @param {RelationEdge} edge
  */
 export function deleteEdgeWithConfirm(edge) {

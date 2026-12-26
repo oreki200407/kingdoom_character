@@ -2,7 +2,7 @@
  * Profile card: renders the selected character, dispatches card actions
  * (edit/add/delete/open), and supports dragging via the three-dot handle.
  */
-import { deleteEdgeWithConfirm } from "./actions.js";
+import { deleteEdgeWithConfirm, removeNodeFromMap } from "./actions.js";
 import { openFullbodyModal } from "./dialogs.js";
 import { dom } from "./dom.js";
 import { openEdgeEditor, openNewEdge, openNodeEditor } from "./editors.js";
@@ -74,10 +74,15 @@ export function renderProfileCard() {
             : "",
     ].join("");
 
+    const removeMapButton =
+        state.editMode && model.hasMapPosition(node)
+            ? `<button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(node.id)}">${icon("delete")}從地圖移除</button>`
+            : "";
     const actions = state.editMode
         ? `<div class="profile-card__actions">
          <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(node.id)}">${icon("edit")}編輯人物</button>
          <button class="btn small primary" type="button" data-profile-action="add-edge" data-node-id="${esc(node.id)}">${icon("add")}新增連線</button>
+         ${removeMapButton}
        </div>`
         : "";
 
@@ -177,6 +182,13 @@ dom.profileCard.addEventListener("click", (event) => {
     }
     if (action === "add-edge") {
         openNewEdge(button.dataset.nodeId);
+        return;
+    }
+    if (action === "remove-map") {
+        const node = doc.nodes.find(
+            (item) => item.id === button.dataset.nodeId,
+        );
+        if (node) removeNodeFromMap(node);
         return;
     }
     if (action === "edit-edge") {
