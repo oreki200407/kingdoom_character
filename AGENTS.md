@@ -1,6 +1,6 @@
 # AGENTS.md — Project Guidelines
 
-《亡國之戰》 Character Relationship Map is a pure static frontend site with no build step or backend. Follow these guidelines to keep the project consistent.
+《亡國之戰》通用圖表 (character relationship map + world map) is a pure static frontend site with no build step or backend. Follow these guidelines to keep the project consistent.
 
 ## Tech Stack and File Responsibilities
 
@@ -8,12 +8,12 @@
 - Dev-only tooling is limited to `typescript` (type checking with `tsc --noEmit` over JSDoc annotations in `.js` files; nothing is compiled or shipped) and the Node built-in test runner. `node_modules/` is gitignored and must never be committed or deployed.
 - `index.html`: Page skeleton and `<dialog>` templates.
 - `styles.css`: All styles, including dark/light themes and responsive layouts.
-- `js/app.js`: Entry point; initializes GraphView, loads data, and wires static toolbar, search, keyboard, and page-lifecycle events.
+- `js/app.js`: Entry point; initializes GraphView and MapView, loads data, and wires static tabs, toolbar, search, keyboard, and page-lifecycle events.
 - `js/dom.js`: Cached DOM element references (fails loudly on missing id).
-- `js/state.js`: Shared app state, live `graph` reference (`setGraph`), `snapshotOf`, and theme storage key.
-- `js/render.js`: Theme and edit-mode UI chrome, relation filter legend, race legend, `showToast`, and graph state snapshot.
+- `js/state.js`: Shared app state, live `graph`/`mapView` references (`setGraph`/`setMapView`), `snapshotOf`, and theme storage key.
+- `js/render.js`: Theme and edit-mode UI chrome, view-tab/subtitle/toolbar sync, relation filter legend, race legends, map status, `showToast`, and graph/map state snapshots.
 - `js/session.js`: `localStorage` edit-session draft read/persist/schedule/flush/clear.
-- `js/store.js`: Document application and re-render orchestration: `applyDoc`, `renderEverything`, `selectNode`, `refreshGraphOnly`, `toggleEditMode`, `exportJson`.
+- `js/store.js`: Document application and re-render orchestration: `applyDoc`, `renderEverything`, `selectNode`, `refreshGraphOnly`, `setActiveView`, `toggleEditMode`, `exportJson`.
 - `js/profile-card.js`: Profile card rendering, action click dispatch, and three-dot-handle dragging.
 - `js/dialogs.js`: Generic editor dialog shell, node image preview modal, full-body modal, and info dialog wiring.
 - `js/forms.js`: Form field builders and validators.
@@ -21,14 +21,17 @@
 - `js/managers.js`: Member/faction/race/panel list dialogs and manager actions.
 - `js/actions.js`: Add helpers (new node/panel) and delete-with-confirm helpers.
 - `js/html.js`: `esc()` HTML/SVG escape helper.
+- `js/images.js`: Shared image helpers: `imageSrc()` appends a cache-busting version query (keep data paths clean; bump `IMAGE_VERSION` when replacing files at the same path), and failed URLs are remembered for the session so prefilled-but-missing images are not requested repeatedly by graph/map/profile re-renders.
 - `js/icons.js`: Inline Material Icons SVG paths (`icon()` for dynamic templates, `hydrateIcons()` for `<span data-icon="…">` placeholders in static HTML). No external icon fonts or packages.
-- `js/types.js`: Shared JSDoc `@typedef`s (`KingdomDocument`, `CharacterNode`, `RelationEdge`, `Panel`, `Faction`, `Race`, `Colors`, etc.); type-only, no runtime code.
+- `js/types.js`: Shared JSDoc `@typedef`s (`KingdomDocument`, `CharacterNode`, `RelationEdge`, `Panel`, `Faction`, `Race`, `Colors`, `ViewKind`, etc.); type-only, no runtime code.
 - `js/graph.js`: SVG graph rendering, pan/zoom, two-finger pinch zoom, and canvas drag interactions.
+- `js/map.js`: World map view over `public/world_map.webp`: renders characters at `mapX`/`mapY` (race-colored dots, switching to circular avatars at 160% zoom), pan/zoom/pinch, marker selection, edit-mode marker dragging, and the unplaced-character tray.
 - `js/geometry.js`: Edge path, fit-to-view, and drag-threshold calculations.
 - `js/model.js`: Document validation and all add/replace/delete data operations. Data operations must return new objects and must not mutate the existing document.
-- `js/constants.js`: Shared constants, default colors, and the `isRelationType()` type guard.
+- `js/constants.js`: Shared constants, default colors, map dimensions, and the `isRelationType()` type guard.
 - `tests/model.test.js`: Unit tests for `model.js` using the built-in `node:test` runner.
-- `tests/forms.test.js`: Unit tests for the image path helpers in `forms.js`.
+- `tests/forms.test.js`: Unit tests for the image path helpers and `optionalNumber()` in `forms.js`.
+- `tests/images.test.js`: Unit tests for cache-busting image URLs and failed-image tracking in `images.js`.
 - `package.json`, `package-lock.json`, `tsconfig.json`: Dev-only type checking and test configuration; not needed to run the site.
 - `modification.json`: Single source of truth and export format (`schemaVersion: 1`).
 - `public/character/`: Character images served with the site (`avatar/` portraits, `full_body/` full-body photos). Reference them in `modification.json` with relative `./public/character/...` URLs so they load from the same static host instead of external hosts.
@@ -47,6 +50,7 @@
 
 - Every document change must pass `model.validateDocument()`; `faction` and `race` on nodes must reference existing IDs.
 - `neutral` (中立) and `unknown` (未知) are fallback ownership values and cannot be deleted. Do not show a delete button for the neutral faction in the faction manager.
+- World map positions are optional `mapX`/`mapY` on nodes, in native `public/world_map.webp` pixels (`MAP_W`/`MAP_H`, 0–802). Both fields must be present together; nodes without them are simply not shown on the map.
 - Character image fields:
   - `image`: avatar/portrait used on map nodes and in the profile card.
   - `fullBodyImage`: full-body photo used by the profile card button and modal.
@@ -60,6 +64,7 @@
 - Node editor footer button order: "刪除人物" on the left, then "取消" and the submit button on the right. Do not show the delete button for newly created nodes.
 - The profile card can be dragged freely, but only via the three-dot handle centered at its top edge, so text selection and list scrolling are not affected. Keep the card clamped inside the viewport and do not replay its entrance animation after it has been moved.
 - The graph supports mouse wheel zoom, drag-to-pan, and two-finger pinch zoom on touch devices. Do not hijack scrolling inside scrollable UI regions on touch devices.
+- The world map shares the profile card and selection with the graph. Markers are constant screen size: race-colored dots below 160% zoom, circular avatars (image or initial) at 160% and above; clicking a marker toggles the profile card. In edit mode, placed markers are draggable, the unplaced-character tray lets you pick a character then click the map to place them, and the profile card shows a "從地圖移除" action that clears `mapX`/`mapY` (keeping the character) so they return to the tray for re-placement.
 - The image preview modal places its tab selector in the title bar and gives the remaining space to the image; tall images scroll inside the preview area.
 - New styles must remain legible in both dark and light themes and respect `prefers-reduced-motion`.
 - Below 650px viewport width, keep the mobile layout usable (wrapping toolbar, single-column dialogs).
