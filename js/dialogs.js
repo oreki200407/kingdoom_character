@@ -7,6 +7,7 @@
 import { dom } from "./dom.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
+import { imageSrc } from "./images.js";
 
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
 
@@ -33,7 +34,7 @@ function renderPreviewDialog() {
     const src = previewSources[previewTab];
     const label = previewTab === "avatar" ? "大頭貼" : "全身照";
     dom.previewStage.innerHTML = src
-        ? `<img class="preview-stage__image preview-stage__image--${previewTab}" src="${esc(src)}" alt="${esc(label)}預覽">`
+        ? `<img class="preview-stage__image preview-stage__image--${previewTab}" src="${esc(imageSrc(src))}" alt="${esc(label)}預覽">`
         : `<div class="empty-state">尚未設定${esc(label)}網址</div>`;
     const img = dom.previewStage.querySelector("img");
     if (img) {
@@ -99,7 +100,7 @@ export function openFullbodyModal(node) {
     if (!src) return;
     dom.fullbodyTitle.textContent = `${node.name} 全身照`;
     dom.fullbodyDialog.setAttribute("aria-label", `${node.name} 全身照`);
-    dom.fullbodyImage.src = src;
+    dom.fullbodyImage.src = imageSrc(src);
     dom.fullbodyImage.alt = `${node.name} 全身照`;
     if (!dom.fullbodyDialog.open) dom.fullbodyDialog.showModal();
 }

@@ -7,6 +7,7 @@
 import { MAP_H, MAP_IMAGE_URL, MAP_W } from "./constants.js";
 import { exceedsDragThreshold } from "./geometry.js";
 import { esc } from "./html.js";
+import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
 import { hasMapPosition } from "./model.js";
 
 /** @typedef {import("./types.js").MapState} MapState */
@@ -415,9 +416,10 @@ export class MapView {
                 const label = node.role
                     ? `${node.name}，${node.role}`
                     : node.name;
-                const image = node.image
-                    ? `<img class="map-marker__img" src="${esc(node.image)}" alt="">`
-                    : "";
+                const image =
+                    node.image && !hasImageFailed(node.image)
+                        ? `<img class="map-marker__img" data-image-url="${esc(node.image)}" src="${esc(imageSrc(node.image))}" alt="">`
+                        : "";
                 const x = node.mapX ?? 0;
                 const y = node.mapY ?? 0;
                 return `<div class="map-marker${selected ? " is-selected" : ""}" data-map-node="${esc(node.id)}" role="button" tabindex="0" aria-label="${esc(label)}" aria-pressed="${selected}" title="${esc(node.name)}${node.role ? ` — ${esc(node.role)}` : ""}" style="left:${x}px;top:${y}px;--marker-bg:${esc(fill)};--marker-stroke:${esc(colors.stroke)};--marker-text:${esc(colors.text)}">
@@ -434,6 +436,7 @@ export class MapView {
             img.addEventListener(
                 "error",
                 () => {
+                    markImageFailed(img.getAttribute("data-image-url") ?? "");
                     img.hidden = true;
                     const initial = img.parentElement?.querySelector(
                         ".map-marker__initial",

@@ -12,6 +12,7 @@ import {
   projectToNodeBoundary,
 } from './geometry.js';
 import { esc } from './html.js';
+import { hasImageFailed, imageSrc, markImageFailed } from './images.js';
 
 /** @typedef {import('./types.js').CharacterNode} CharacterNode */
 /** @typedef {import('./types.js').GraphState} GraphState */
@@ -466,8 +467,8 @@ export class GraphView {
         const dim = nodeIsDim(node);
         const active = Boolean(focus) && linkedNodes.has(node.id);
         const className = `node${dim ? ' node--dim' : ''}${active ? ' node--active' : ''}`;
-        const image = node.image
-          ? `<image class="node-image" x="${AVATAR_X}" y="${AVATAR_Y}" width="${AVATAR_SIZE}" height="${AVATAR_SIZE}" href="${esc(node.image)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#node-clip-${safeDomId(node.id)})"/>`
+        const image = node.image && !hasImageFailed(node.image)
+          ? `<image class="node-image" data-image-url="${esc(node.image)}" x="${AVATAR_X}" y="${AVATAR_Y}" width="${AVATAR_SIZE}" height="${AVATAR_SIZE}" href="${esc(imageSrc(node.image))}" preserveAspectRatio="xMidYMid slice" clip-path="url(#node-clip-${safeDomId(node.id)})"/>`
           : '';
         return `<g class="${className}" data-node-id="${esc(node.id)}" transform="translate(${node.x},${node.y})" tabindex="0" role="button" aria-label="${esc(node.name)}，${esc(node.role)}" aria-pressed="${selectedId === node.id}" style="--node-text:${esc(colors.text)};--node-stroke:${esc(colors.stroke)}">
           <title>${esc(node.name)}${node.role ? ` — ${esc(node.role)}` : ''}</title>
@@ -512,7 +513,10 @@ export class GraphView {
         ${editMode ? `<g id="edgeHandles">${handlesHtml}</g>` : ''}
       </g>`;
     this.svg.querySelectorAll('.node-image').forEach((image) => {
-      image.addEventListener('error', () => image.remove());
+      image.addEventListener('error', () => {
+        markImageFailed(image.getAttribute('data-image-url') ?? '');
+        image.remove();
+      });
     });
   }
 

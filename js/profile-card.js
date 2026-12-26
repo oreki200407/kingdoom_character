@@ -8,6 +8,7 @@ import { dom } from "./dom.js";
 import { openEdgeEditor, openNewEdge, openNodeEditor } from "./editors.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
+import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
 import { selectNode } from "./store.js";
@@ -22,6 +23,11 @@ function wireImageFallback(container) {
         img.addEventListener(
             "error",
             () => {
+                markImageFailed(
+                    img.getAttribute("data-image-url") ??
+                        img.getAttribute("src") ??
+                        "",
+                );
                 img.style.display = "none";
             },
             { once: true },
@@ -51,12 +57,14 @@ export function renderProfileCard() {
         doc.nodes.map((item) => [item.id, item]),
     );
 
-    const photo = node.image
-        ? `<img class="profile-card__photo" src="${esc(node.image)}" alt="${esc(node.name)}">`
-        : "";
-    const fullPhoto = node.fullBodyImage
-        ? `<button class="profile-card__fullbody-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
-        : "";
+    const photo =
+        node.image && !hasImageFailed(node.image)
+            ? `<img class="profile-card__photo" data-image-url="${esc(node.image)}" src="${esc(imageSrc(node.image))}" alt="${esc(node.name)}">`
+            : "";
+    const fullPhoto =
+        node.fullBodyImage && !hasImageFailed(node.fullBodyImage)
+            ? `<button class="profile-card__fullbody-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
+            : "";
     const badges = [
         race
             ? `<span class="badge" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
@@ -123,18 +131,19 @@ export function renderProfileCard() {
     ${relationHtml}`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
-    if (node.fullBodyImage) {
+    if (node.fullBodyImage && !hasImageFailed(node.fullBodyImage)) {
         const probe = new Image();
         probe.addEventListener(
             "error",
             () => {
+                markImageFailed(node.fullBodyImage ?? "");
                 dom.profileCard
                     .querySelector('[data-profile-action="show-fullphoto"]')
                     ?.remove();
             },
             { once: true },
         );
-        probe.src = node.fullBodyImage;
+        probe.src = imageSrc(node.fullBodyImage);
     }
 }
 
