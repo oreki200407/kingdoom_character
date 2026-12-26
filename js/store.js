@@ -5,7 +5,6 @@
  */
 import { dom } from "./dom.js";
 import { renderEdgeManager, renderManager } from "./managers.js";
-import { viewDocument } from "./model.js";
 import { renderProfileCard } from "./profile-card.js";
 import {
     applyTheme,
@@ -48,7 +47,6 @@ export function applyDoc(next, options = {}) {
     state.doc = next;
     if (options.activeYearId !== undefined) {
         state.activeYearId = options.activeYearId;
-        state.profileYearId = options.activeYearId;
     }
     if (
         !state.activeYearId ||
@@ -56,18 +54,11 @@ export function applyDoc(next, options = {}) {
     ) {
         state.activeYearId = (next.years ?? [])[0]?.id ?? null;
     }
-    if (
-        !state.profileYearId ||
-        !(next.years ?? []).some((year) => year.id === state.profileYearId)
-    ) {
-        state.profileYearId = state.activeYearId;
-    }
-    const view = viewDocument(next, state.activeYearId);
     if (options.selectedId !== undefined) {
         state.selectedId = options.selectedId;
     } else if (
         state.selectedId &&
-        !view.nodes.some((node) => node.id === state.selectedId)
+        !next.nodes.some((node) => node.id === state.selectedId)
     ) {
         state.selectedId = null;
     }
@@ -122,14 +113,9 @@ export function setActiveYear(yearId) {
             : (years[0]?.id ?? null);
     if (state.activeYearId === nextId) return;
     state.activeYearId = nextId;
-    state.profileYearId = nextId;
     mapView?.cancelPlacing();
-    if (state.selectedId) {
-        const view = viewDocument(doc, state.activeYearId);
-        if (!view.nodes.some((node) => node.id === state.selectedId)) {
-            state.selectedId = null;
-        }
-    }
+    // Keep the profile card open across year switches, including years where
+    // the selected character is absent, so the card can show that status.
     renderEverything();
 }
 
@@ -150,19 +136,15 @@ export function setActiveView(view) {
 
 /**
  * @param {string | null} id
- * @param {{ toggle?: boolean, keepProfileYear?: boolean }} [options]
+ * @param {{ toggle?: boolean }} [options]
  */
-export function selectNode(
-    id,
-    { toggle = false, keepProfileYear = false } = {},
-) {
+export function selectNode(id, { toggle = false } = {}) {
     if (id === null) {
         state.selectedId = null;
     } else if (toggle && state.selectedId === id) {
         state.selectedId = null;
     } else {
         state.selectedId = id;
-        if (!keepProfileYear) state.profileYearId = state.activeYearId;
     }
     refreshGraphOnly();
     renderProfileCard();

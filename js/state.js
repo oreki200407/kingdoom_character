@@ -28,7 +28,6 @@ export function isMobileViewport() {
  * @property {boolean} editSessionActive
  * @property {string | null} selectedId
  * @property {string | null} activeYearId
- * @property {string | null} profileYearId
  * @property {string} search
  * @property {string} activeFilter
  * @property {ManagerKind | null} manager
@@ -46,7 +45,6 @@ export const state = {
     editSessionActive: false,
     selectedId: null,
     activeYearId: null,
-    profileYearId: null,
     search: "",
     activeFilter: "all",
     manager: null,

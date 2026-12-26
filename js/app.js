@@ -192,7 +192,6 @@ async function boot() {
         state.search = "";
         state.activeFilter = "all";
         state.activeYearId = (state.doc?.years ?? [])[0]?.id ?? null;
-        state.profileYearId = state.activeYearId;
 
         if (!graph) initGraph();
         if (!mapView) initMap();

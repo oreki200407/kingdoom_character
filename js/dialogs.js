@@ -36,18 +36,147 @@ let previewSources = { avatar: "", fullbody: "" };
 /** @type {PreviewTab} */
 let previewTab = "avatar";
 
+const PREVIEW_MIN_ZOOM = 1;
+const PREVIEW_MAX_ZOOM = 6;
+const PREVIEW_ZOOM_STEP = 1.25;
+
+/** @type {{ zoom: number, panX: number, panY: number }} */
+let previewView = { zoom: 1, panX: 0, panY: 0 };
+
+/** @type {Map<number, { x: number, y: number }>} */
+const previewPointers = new Map();
+
+/** @type {{ pointerId: number, startX: number, startY: number, panX: number, panY: number } | null} */
+let previewDrag = null;
+
+/** @type {{ startDistance: number, startZoom: number, startMidX: number, startMidY: number, panX: number, panY: number } | null} */
+let previewPinch = null;
+
+/** @returns {HTMLImageElement | null} */
+function previewImage() {
+    return /** @type {HTMLImageElement | null} */ (
+        dom.previewStage.querySelector("img.preview-stage__image")
+    );
+}
+
+/** @returns {boolean} */
+function isPreviewZoomable() {
+    return (
+        previewTab === "fullbody" &&
+        dom.previewStage.classList.contains("preview-stage--zoomable") &&
+        previewImage() !== null
+    );
+}
+
+/**
+ * @param {boolean} zoomable
+ */
+function setPreviewZoomUi(zoomable) {
+    dom.previewStage.classList.toggle("preview-stage--zoomable", zoomable);
+    const tools = dom.previewDialog.querySelector("#preview-tools");
+    if (tools instanceof HTMLElement) tools.hidden = !zoomable;
+}
+
+/**
+ * @param {number} zoom
+ * @returns {number}
+ */
+function clampPreviewZoom(zoom) {
+    return Math.min(
+        PREVIEW_MAX_ZOOM,
+        Math.max(PREVIEW_MIN_ZOOM, zoom),
+    );
+}
+
+/**
+ * @param {number} zoom
+ * @param {number} panX
+ * @param {number} panY
+ * @returns {{ zoom: number, panX: number, panY: number }}
+ */
+function clampPreviewPan(zoom, panX, panY) {
+    const img = previewImage();
+    if (!img || zoom <= 1) return { zoom, panX: 0, panY: 0 };
+    const style = getComputedStyle(dom.previewStage);
+    const padX =
+        Number.parseFloat(style.paddingLeft) +
+        Number.parseFloat(style.paddingRight);
+    const padY =
+        Number.parseFloat(style.paddingTop) +
+        Number.parseFloat(style.paddingBottom);
+    const contentW = Math.max(1, dom.previewStage.clientWidth - padX);
+    const contentH = Math.max(1, dom.previewStage.clientHeight - padY);
+    const maxX = Math.max(0, (img.offsetWidth * zoom - contentW) / 2);
+    const maxY = Math.max(0, (img.offsetHeight * zoom - contentH) / 2);
+    return {
+        zoom,
+        panX: Math.max(-maxX, Math.min(maxX, panX)),
+        panY: Math.max(-maxY, Math.min(maxY, panY)),
+    };
+}
+
+function updatePreviewViewUi() {
+    const img = previewImage();
+    if (img) {
+        img.style.transform =
+            previewView.zoom === 1
+                ? ""
+                : `translate(${previewView.panX}px, ${previewView.panY}px) scale(${previewView.zoom})`;
+        img.classList.toggle("is-zoomed", previewView.zoom > 1);
+    }
+    const value = dom.previewDialog.querySelector("#preview-zoom-value");
+    if (value) value.textContent = `${Math.round(previewView.zoom * 100)}%`;
+    const out = dom.previewDialog.querySelector('[data-preview-zoom="out"]');
+    if (out instanceof HTMLButtonElement) {
+        out.disabled = previewView.zoom <= PREVIEW_MIN_ZOOM;
+    }
+    const zoomIn = dom.previewDialog.querySelector(
+        '[data-preview-zoom="in"]',
+    );
+    if (zoomIn instanceof HTMLButtonElement) {
+        zoomIn.disabled = previewView.zoom >= PREVIEW_MAX_ZOOM;
+    }
+}
+
+/**
+ * @param {number} zoom
+ * @param {number} panX
+ * @param {number} panY
+ */
+function applyPreviewView(zoom, panX, panY) {
+    previewView = clampPreviewPan(clampPreviewZoom(zoom), panX, panY);
+    updatePreviewViewUi();
+}
+
+function resetPreviewView() {
+    previewPointers.clear();
+    previewDrag = null;
+    previewPinch = null;
+    dom.previewStage.classList.remove("is-dragging");
+    previewView = { zoom: 1, panX: 0, panY: 0 };
+    updatePreviewViewUi();
+}
+
 function renderPreviewDialog() {
     const src = previewSources[previewTab];
     const label = PREVIEW_LABELS[previewTab];
+    dom.previewDialog.classList.toggle(
+        "is-avatar-preview",
+        previewTab === "avatar",
+    );
     dom.previewStage.innerHTML = src
         ? `<img class="preview-stage__image preview-stage__image--${previewTab}" src="${esc(imageSrc(src))}" alt="${esc(label)}預覽">`
         : `<div class="empty-state">尚未設定${esc(label)}網址</div>`;
-    const img = dom.previewStage.querySelector("img");
+    resetPreviewView();
+    setPreviewZoomUi(previewTab === "fullbody" && Boolean(src));
+    const img = previewImage();
     if (img) {
         img.addEventListener(
             "error",
             () => {
                 dom.previewStage.innerHTML = `<div class="empty-state">找不到${esc(label)}圖片：${esc(src)}</div>`;
+                setPreviewZoomUi(false);
+                resetPreviewView();
             },
             { once: true },
         );
@@ -76,10 +205,32 @@ export function openImagePreview(sources, initialTab) {
     if (!dom.previewDialog.open) dom.previewDialog.showModal();
 }
 
+/**
+ * @param {number} factor
+ */
+function zoomPreviewAroundCenter(factor) {
+    const nextZoom = clampPreviewZoom(previewView.zoom * factor);
+    const ratio = nextZoom / previewView.zoom;
+    applyPreviewView(
+        nextZoom,
+        previewView.panX * ratio,
+        previewView.panY * ratio,
+    );
+}
+
 dom.previewDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     if (event.target.closest("[data-preview-close]")) {
         dom.previewDialog.close();
+        return;
+    }
+    const zoomButton = event.target.closest("[data-preview-zoom]");
+    if (zoomButton) {
+        if (!isPreviewZoomable()) return;
+        const action = zoomButton.getAttribute("data-preview-zoom");
+        if (action === "in") zoomPreviewAroundCenter(PREVIEW_ZOOM_STEP);
+        else if (action === "out") zoomPreviewAroundCenter(1 / PREVIEW_ZOOM_STEP);
+        else applyPreviewView(1, 0, 0);
         return;
     }
     const tab = /** @type {HTMLElement | null} */ (
@@ -91,12 +242,191 @@ dom.previewDialog.addEventListener("click", (event) => {
         renderPreviewDialog();
     }
 });
+
+dom.previewStage.addEventListener(
+    "wheel",
+    (event) => {
+        if (!isPreviewZoomable()) return;
+        event.preventDefault();
+        const rect = dom.previewStage.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const rX = event.clientX - centerX;
+        const rY = event.clientY - centerY;
+        const nextZoom = clampPreviewZoom(
+            previewView.zoom * Math.exp(-event.deltaY * 0.0015),
+        );
+        const ratio = nextZoom / previewView.zoom;
+        applyPreviewView(
+            nextZoom,
+            rX - ratio * (rX - previewView.panX),
+            rY - ratio * (rY - previewView.panY),
+        );
+    },
+    { passive: false },
+);
+
+dom.previewStage.addEventListener("dblclick", (event) => {
+    if (!isPreviewZoomable()) return;
+    event.preventDefault();
+    if (previewView.zoom > 1) {
+        applyPreviewView(1, 0, 0);
+        return;
+    }
+    const rect = dom.previewStage.getBoundingClientRect();
+    const rX = event.clientX - (rect.left + rect.width / 2);
+    const rY = event.clientY - (rect.top + rect.height / 2);
+    const targetZoom = 2.5;
+    applyPreviewView(
+        targetZoom,
+        rX * (1 - targetZoom),
+        rY * (1 - targetZoom),
+    );
+});
+
+function startPreviewPinch() {
+    const points = Array.from(previewPointers.values());
+    if (points.length < 2) return;
+    previewPinch = {
+        startDistance: Math.max(
+            1,
+            Math.hypot(
+                points[1].x - points[0].x,
+                points[1].y - points[0].y,
+            ),
+        ),
+        startZoom: previewView.zoom,
+        startMidX: (points[0].x + points[1].x) / 2,
+        startMidY: (points[0].y + points[1].y) / 2,
+        panX: previewView.panX,
+        panY: previewView.panY,
+    };
+    previewDrag = null;
+}
+
+dom.previewStage.addEventListener("pointerdown", (event) => {
+    if (!isPreviewZoomable()) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    previewPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+    });
+    try {
+        dom.previewStage.setPointerCapture(event.pointerId);
+    } catch {
+        // Pointer may already be gone.
+    }
+    if (previewPointers.size === 1) {
+        previewPinch = null;
+        previewDrag = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            panX: previewView.panX,
+            panY: previewView.panY,
+        };
+    } else if (previewPointers.size === 2) {
+        startPreviewPinch();
+    }
+    if (previewView.zoom > 1) {
+        dom.previewStage.classList.add("is-dragging");
+    }
+    event.preventDefault();
+});
+
+dom.previewStage.addEventListener("pointermove", (event) => {
+    if (!previewPointers.has(event.pointerId)) return;
+    previewPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+    });
+    if (!isPreviewZoomable()) return;
+    if (previewPointers.size >= 2 && previewPinch) {
+        const points = Array.from(previewPointers.values());
+        const distance = Math.max(
+            1,
+            Math.hypot(
+                points[1].x - points[0].x,
+                points[1].y - points[0].y,
+            ),
+        );
+        const nextZoom = clampPreviewZoom(
+            previewPinch.startZoom * (distance / previewPinch.startDistance),
+        );
+        const ratio = nextZoom / previewPinch.startZoom;
+        const rect = dom.previewStage.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const midX = (points[0].x + points[1].x) / 2 - centerX;
+        const midY = (points[0].y + points[1].y) / 2 - centerY;
+        const startMidX = previewPinch.startMidX - centerX;
+        const startMidY = previewPinch.startMidY - centerY;
+        applyPreviewView(
+            nextZoom,
+            midX - ratio * (startMidX - previewPinch.panX),
+            midY - ratio * (startMidY - previewPinch.panY),
+        );
+        event.preventDefault();
+        return;
+    }
+    if (
+        previewDrag &&
+        previewDrag.pointerId === event.pointerId &&
+        previewView.zoom > 1
+    ) {
+        applyPreviewView(
+            previewView.zoom,
+            previewDrag.panX + (event.clientX - previewDrag.startX),
+            previewDrag.panY + (event.clientY - previewDrag.startY),
+        );
+        event.preventDefault();
+    }
+});
+
+/**
+ * @param {PointerEvent} event
+ */
+function endPreviewPointer(event) {
+    if (!previewPointers.has(event.pointerId)) return;
+    previewPointers.delete(event.pointerId);
+    try {
+        if (dom.previewStage.hasPointerCapture(event.pointerId)) {
+            dom.previewStage.releasePointerCapture(event.pointerId);
+        }
+    } catch {
+        // Ignore browsers that already dropped capture.
+    }
+    if (previewPointers.size === 1) {
+        previewPinch = null;
+        const remaining = Array.from(previewPointers.entries())[0];
+        if (remaining) {
+            const [id, point] = remaining;
+            previewDrag = {
+                pointerId: id,
+                startX: point.x,
+                startY: point.y,
+                panX: previewView.panX,
+                panY: previewView.panY,
+            };
+        }
+    } else if (previewPointers.size === 0) {
+        previewDrag = null;
+        previewPinch = null;
+        dom.previewStage.classList.remove("is-dragging");
+    }
+}
+
+dom.previewStage.addEventListener("pointerup", endPreviewPointer);
+dom.previewStage.addEventListener("pointercancel", endPreviewPointer);
+
 dom.previewDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
 });
 dom.previewDialog.addEventListener("close", () => {
     previewSources = { avatar: "", fullbody: "" };
     dom.previewStage.innerHTML = "";
+    setPreviewZoomUi(false);
+    resetPreviewView();
 });
 
 /* ---- Generic editor dialog ---- */

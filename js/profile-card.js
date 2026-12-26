@@ -12,7 +12,7 @@ import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
 import { openEdgeManager } from "./managers.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
-import { selectNode } from "./store.js";
+import { selectNode, setActiveYear } from "./store.js";
 
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
 /** @typedef {import("./types.js").CharacterStatus} CharacterStatus */
@@ -47,19 +47,12 @@ function statusMessage(status, yearLabel) {
 }
 
 /**
- * Year displayed by the profile card: its own tab selection when still valid,
- * otherwise the canvas's active year.
+ * Year displayed by the profile card, shared with the canvas year selector.
  * @param {KingdomDocument} rawDoc
  * @returns {string | null}
  */
-function profileYearIdFor(rawDoc) {
+function cardYearIdFor(rawDoc) {
     const years = rawDoc.years ?? [];
-    if (
-        state.profileYearId &&
-        years.some((year) => year.id === state.profileYearId)
-    ) {
-        return state.profileYearId;
-    }
     if (
         state.activeYearId &&
         years.some((year) => year.id === state.activeYearId)
@@ -72,13 +65,12 @@ function profileYearIdFor(rawDoc) {
 /**
  * @param {string} yearId
  */
-function setProfileYear(yearId) {
+function selectProfileYear(yearId) {
     const doc = state.doc;
     if (!doc) return;
     if (!(doc.years ?? []).some((year) => year.id === yearId)) return;
-    if (profileYearIdFor(doc) === yearId) return;
-    state.profileYearId = yearId;
-    renderProfileCard();
+    if (state.activeYearId === yearId) return;
+    setActiveYear(yearId);
     const activeTab = /** @type {HTMLElement | null} */ (
         dom.profileCard.querySelector(".profile-card__year-tab.active")
     );
@@ -111,7 +103,7 @@ export function renderProfileCard() {
         rawDoc && state.selectedId
             ? rawDoc.nodes.find((item) => item.id === state.selectedId)
             : null;
-    const cardYearId = rawDoc ? profileYearIdFor(rawDoc) : null;
+    const cardYearId = rawDoc ? cardYearIdFor(rawDoc) : null;
     const cardYear =
         rawDoc && cardYearId
             ? model.activeYearOf(rawDoc, cardYearId)
@@ -213,7 +205,7 @@ export function renderProfileCard() {
         <span class="profile-card__relations-chevron" aria-hidden="true">${icon("arrow_drop_down")}</span>
       </button>
       ${
-          state.editMode
+          state.editMode && isPresent
               ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="manage-edges" data-node-id="${esc(rawNode.id)}">${icon("edit")}編輯連線</button>`
               : ""
       }
@@ -285,15 +277,15 @@ dom.profileCard.addEventListener("click", (event) => {
         return;
     }
     if (action === "select-node") {
-        selectNode(button.dataset.nodeId ?? null, { keepProfileYear: true });
+        selectNode(button.dataset.nodeId ?? null);
         return;
     }
     if (action === "select-profile-year") {
-        setProfileYear(button.dataset.yearId ?? "");
+        selectProfileYear(button.dataset.yearId ?? "");
         return;
     }
     if (action === "show-fullphoto") {
-        const cardYearId = profileYearIdFor(doc);
+        const cardYearId = cardYearIdFor(doc);
         const rawNode = doc.nodes.find(
             (item) => item.id === state.selectedId,
         );
@@ -374,11 +366,11 @@ dom.profileCard.addEventListener("keydown", (event) => {
     const yearId = next.dataset.yearId ?? "";
     const doc = state.doc;
     if (!doc || !yearId) return;
-    if (profileYearIdFor(doc) === yearId) {
+    if (state.activeYearId === yearId) {
         next.focus();
         return;
     }
-    setProfileYear(yearId);
+    selectProfileYear(yearId);
 });
 
 /* --------------------------- Profile card drag ---------------------------- */
