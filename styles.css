@@ -401,6 +401,27 @@ h1 {
   text-decoration: none;
 }
 
+.top__link-mobile {
+  display: none;
+}
+
+.top__link-open {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 650px) {
+  .top__link-full,
+  .top__link-open,
+  .top__link-rest {
+    display: none;
+  }
+
+  .top__link-mobile {
+    display: inline;
+  }
+}
+
 .top .top__link:hover {
   background: #00c25a;
   border-color: #00c25a;
@@ -687,8 +708,18 @@ body.dark .race-swatch {
 .profile-card__name-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.profile-card__name-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -701,11 +732,8 @@ body.dark .race-swatch {
   overflow-wrap: anywhere;
 }
 
-.badge--year {
-  border-color: var(--focus-border);
-  background: var(--group-fill);
-  color: var(--ink-soft);
-  font-weight: 750;
+.profile-card__race {
+  flex: none;
 }
 
 .profile-card__role {
@@ -715,11 +743,71 @@ body.dark .race-swatch {
   color: var(--muted);
 }
 
-.profile-card__badges {
+.profile-card__year-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
   align-items: center;
+  gap: 8px;
+}
+
+.profile-card__year-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.profile-card__year-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-card__year-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.profile-card__year-tab:hover {
+  color: var(--ink);
+}
+
+.profile-card__year-tab.active {
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.profile-card__year-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.profile-card__age {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .badge {
@@ -1467,10 +1555,46 @@ dialog.dialog::backdrop {
 
 dialog.dialog--preview {
   width: min(760px, calc(100vw - 28px));
+  background: color-mix(in srgb, var(--panel) 38%, transparent);
+  border-color: color-mix(in srgb, var(--line) 60%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.15);
+  backdrop-filter: blur(22px) saturate(1.15);
+}
+
+dialog.dialog--preview::backdrop {
+  background: rgba(9, 15, 23, 0.18);
+  -webkit-backdrop-filter: blur(11px);
+  backdrop-filter: blur(11px);
+}
+
+dialog.dialog--preview .preview-head {
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+dialog.dialog--preview .preview-tab.active {
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+}
+
+dialog.dialog--preview .dialog__close {
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
 }
 
 dialog.dialog--preview[open] {
-  height: min(88vh, 760px);
+  height: min(84vh, 720px);
+}
+
+dialog.dialog--preview.is-avatar-preview[open] {
+  width: min(360px, calc(100vw - 28px));
+  height: min(410px, calc(100vh - 28px));
+}
+
+dialog.dialog--preview.is-avatar-preview .preview-body {
+  padding: 12px 14px 14px;
+}
+
+dialog.dialog--preview.is-avatar-preview .preview-stage {
+  padding: 16px;
 }
 
 .preview-head {
@@ -1488,6 +1612,7 @@ dialog.dialog--preview[open] {
 }
 
 .preview-body {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1497,33 +1622,153 @@ dialog.dialog--preview[open] {
 
 .preview-stage {
   display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 1 1 auto;
   min-height: 0;
   padding: 14px;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
-  border: 1px dashed var(--line-strong);
+  border: 1px dashed color-mix(in srgb, var(--line-strong) 55%, transparent);
   border-radius: 12px;
-  background: var(--soft);
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
+  background: color-mix(in srgb, var(--panel) 18%, transparent);
+}
+
+.preview-stage--zoomable {
+  touch-action: none;
+  cursor: zoom-in;
 }
 
 .preview-stage__image {
   display: block;
   flex: none;
-  max-width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
+  max-height: 100%;
   margin: auto;
   border-radius: 10px;
-  background: var(--panel);
+  background: transparent;
+  transform-origin: center center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
 }
 
 .preview-stage__image--avatar {
-  width: 200px;
-  height: 200px;
+  width: clamp(200px, 68vw, 280px);
+  height: auto;
+  aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 16px;
+  border-radius: 18px;
+}
+
+.preview-stage--zoomable .preview-stage__image {
+  cursor: zoom-in;
+}
+
+.preview-stage--zoomable .preview-stage__image.is-zoomed {
+  cursor: grab;
+}
+
+.preview-stage--zoomable.is-dragging .preview-stage__image,
+.preview-stage--zoomable.is-dragging {
+  cursor: grabbing;
+}
+
+.preview-tools {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.preview-tools[hidden] {
+  display: none;
+}
+
+.preview-tools__hint {
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.preview-tools__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+
+.preview-tools__controls .btn.small {
+  height: 26px;
+  padding: 0 8px;
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.preview-tools__controls .btn.small:not(:disabled):hover {
+  border-color: var(--line);
+  background: var(--soft);
+}
+
+.preview-tools__value {
+  min-width: 38px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .preview-tools__hint {
+    display: none;
+  }
+}
+
+@media (max-width: 650px) {
+  dialog.dialog--preview[open] {
+    height: min(86vh, 680px);
+  }
+
+  .preview-stage {
+    padding: 8px;
+  }
+
+  .preview-tools {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .preview-tools__hint {
+    display: none;
+  }
 }
 
 .color-row {
@@ -2718,7 +2963,6 @@ body.edit-mode .panel-subtitle--edit {
 /* ---------- Node editor sections ---------- */
 .form-section {
   margin: 0 0 14px;
-  padding: 14px 15px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel-2);
@@ -2728,13 +2972,80 @@ body.edit-mode .panel-subtitle--edit {
   margin-bottom: 0;
 }
 
-.form-section__title {
-  margin: 0 0 12px;
+.form-section__title,
+.form-subsection__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 13px 15px;
   color: var(--ink);
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 12px;
+}
+
+.form-section__title::-webkit-details-marker,
+.form-subsection__title::-webkit-details-marker {
+  display: none;
+}
+
+.form-section__title:hover,
+.form-subsection__title:hover {
+  color: var(--accent);
+}
+
+.form-section__title:focus-visible,
+.form-subsection__title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.form-section__chevron {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.form-section__chevron .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.form-section[open] > .form-section__title .form-section__chevron,
+.form-subsection[open] > .form-subsection__title .form-section__chevron {
+  transform: rotate(180deg);
+}
+
+.form-section__body {
+  padding: 0 15px 16px;
+}
+
+.form-subsection {
+  margin: 10px 0 0;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+
+.form-subsection__title {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+}
+
+.form-subsection__body {
+  padding: 0 12px 13px;
 }
 
 .editor-section__action {
@@ -2870,31 +3181,20 @@ dialog.dialog--edge-manager {
   outline-offset: 1px;
 }
 
-.year-picker-row {
+.timeline-section__actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-top: 10px;
 }
 
-.year-picker-field {
-  flex: 1 1 140px;
-  min-width: 0;
-  max-width: 320px;
-}
-
-.year-add-btn {
-  height: 40px;
-}
-
-.year-panels {
+.timeline-cards {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.year-panel {
+.timeline-card {
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--line);
@@ -2902,38 +3202,94 @@ dialog.dialog--edge-manager {
   background: var(--soft);
 }
 
-.year-panel__options {
-  gap: 10px;
-}
-
-.year-panel__options .form-check {
-  padding: 0;
-}
-
-.year-panel__actions {
+.timeline-card__head {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  margin-bottom: 10px;
 }
 
-.year-check-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  padding: 8px 10px;
+.timeline-card__from {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.timeline-card__from select {
+  height: 32px;
+  min-width: 84px;
+  padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.timeline-card__from select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  background: var(--input-bg-focus);
+}
+
+.timeline-card__actions {
+  align-self: end;
+  justify-content: flex-end;
+}
+
+.year-preview-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: var(--soft);
 }
 
-.year-check-list .form-check {
-  padding: 2px 0;
+.year-preview-table {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 12.5px;
 }
 
-.year-check-list input:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+.year-preview-table th,
+.year-preview-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.year-preview-table thead th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.year-preview-table tbody th {
+  font-weight: 700;
+}
+
+.year-preview-table tbody tr:last-child th,
+.year-preview-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.year-preview-table tr.is-active-year {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.year-preview-table tr.is-active-year th {
+  color: var(--accent);
+}
+
+.year-preview-table td:first-child,
+.year-preview-table th:first-child {
+  padding-left: 12px;
 }
 
 @media (max-width: 650px) {

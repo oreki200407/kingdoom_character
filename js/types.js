@@ -22,22 +22,31 @@
 
 /**
  * A global timeline year; array order in the document is chronological.
+ * Displayed as `era + year + 年` (e.g. 聖曆1827年) or just the number in
+ * compact controls.
  * @typedef {Object} StoryYear
  * @property {string} id
- * @property {string} name
+ * @property {string} era Era name, e.g. "聖曆"
+ * @property {number} year Calendar year number, e.g. 1827
  */
 
 /**
- * Per-year overrides for one character. Omitted fields fall back to the node's
- * base values.
- * @typedef {Object} CharacterYearData
- * @property {string} [age]
+ * Character state from this year onward, until the next change point.
+ * Omitted fields inherit the previous change point or the base node fields.
+ * @typedef {Object} CharacterChange
+ * @property {string} from Year id where this change takes effect
+ * @property {string} [age] Manual age text override (e.g. "約 30")
  * @property {string} [role]
  * @property {string} [note]
  * @property {string} [faction]
  * @property {string} [image]
  * @property {string} [fullBodyImage] Full-body sheet (also used as the three-view)
- * @property {boolean} [hidden] Character is absent in this year
+ * @property {boolean} [hidden] true hides from this year; explicit false restores
+ */
+
+/**
+ * Derived visibility status of a character in a given year.
+ * @typedef {"unborn" | "dead" | "hidden" | "present"} CharacterStatus
  */
 
 /**
@@ -55,7 +64,18 @@
  * @property {string} [fullBodyImage] Full-body sheet (also used as the three-view)
  * @property {number} [mapX] World map X in native map pixels (0–MAP_W)
  * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
- * @property {Record<string, CharacterYearData>} [years] Keyed by year id
+ * @property {number} [birthYear] Story calendar year of birth
+ * @property {number} [deathYear] Story calendar year of death (hidden after it)
+ * @property {CharacterChange[]} [timeline] Change points in chronological order
+ */
+
+/**
+ * Relationship state from this year onward, until the next change point.
+ * Omitted fields inherit the previous change point or the base edge fields.
+ * @typedef {Object} EdgeChange
+ * @property {string} from Year id where this change takes effect
+ * @property {string} [label]
+ * @property {RelationType} [type]
  */
 
 /**
@@ -69,7 +89,9 @@
  * @property {boolean} [both]
  * @property {Anchor} [anchorFrom]
  * @property {Anchor} [anchorTo]
- * @property {string[]} [years] Year ids where the edge appears; empty/omitted = all years
+ * @property {string} [fromYear] First year id the edge exists in (inclusive)
+ * @property {string} [toYear] Last year id the edge exists in (inclusive)
+ * @property {EdgeChange[]} [timeline] Change points in chronological order
  */
 
 /**

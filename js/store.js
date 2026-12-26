@@ -5,7 +5,6 @@
  */
 import { dom } from "./dom.js";
 import { renderEdgeManager, renderManager } from "./managers.js";
-import { viewDocument } from "./model.js";
 import { renderProfileCard } from "./profile-card.js";
 import {
     applyTheme,
@@ -20,7 +19,13 @@ import {
     updateEditUi,
 } from "./render.js";
 import { flushEditSessionSave, scheduleEditSessionSave } from "./session.js";
-import { graph, mapView, snapshotOf, state } from "./state.js";
+import {
+    graph,
+    isMobileViewport,
+    mapView,
+    snapshotOf,
+    state,
+} from "./state.js";
 
 /** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("./types.js").ViewKind} ViewKind */
@@ -49,12 +54,11 @@ export function applyDoc(next, options = {}) {
     ) {
         state.activeYearId = (next.years ?? [])[0]?.id ?? null;
     }
-    const view = viewDocument(next, state.activeYearId);
     if (options.selectedId !== undefined) {
         state.selectedId = options.selectedId;
     } else if (
         state.selectedId &&
-        !view.nodes.some((node) => node.id === state.selectedId)
+        !next.nodes.some((node) => node.id === state.selectedId)
     ) {
         state.selectedId = null;
     }
@@ -110,12 +114,8 @@ export function setActiveYear(yearId) {
     if (state.activeYearId === nextId) return;
     state.activeYearId = nextId;
     mapView?.cancelPlacing();
-    if (state.selectedId) {
-        const view = viewDocument(doc, state.activeYearId);
-        if (!view.nodes.some((node) => node.id === state.selectedId)) {
-            state.selectedId = null;
-        }
-    }
+    // Keep the profile card open across year switches, including years where
+    // the selected character is absent, so the card can show that status.
     renderEverything();
 }
 
@@ -151,6 +151,10 @@ export function selectNode(id, { toggle = false } = {}) {
 }
 
 export function toggleEditMode() {
+    if (!state.editMode && isMobileViewport()) {
+        showToast("手機版不支援編輯，請到電腦版編輯");
+        return;
+    }
     if (state.editMode) {
         // Leaving edit mode only hides the editing tools. The edited document stays
         // on screen and in localStorage, and re-entering edit mode continues it.

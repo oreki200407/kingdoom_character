@@ -1,5 +1,5 @@
 /**
- * Edit dialogs for nodes, edges, panels, factions, and races.
+ * Edit dialogs for nodes, edges, panels, factions, races, and years.
  * Each editor builds its form HTML, validates input in `onApply`, and commits
  * the change through `model` + `applyDoc`.
  */
@@ -35,104 +35,434 @@ import { state } from "./state.js";
 import { applyDoc } from "./store.js";
 import { deleteNodeWithConfirm } from "./actions.js";
 
+/** @typedef {import("./types.js").CharacterChange} CharacterChange */
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
-/** @typedef {import("./types.js").CharacterYearData} CharacterYearData */
+/** @typedef {import("./types.js").CharacterStatus} CharacterStatus */
+/** @typedef {import("./types.js").EdgeChange} EdgeChange */
 /** @typedef {import("./types.js").Faction} Faction */
+/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("./types.js").Panel} Panel */
 /** @typedef {import("./types.js").Race} Race */
 /** @typedef {import("./types.js").RelationEdge} RelationEdge */
 /** @typedef {import("./types.js").StoryYear} StoryYear */
 
+/* --------------------------- Year timeline helpers ------------------------- */
+
 /**
- * @param {string} yearId
+ * @param {string} cardId
  * @param {string} field
  * @returns {string}
  */
-function yearFieldName(yearId, field) {
-    return `year_${yearId}_${field}`;
+function timelineFieldName(cardId, field) {
+    return `cp_${cardId}_${field}`;
 }
 
-const YEAR_SECTION_HINT =
-    "選擇年份後可覆寫該年份的年齡、身分、陣營、介紹與照片；未填寫的欄位沿用上方基本設定。儲存時會一併套用所有年份的設定。";
+let timelineCardSeq = 0;
+
+/** @returns {string} */
+function nextCardId() {
+    timelineCardSeq += 1;
+    return `c${timelineCardSeq}`;
+}
+
+/** @type {Record<CharacterStatus, string>} */
+const STATUS_LABELS = {
+    present: "在世",
+    unborn: "尚未出生",
+    dead: "已故（不出現）",
+    hidden: "此年未登場",
+};
 
 /**
- * @param {StoryYear} year
- * @param {CharacterYearData | undefined} data
- * @param {[string, string][]} factions
- * @param {Faction | undefined} baseFaction
- * @param {boolean} selected
+ * @param {KingdomDocument} doc
+ * @returns {Map<string, number>}
+ */
+function yearOrderOf(doc) {
+    return new Map(
+        (doc.years ?? []).map((year, index) => [year.id, index]),
+    );
+}
+
+/**
+ * Rebuilds every timeline card's year <select> from the current document
+ * years while keeping the selected value, then sorts cards chronologically.
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ */
+function refreshTimelineYears(form, doc) {
+    const years = doc.years ?? [];
+    form.querySelectorAll("[data-timeline-from]").forEach((element) => {
+        if (!(element instanceof HTMLSelectElement)) return;
+        const selected = element.value;
+        element.innerHTML = years
+            .map(
+                (year) =>
+                    `<option value="${esc(year.id)}">${esc(model.yearLabelShort(year))}</option>`,
+            )
+            .join("");
+        if (years.some((year) => year.id === selected)) {
+            element.value = selected;
+        }
+    });
+    sortTimelineCards(form, doc);
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ */
+function sortTimelineCards(form, doc) {
+    const container = form.querySelector(".timeline-cards");
+    if (!(container instanceof HTMLElement)) return;
+    const order = yearOrderOf(doc);
+    const cards = Array.from(
+        container.querySelectorAll("[data-timeline-card]"),
+    );
+    cards.sort((a, b) => {
+        const aSelect = a.querySelector("[data-timeline-from]");
+        const bSelect = b.querySelector("[data-timeline-from]");
+        const aId = aSelect instanceof HTMLSelectElement ? aSelect.value : "";
+        const bId = bSelect instanceof HTMLSelectElement ? bSelect.value : "";
+        return (
+            (order.get(aId) ?? Number.MAX_SAFE_INTEGER) -
+            (order.get(bId) ?? Number.MAX_SAFE_INTEGER)
+        );
+    });
+    for (const card of cards) container.appendChild(card);
+}
+
+/**
+ * @param {KingdomDocument} doc
+ * @param {HTMLFormElement} form
+ * @returns {string | null}
+ */
+function nextUnusedYearId(doc, form) {
+    const used = new Set(
+        Array.from(form.querySelectorAll("[data-timeline-from]"))
+            .map((element) =>
+                element instanceof HTMLSelectElement ? element.value : "",
+            )
+            .filter(Boolean),
+    );
+    const years = doc.years ?? [];
+    const activeIndex = years.findIndex(
+        (year) => year.id === state.activeYearId,
+    );
+    const start = Math.max(activeIndex, 0);
+    const ordered = [...years.slice(start), ...years.slice(0, start)];
+    return ordered.find((year) => !used.has(year.id))?.id ?? null;
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ */
+function syncTimelineChrome(form, doc) {
+    const cardCount = form.querySelectorAll("[data-timeline-card]").length;
+    const empty = form.querySelector("#timeline-empty");
+    if (empty instanceof HTMLElement) empty.hidden = cardCount > 0;
+    const addButton = /** @type {HTMLButtonElement | null} */ (
+        form.querySelector("#add-timeline-btn")
+    );
+    if (addButton) {
+        const hasUnused = nextUnusedYearId(doc, form) !== null;
+        addButton.disabled = !hasUnused;
+        addButton.title = hasUnused ? "" : "所有年份都已經有變更點了";
+    }
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {string} name
+ * @returns {{ value: number | undefined, invalid: boolean }}
+ */
+function readIntegerField(form, name) {
+    const input = /** @type {HTMLInputElement | null} */ (
+        form.querySelector(`[name="${name}"]`)
+    );
+    const raw = input?.value.trim() ?? "";
+    if (raw === "") return { value: undefined, invalid: false };
+    const value = Number(raw);
+    return Number.isInteger(value)
+        ? { value, invalid: false }
+        : { value: undefined, invalid: true };
+}
+
+/**
+ * Collapsible top-level editor section.
+ * @param {string} title
+ * @param {string} body
+ * @param {{ open?: boolean }} [options]
  * @returns {string}
  */
-function yearPanelHtml(year, data, factions, baseFaction, selected) {
-    /** @param {string} fieldName */
-    const field = (fieldName) => yearFieldName(year.id, fieldName);
+function formSection(title, body, options = {}) {
+    const open = options.open === false ? "" : " open";
+    return `<details class="form-section"${open}>
+      <summary class="form-section__title">
+        <span>${esc(title)}</span>
+        <span class="form-section__chevron" aria-hidden="true">${icon("expand_more")}</span>
+      </summary>
+      <div class="form-section__body">${body}</div>
+    </details>`;
+}
+
+/**
+ * Collapsible block nested inside a top-level editor section.
+ * @param {string} title
+ * @param {string} body
+ * @param {{ open?: boolean }} [options]
+ * @returns {string}
+ */
+function formSubsection(title, body, options = {}) {
+    const open = options.open === false ? "" : " open";
+    return `<details class="form-subsection"${open}>
+      <summary class="form-subsection__title">
+        <span>${esc(title)}</span>
+        <span class="form-section__chevron" aria-hidden="true">${icon("expand_more")}</span>
+      </summary>
+      <div class="form-subsection__body">${body}</div>
+    </details>`;
+}
+
+/* ------------------------------- Node editor ------------------------------ */
+
+const TIMELINE_HINT =
+    "只記錄有改變的年份：每個變更點自該年份起生效，沒填的欄位沿用上一個變更點或年份預設值。種族、姓名與座標不隨年份改變。";
+
+/**
+ * @param {string} cardId
+ * @param {KingdomDocument} doc
+ * @param {Partial<CharacterChange> & { from: string }} data
+ * @param {[string, string][]} factions
+ * @param {string} baseFactionName
+ * @returns {string}
+ */
+function timelineCardHtml(cardId, doc, data, factions, baseFactionName) {
+    /** @param {string} name */
+    const field = (name) => timelineFieldName(cardId, name);
+    const hiddenValue =
+        data.hidden === true
+            ? "hidden"
+            : data.hidden === false
+              ? "shown"
+              : "";
+    const yearChoices = (doc.years ?? [])
+        .map(
+            (year) =>
+                `<option value="${esc(year.id)}"${year.id === data.from ? " selected" : ""}>${esc(model.yearLabelShort(year))}</option>`,
+        )
+        .join("");
     /** @type {[string, string][]} */
     const factionOptions = [
         [
             "",
-            `沿用基本設定${baseFaction ? `（${baseFaction.name}）` : ""}`,
+            `沿用上一個設定${baseFactionName ? `（基本：${baseFactionName}）` : ""}`,
         ],
         ...factions,
     ];
-    return `<div class="year-panel" data-year-panel="${esc(year.id)}"${selected ? "" : " hidden"}>
-          <div class="form-grid">
-            ${inputField("年齡", field("age"), data?.age ?? "", { placeholder: "例如：12、約 30" })}
-            ${inputField("身分／職稱", field("role"), data?.role ?? "", { placeholder: "留空沿用基本設定" })}
-            ${selectField("所屬陣營", field("faction"), data?.faction ?? "", factionOptions, true)}
-            ${textareaField("人物介紹", field("note"), data?.note ?? "", { full: true, rows: 3 })}
-            ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data?.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "留空沿用上方大頭貼" })}
-            ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data?.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "留空沿用上方全身照" })}
-            <div class="form-field form-field--full year-panel__options">
-              <label class="form-check"><input type="checkbox" name="${field("hidden")}"${data?.hidden ? " checked" : ""}> 此年份不出現（在關係圖與世界地圖隱藏）</label>
-              <div class="year-panel__actions">
-                <button class="btn small" type="button" data-preview-year="${esc(year.id)}">預覽此年份照片</button>
-                <button class="btn small" type="button" data-clear-year="${esc(year.id)}">清除此年份設定</button>
-              </div>
-            </div>
-          </div>
-        </div>`;
+    return `<div class="timeline-card" data-timeline-card data-card-id="${esc(cardId)}">
+      <div class="timeline-card__head">
+        <label class="timeline-card__from">自
+          <select name="${field("from")}" data-timeline-from aria-label="變更起始年份">${yearChoices}</select>
+          年起
+        </label>
+        <button class="btn small danger" type="button" data-remove-timeline>移除</button>
+      </div>
+      <div class="form-grid">
+        ${inputField("年齡覆寫（選填）", field("age"), data.age ?? "", { placeholder: "留空改用出生年自動換算" })}
+        ${inputField("身分／職稱", field("role"), data.role ?? "", { placeholder: "留空沿用上一個設定" })}
+        ${selectField("所屬陣營", field("faction"), data.faction ?? "", factionOptions)}
+        ${textareaField("人物介紹", field("note"), data.note ?? "", { full: true, rows: 3 })}
+        ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個大頭貼" })}
+        ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個全身照" })}
+        <div class="form-field">
+          <label for="f_${field("hidden")}">出現狀態</label>
+          <select id="f_${field("hidden")}" name="${field("hidden")}">
+            <option value=""${hiddenValue === "" ? " selected" : ""}>沿用上一個設定</option>
+            <option value="hidden"${hiddenValue === "hidden" ? " selected" : ""}>自此年起不出現</option>
+            <option value="shown"${hiddenValue === "shown" ? " selected" : ""}>自此年起恢復出現</option>
+          </select>
+        </div>
+        <div class="form-field timeline-card__actions">
+          <button class="btn small" type="button" data-preview-timeline="${esc(cardId)}">預覽此變更點照片</button>
+        </div>
+      </div>
+    </div>`;
 }
 
 /**
- * Appends a newly created year to an open node editor so it can be
- * configured without reopening the dialog.
+ * Builds a preview node from the unsaved form state so the per-year table and
+ * photo previews update live.
  * @param {HTMLFormElement} form
- * @param {StoryYear} year
+ * @param {CharacterNode | null} rawNode
+ * @param {KingdomDocument} doc
+ * @returns {{ node: CharacterNode | null, error: string | null }}
  */
-function addYearToNodeEditor(form, year) {
-    const doc = state.doc;
-    const pickerField = form.querySelector("#node-year-picker-field");
-    const picker = form.querySelector("#node-year-picker");
-    const panels = form.querySelector("#node-year-panels");
-    const hint = form.querySelector("#node-years-hint");
+function previewNodeFromForm(form, rawNode, doc) {
+    const birth = readIntegerField(form, "birthYear");
+    const death = readIntegerField(form, "deathYear");
+    if (birth.invalid || death.invalid) {
+        return { node: null, error: "出生年與卒年必須是整數" };
+    }
     if (
-        !doc ||
-        !(pickerField instanceof HTMLElement) ||
-        !(picker instanceof HTMLSelectElement) ||
-        !(panels instanceof HTMLElement)
+        birth.value !== undefined &&
+        death.value !== undefined &&
+        death.value < birth.value
     ) {
+        return { node: null, error: "卒年不可早於出生年" };
+    }
+    /** @param {string} name */
+    const value = (name) => {
+        const input = /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} */ (
+            form.querySelector(`[name="${name}"]`)
+        );
+        return input ? input.value.trim() : "";
+    };
+    /** @type {CharacterNode} */
+    const node = {
+        id: rawNode?.id ?? "",
+        name: value("name") || "（未命名）",
+        role: value("role"),
+        faction: value("faction") || rawNode?.faction || "",
+        race: value("race") || rawNode?.race || "",
+        x: 0,
+        y: 0,
+        background: "",
+        note: value("introduction"),
+        image: resolveImageUrl(value("imageUrl"), AVATAR_IMAGE_BASE),
+        fullBodyImage: resolveImageUrl(
+            value("fullBodyUrl"),
+            FULL_BODY_IMAGE_BASE,
+        ),
+    };
+    if (birth.value !== undefined) node.birthYear = birth.value;
+    if (death.value !== undefined) node.deathYear = death.value;
+    const order = yearOrderOf(doc);
+    /** @type {CharacterChange[]} */
+    const timeline = [];
+    const seen = new Set();
+    form.querySelectorAll("[data-timeline-card]").forEach((card) => {
+        if (!(card instanceof HTMLElement)) return;
+        const cardId = card.dataset.cardId ?? "";
+        /** @param {string} fieldName */
+        const cardValue = (fieldName) =>
+            value(timelineFieldName(cardId, fieldName));
+        const from = cardValue("from");
+        if (!from || seen.has(from)) return;
+        seen.add(from);
+        /** @type {CharacterChange} */
+        const change = { from };
+        const age = cardValue("age");
+        if (age) change.age = age;
+        const role = cardValue("role");
+        if (role) change.role = role;
+        const faction = cardValue("faction");
+        if (faction) change.faction = faction;
+        const note = cardValue("note");
+        if (note) change.note = note;
+        const image = cardValue("imageUrl");
+        if (image) change.image = resolveImageUrl(image, AVATAR_IMAGE_BASE);
+        const fullBody = cardValue("fullBodyUrl");
+        if (fullBody) {
+            change.fullBodyImage = resolveImageUrl(
+                fullBody,
+                FULL_BODY_IMAGE_BASE,
+            );
+        }
+        const hidden = cardValue("hidden");
+        if (hidden === "hidden") change.hidden = true;
+        else if (hidden === "shown") change.hidden = false;
+        if (Object.keys(change).length > 1) timeline.push(change);
+    });
+    if (timeline.length > 0) {
+        timeline.sort(
+            (a, b) =>
+                (order.get(a.from) ?? Number.MAX_SAFE_INTEGER) -
+                (order.get(b.from) ?? Number.MAX_SAFE_INTEGER),
+        );
+        node.timeline = timeline;
+    }
+    return { node, error: null };
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {CharacterNode | null} rawNode
+ * @param {KingdomDocument} doc
+ */
+function renderNodeYearPreview(form, rawNode, doc) {
+    const tbody = form.querySelector("#node-year-preview-body");
+    const hint = form.querySelector("#node-life-hint");
+    if (!(tbody instanceof HTMLElement)) return;
+    const years = doc.years ?? [];
+    const activeYear = model.activeYearOf(doc, state.activeYearId);
+    const parsed = previewNodeFromForm(form, rawNode, doc);
+    const previewNode = parsed.node;
+    if (!previewNode) {
+        tbody.innerHTML = `<tr><td colspan="5">${esc(parsed.error ?? "設定格式錯誤")}</td></tr>`;
+        if (hint instanceof HTMLElement) hint.textContent = parsed.error ?? "";
         return;
     }
-    const factionSelect = form.querySelector('[name="faction"]');
-    const baseFactionId =
-        factionSelect instanceof HTMLSelectElement ? factionSelect.value : "";
-    const baseFaction = doc.factions.find((item) => item.id === baseFactionId);
-    /** @type {[string, string][]} */
-    const factions = doc.factions.map((item) => [item.id, item.name]);
-    const option = document.createElement("option");
-    option.value = year.id;
-    option.textContent = year.name;
-    picker.appendChild(option);
-    picker.value = year.id;
-    pickerField.hidden = false;
-    panels.querySelectorAll("[data-year-panel]").forEach((panel) => {
-        if (panel instanceof HTMLElement) panel.hidden = true;
+    tbody.innerHTML = years
+        .map((year) => {
+            const status = model.characterStatus(doc, previewNode, year.id);
+            const age =
+                status === "present" || status === "hidden"
+                    ? model.ageTextForYear(doc, previewNode, year.id)
+                    : "";
+            const resolved = model.resolveNodeForYear(
+                doc,
+                previewNode,
+                year.id,
+            );
+            const faction =
+                doc.factions.find((item) => item.id === resolved.faction)
+                    ?.name ?? resolved.faction;
+            return `<tr${year.id === state.activeYearId ? ' class="is-active-year"' : ""}>
+              <th scope="row">${esc(model.yearLabelShort(year))}</th>
+              <td>${esc(STATUS_LABELS[status])}</td>
+              <td>${esc(age || "—")}</td>
+              <td>${esc(faction || "—")}</td>
+              <td>${esc(resolved.role || "—")}</td>
+            </tr>`;
+        })
+        .join("");
+    if (hint instanceof HTMLElement) {
+        if (!activeYear) {
+            hint.textContent = "";
+        } else {
+            const status = model.characterStatus(
+                doc,
+                previewNode,
+                activeYear.id,
+            );
+            const age = model.ageTextForYear(doc, previewNode, activeYear.id);
+            const showsAge = status === "present" || status === "hidden";
+            hint.textContent = `目前顯示年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[status]}${showsAge && age ? ` · 年齡 ${age}` : ""}。未填出生年不會自動換算年齡或隱藏人物。`;
+        }
+    }
+    syncTimelineChrome(form, doc);
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {HTMLElement} card
+ * @param {CharacterNode | null} rawNode
+ * @param {KingdomDocument} doc
+ */
+function previewTimelineImages(form, card, rawNode, doc) {
+    const parsed = previewNodeFromForm(form, rawNode, doc);
+    if (!parsed.node) {
+        showToast(parsed.error ?? "無法預覽照片");
+        return;
+    }
+    const select = card.querySelector("[data-timeline-from]");
+    const yearId = select instanceof HTMLSelectElement ? select.value : "";
+    const resolved = model.resolveNodeForYear(doc, parsed.node, yearId);
+    openImagePreview({
+        avatar: resolved.image ?? "",
+        fullbody: resolved.fullBodyImage ?? "",
     });
-    panels.insertAdjacentHTML(
-        "beforeend",
-        yearPanelHtml(year, undefined, factions, baseFaction, true),
-    );
-    if (hint instanceof HTMLElement) hint.textContent = YEAR_SECTION_HINT;
 }
 
 /**
@@ -154,42 +484,18 @@ export function openNodeEditor(node, isNew) {
         node.fullBodyImage,
         FULL_BODY_IMAGE_BASE,
     );
-    const docYears = doc.years ?? [];
     const baseFaction = doc.factions.find((item) => item.id === node.faction);
-    const activeYear = model.activeYearOf(doc, state.activeYearId);
-    const selectedYearId = activeYear?.id ?? docYears[0]?.id ?? "";
-    const yearPanels = docYears
-        .map((year) =>
-            yearPanelHtml(
-                year,
-                node.years?.[year.id],
+    const cardsHtml = (node.timeline ?? [])
+        .map((change) =>
+            timelineCardHtml(
+                nextCardId(),
+                doc,
+                change,
                 factions,
-                baseFaction,
-                year.id === selectedYearId,
+                baseFaction?.name ?? "",
             ),
         )
         .join("");
-    const yearsSection = `
-      <div class="year-picker-row">
-        <div class="form-field year-picker-field" id="node-year-picker-field"${docYears.length ? "" : " hidden"}>
-          <label for="node-year-picker">選擇要設定的年份</label>
-          <select id="node-year-picker">
-            ${docYears
-                .map(
-                    (year) =>
-                        `<option value="${esc(year.id)}"${year.id === selectedYearId ? " selected" : ""}>${esc(year.name)}${node.years?.[year.id] ? "（已設定）" : ""}</option>`,
-                )
-                .join("")}
-          </select>
-        </div>
-        <button class="btn year-add-btn" type="button" id="open-add-year">${icon("add")}新增年份</button>
-      </div>
-      <p class="dialog__hint" id="node-years-hint">${
-          docYears.length
-              ? YEAR_SECTION_HINT
-              : "尚未設定全域年份。按「新增年份」就能為這位人物設定不同年份的年齡與外觀。"
-      }</p>
-      <div class="year-panels" id="node-year-panels">${yearPanels}</div>`;
     const edgesHint = isNew
         ? "儲存人物後即可新增或編輯這位人物的連線。"
         : "開啟連線編輯視窗，可新增、編輯或刪除這位人物的連線。";
@@ -198,48 +504,86 @@ export function openNodeEditor(node, isNew) {
         : `<button class="btn" type="button" id="open-node-edges">${icon("edit")}編輯連線</button>`;
     const html = `
     <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
-    <section class="form-section">
-      <h3 class="form-section__title">個人資料</h3>
+    ${formSection(
+        "基本資料",
+        `<p class="dialog__hint">姓名與種族屬於永久設定，不隨年份切換；若劇情日後揭露不同種族，直接修改種族即可。</p>
       <div class="form-grid">
-        ${inputField("識別碼", "id", node.id)}
+        ${inputField("識別碼", "id", node.id, { full: true })}
         ${inputField("姓名", "name", node.name)}
-        ${inputField("身分／職稱", "role", node.role, { full: true })}
-        ${selectField("所屬陣營", "faction", node.faction, factions)}
         ${selectField("種族", "race", node.race, races)}
-        ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
-      </div>
-    </section>
-    <section class="form-section">
-      <h3 class="form-section__title">照片</h3>
-      <div class="form-grid">
-        ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
-        ${inputField("全身照（三視圖）", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
-        <div class="form-field form-field--full node-image-preview-row">
-          <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照（三視圖）補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
-          <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
-        </div>
-      </div>
-    </section>
-    <section class="form-section">
-      <h3 class="form-section__title">年份資料</h3>
-      ${yearsSection}
-    </section>
-    <section class="form-section">
-      <h3 class="form-section__title">關係圖</h3>
-      <div class="form-grid">
-        ${inputField("關係圖 X 座標", "x", node.x, { type: "number" })}
-        ${inputField("關係圖 Y 座標", "y", node.y, { type: "number" })}
-        ${inputField("地圖 X 座標", "mapX", node.mapX ?? "", { type: "number", min: 0, max: MAP_W })}
-        ${inputField("地圖 Y 座標", "mapY", node.mapY ?? "", { type: "number", min: 0, max: MAP_H })}
-        <div class="form-field form-field--full">
-          <span class="dialog__hint map-coord-hint">世界地圖座標以地圖左上角為原點（X 0–${MAP_W}、Y 0–${MAP_H}）。兩個欄位都留空表示不顯示在世界地圖；也可以在「世界地圖」編輯模式從未定位人物清單點選後點擊地圖放置，或直接拖曳已定位的標記微調。</span>
-        </div>
-        <div class="form-field form-field--full editor-section__action">
-          <span class="dialog__hint">${edgesHint}</span>
-          ${edgesEntry}
-        </div>
-      </div>
-    </section>`;
+      </div>`,
+    )}
+    ${formSection(
+        "年份",
+        `<p class="dialog__hint">身分、陣營、介紹、照片與年齡會依年份切換；關係連線則依各連線設定的期間與內容變更切換。</p>
+      ${formSubsection(
+          "預設資料",
+          `<div class="form-grid">
+            ${inputField("身分／職稱", "role", node.role, { full: true })}
+            ${selectField("所屬陣營", "faction", node.faction, factions, true)}
+            ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
+          </div>`,
+      )}
+      ${formSubsection(
+          "預設照片",
+          `<div class="form-grid">
+            ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
+            ${inputField("全身照（三視圖）", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
+            <div class="form-field form-field--full node-image-preview-row">
+              <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照（三視圖）補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
+              <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
+            </div>
+          </div>`,
+      )}
+      ${formSubsection(
+          "生命週期",
+          `<p class="dialog__hint" id="node-life-hint"></p>
+          <div class="form-grid">
+            ${inputField("出生年", "birthYear", node.birthYear ?? "", { type: "number", step: 1, placeholder: "例如：1815；留空表示不詳" })}
+            ${inputField("卒年", "deathYear", node.deathYear ?? "", { type: "number", step: 1, placeholder: "留空表示未設定；卒年之後不出現" })}
+          </div>`,
+      )}
+      ${formSubsection(
+          "年份變化",
+          `<p class="dialog__hint">${TIMELINE_HINT}</p>
+          <p class="dialog__hint" id="timeline-empty">目前沒有變更點，所有年份都沿用年份預設值。</p>
+          <div class="timeline-cards" id="node-timeline-cards">${cardsHtml}</div>
+          <div class="form-field--full timeline-section__actions">
+            <button class="btn" type="button" id="add-timeline-btn">${icon("add")}新增變更點</button>
+            <button class="btn" type="button" id="open-add-year">${icon("add")}新增年份</button>
+          </div>`,
+      )}
+      ${formSubsection(
+          "各年份預覽",
+          `<p class="dialog__hint">依上方設定即時推算每個年份的狀態，僅供預覽。</p>
+          <div class="year-preview-wrap">
+            <table class="year-preview-table">
+              <thead>
+                <tr><th scope="col">年份</th><th scope="col">狀態</th><th scope="col">年齡</th><th scope="col">陣營</th><th scope="col">職稱</th></tr>
+              </thead>
+              <tbody id="node-year-preview-body"></tbody>
+            </table>
+          </div>`,
+          { open: false },
+      )}`,
+    )}
+    ${formSection(
+        "關係圖",
+        `<div class="form-grid">
+          ${inputField("關係圖 X 座標", "x", node.x, { type: "number" })}
+          ${inputField("關係圖 Y 座標", "y", node.y, { type: "number" })}
+          ${inputField("地圖 X 座標", "mapX", node.mapX ?? "", { type: "number", min: 0, max: MAP_W })}
+          ${inputField("地圖 Y 座標", "mapY", node.mapY ?? "", { type: "number", min: 0, max: MAP_H })}
+          <div class="form-field form-field--full">
+            <span class="dialog__hint map-coord-hint">世界地圖座標以地圖左上角為原點（X 0–${MAP_W}、Y 0–${MAP_H}）。兩個欄位都留空表示不顯示在世界地圖；也可以在「世界地圖」編輯模式從未定位人物清單點選後點擊地圖放置，或直接拖曳已定位的標記微調。</span>
+          </div>
+          <div class="form-field form-field--full editor-section__action">
+            <span class="dialog__hint">${edgesHint}</span>
+            ${edgesEntry}
+          </div>
+        </div>`,
+        { open: false },
+    )}`;
     openEditor({
         title: isNew ? "新增人物" : `編輯人物｜${node.name}`,
         formId: "node-editor-form",
@@ -271,89 +615,100 @@ export function openNodeEditor(node, isNew) {
                     });
                 },
             );
-            const yearPicker = /** @type {HTMLSelectElement | null} */ (
-                form.querySelector("#node-year-picker")
-            );
-            yearPicker?.addEventListener("change", () => {
-                form.querySelectorAll("[data-year-panel]").forEach((panel) => {
-                    if (!(panel instanceof HTMLElement)) return;
-                    panel.hidden = panel.dataset.yearPanel !== yearPicker.value;
-                });
+            const rerender = () => {
+                const current = state.doc;
+                if (current) renderNodeYearPreview(form, node, current);
+            };
+            form.addEventListener("input", rerender);
+            form.addEventListener("change", (event) => {
+                if (
+                    event.target instanceof HTMLSelectElement &&
+                    event.target.matches("[data-timeline-from]")
+                ) {
+                    const current = state.doc;
+                    if (current) sortTimelineCards(form, current);
+                }
+                rerender();
             });
             form.addEventListener("click", (event) => {
                 if (!(event.target instanceof Element)) return;
-                const clearButton = /** @type {HTMLElement | null} */ (
-                    event.target.closest("[data-clear-year]")
+                const removeButton = event.target.closest(
+                    "[data-remove-timeline]",
                 );
-                if (clearButton) {
-                    const yearId = clearButton.dataset.clearYear ?? "";
-                    const panel = form.querySelector(
-                        `[data-year-panel="${yearId}"]`,
-                    );
-                    if (!(panel instanceof HTMLElement)) return;
-                    panel
-                        .querySelectorAll("input, textarea, select")
-                        .forEach((element) => {
-                            if (
-                                element instanceof HTMLInputElement &&
-                                element.type === "checkbox"
-                            ) {
-                                element.checked = false;
-                            } else if (
-                                element instanceof HTMLInputElement ||
-                                element instanceof HTMLTextAreaElement ||
-                                element instanceof HTMLSelectElement
-                            ) {
-                                element.value = "";
-                            }
-                        });
+                if (removeButton) {
+                    const card = removeButton.closest("[data-timeline-card]");
+                    card?.remove();
+                    rerender();
                     return;
                 }
-                const previewButton = /** @type {HTMLElement | null} */ (
-                    event.target.closest("[data-preview-year]")
+                const previewButton = event.target.closest(
+                    "[data-preview-timeline]",
                 );
-                if (!previewButton) return;
-                const yearId = previewButton.dataset.previewYear ?? "";
-                /**
-                 * @param {string} fieldName
-                 * @param {string} fallback
-                 */
-                const value = (fieldName, fallback) => {
-                    const input = /** @type {HTMLInputElement | null} */ (
-                        form.querySelector(
-                            `[name="${yearFieldName(yearId, fieldName)}"]`,
-                        )
-                    );
-                    return input && input.value.trim()
-                        ? input.value
-                        : fallback;
-                };
-                openImagePreview({
-                    avatar: resolveImageUrl(
-                        value("imageUrl", imageInput.value),
-                        AVATAR_IMAGE_BASE,
-                    ),
-                    fullbody: resolveImageUrl(
-                        value("fullBodyUrl", fullInput.value),
-                        FULL_BODY_IMAGE_BASE,
-                    ),
-                });
+                if (previewButton) {
+                    const card = previewButton.closest("[data-timeline-card]");
+                    const current = state.doc;
+                    if (card instanceof HTMLElement && current) {
+                        previewTimelineImages(form, card, node, current);
+                    }
+                }
             });
+            form.querySelector("#add-timeline-btn")?.addEventListener(
+                "click",
+                () => {
+                    const current = state.doc;
+                    const container = form.querySelector(
+                        "#node-timeline-cards",
+                    );
+                    if (!current || !(container instanceof HTMLElement)) {
+                        return;
+                    }
+                    const yearId = nextUnusedYearId(current, form);
+                    if (!yearId) {
+                        showToast("所有年份都已經有變更點了");
+                        return;
+                    }
+                    container.insertAdjacentHTML(
+                        "beforeend",
+                        timelineCardHtml(
+                            nextCardId(),
+                            current,
+                            { from: yearId },
+                            current.factions.map((item) => [
+                                item.id,
+                                item.name,
+                            ]),
+                            current.factions.find(
+                                (item) => item.id === node.faction,
+                            )?.name ?? "",
+                        ),
+                    );
+                    sortTimelineCards(form, current);
+                    rerender();
+                },
+            );
             form.querySelector("#open-add-year")?.addEventListener(
                 "click",
                 () => {
                     const current = state.doc;
                     if (!current) return;
+                    const years = current.years ?? [];
+                    const lastYear = years[years.length - 1];
                     openYearEditor(
                         {
                             id: model.uniqueId(
                                 "year-",
-                                (current.years ?? []).map((item) => item.id),
+                                years.map((item) => item.id),
                             ),
-                            name: "",
+                            era: years[0]?.era ?? "聖曆",
+                            year: (lastYear?.year ?? 1826) + 1,
                         },
                         true,
-                        (created) => addYearToNodeEditor(form, created),
+                        () => {
+                            const updated = state.doc;
+                            if (!updated) return;
+                            refreshTimelineYears(form, updated);
+                            renderNodeYearPreview(form, node, updated);
+                        },
                     );
                 },
             );
@@ -363,8 +718,9 @@ export function openNodeEditor(node, isNew) {
                     openEdgeManager(node.id);
                 },
             );
+            rerender();
         },
-        onApply(fd) {
+        onApply(fd, form) {
             const id = requiredText(fd, "id", "識別碼");
             const name = requiredText(fd, "name", "姓名");
             const mapX = optionalNumber(fd, "mapX", "地圖 X 座標");
@@ -381,6 +737,21 @@ export function openNodeEditor(node, isNew) {
                 if (mapY < 0 || mapY > MAP_H) {
                     throw new Error(`地圖 Y 座標需介於 0–${MAP_H}`);
                 }
+            }
+            const birthYear = optionalNumber(fd, "birthYear", "出生年");
+            if (birthYear !== undefined && !Number.isInteger(birthYear)) {
+                throw new Error("出生年必須是整數");
+            }
+            const deathYear = optionalNumber(fd, "deathYear", "卒年");
+            if (deathYear !== undefined && !Number.isInteger(deathYear)) {
+                throw new Error("卒年必須是整數");
+            }
+            if (
+                birthYear !== undefined &&
+                deathYear !== undefined &&
+                deathYear < birthYear
+            ) {
+                throw new Error("卒年不可早於出生年");
             }
             /** @type {CharacterNode} */
             const next = {
@@ -410,46 +781,57 @@ export function openNodeEditor(node, isNew) {
                 next.mapX = mapX;
                 next.mapY = mapY;
             }
+            if (birthYear !== undefined) next.birthYear = birthYear;
+            if (deathYear !== undefined) next.deathYear = deathYear;
             const current = state.doc;
             if (!current) return;
-            /** @type {Record<string, CharacterYearData>} */
-            const yearOverrides = {};
-            for (const year of current.years ?? []) {
+            /** @type {CharacterChange[]} */
+            const timeline = [];
+            const seenYears = new Set();
+            form.querySelectorAll("[data-timeline-card]").forEach((card) => {
+                if (!(card instanceof HTMLElement)) return;
+                const cardId = card.dataset.cardId ?? "";
                 /** @param {string} fieldName */
                 const field = (fieldName) =>
-                    yearFieldName(year.id, fieldName);
-                /** @type {CharacterYearData} */
-                const data = {};
+                    timelineFieldName(cardId, fieldName);
+                const from = String(fd.get(field("from")) ?? "");
+                if (!from) return;
+                const year = model.activeYearOf(current, from);
+                const label = year ? model.yearLabelFull(year) : from;
+                if (seenYears.has(from)) {
+                    throw new Error(`年份「${label}」只能設定一個變更點`);
+                }
+                seenYears.add(from);
+                /** @type {CharacterChange} */
+                const change = { from };
                 const age = String(fd.get(field("age")) ?? "").trim();
-                if (age) data.age = age;
+                if (age) change.age = age;
                 const role = String(fd.get(field("role")) ?? "").trim();
-                if (role) data.role = role;
+                if (role) change.role = role;
                 const faction = String(fd.get(field("faction")) ?? "");
-                if (faction) data.faction = faction;
+                if (faction) change.faction = faction;
                 const note = String(fd.get(field("note")) ?? "").trim();
-                if (note) data.note = note;
+                if (note) change.note = note;
                 const image = requiredImageUrl(
                     fd,
                     field("imageUrl"),
-                    `大頭貼（${year.name}）`,
+                    `大頭貼（${label}）`,
                     AVATAR_IMAGE_BASE,
                 );
-                if (image) data.image = image;
+                if (image) change.image = image;
                 const fullBody = requiredImageUrl(
                     fd,
                     field("fullBodyUrl"),
-                    `全身照（${year.name}）`,
+                    `全身照（${label}）`,
                     FULL_BODY_IMAGE_BASE,
                 );
-                if (fullBody) data.fullBodyImage = fullBody;
-                if (fd.get(field("hidden")) === "on") data.hidden = true;
-                if (Object.keys(data).length > 0) {
-                    yearOverrides[year.id] = data;
-                }
-            }
-            if (Object.keys(yearOverrides).length > 0) {
-                next.years = yearOverrides;
-            }
+                if (fullBody) change.fullBodyImage = fullBody;
+                const hidden = String(fd.get(field("hidden")) ?? "");
+                if (hidden === "hidden") change.hidden = true;
+                else if (hidden === "shown") change.hidden = false;
+                if (Object.keys(change).length > 1) timeline.push(change);
+            });
+            if (timeline.length > 0) next.timeline = timeline;
             let updated;
             /** @type {string | undefined} */
             let selectedId;
@@ -463,6 +845,49 @@ export function openNodeEditor(node, isNew) {
             applyDoc(updated, selectedId !== undefined ? { selectedId } : {});
         },
     });
+}
+
+/* ------------------------------- Edge editor ------------------------------ */
+
+/**
+ * @param {string} cardId
+ * @param {KingdomDocument} doc
+ * @param {Partial<EdgeChange> & { from: string }} data
+ * @param {[string, string][]} typeOptions
+ * @returns {string}
+ */
+function edgeTimelineCardHtml(cardId, doc, data, typeOptions) {
+    /** @param {string} name */
+    const field = (name) => timelineFieldName(cardId, name);
+    const yearChoices = (doc.years ?? [])
+        .map(
+            (year) =>
+                `<option value="${esc(year.id)}"${year.id === data.from ? " selected" : ""}>${esc(model.yearLabelShort(year))}</option>`,
+        )
+        .join("");
+    const typeChoices = [
+        `<option value=""${data.type === undefined ? " selected" : ""}>沿用上一個設定</option>`,
+        ...typeOptions.map(
+            ([value, label]) =>
+                `<option value="${esc(value)}"${data.type === value ? " selected" : ""}>${esc(label)}</option>`,
+        ),
+    ].join("");
+    return `<div class="timeline-card" data-timeline-card data-card-id="${esc(cardId)}">
+      <div class="timeline-card__head">
+        <label class="timeline-card__from">自
+          <select name="${field("from")}" data-timeline-from aria-label="變更起始年份">${yearChoices}</select>
+          年起
+        </label>
+        <button class="btn small danger" type="button" data-remove-timeline>移除</button>
+      </div>
+      <div class="form-grid">
+        ${inputField("關係描述", field("label"), data.label ?? "", { full: true, placeholder: "留空沿用上一個描述" })}
+        <div class="form-field">
+          <label for="f_${field("type")}">關係類型</label>
+          <select id="f_${field("type")}" name="${field("type")}">${typeChoices}</select>
+        </div>
+      </div>
+    </div>`;
 }
 
 /**
@@ -492,8 +917,9 @@ export function openNewEdge(sourceId) {
         curve: 0,
         both: false,
     };
-    const activeYear = model.activeYearOf(doc, state.activeYearId);
-    if (activeYear) draft.years = [activeYear.id];
+    if (model.activeYearOf(doc, state.activeYearId)) {
+        draft.fromYear = /** @type {string} */ (state.activeYearId);
+    }
     openEdgeEditor(draft, true);
 }
 
@@ -506,8 +932,6 @@ export function openEdgeEditor(edge, isNew) {
     if (!doc) return;
     const visibleNodes = model.viewDocument(doc, state.activeYearId).nodes;
     const docYears = doc.years ?? [];
-    const hasYearScope = docYears.length > 0;
-    const allYears = !edge.years || edge.years.length === 0;
     /** @type {[string, string][]} */
     const nodeOptions = visibleNodes.map((node) => [
         node.id,
@@ -518,21 +942,19 @@ export function openEdgeEditor(edge, isNew) {
         type,
         RELATION_TYPE_LABELS[type],
     ]);
-    const yearsField = hasYearScope
-        ? `<div class="form-field form-field--full">
-        <label>套用年份</label>
-        <div class="year-check-list">
-          <label class="form-check"><input type="checkbox" name="yearAll"${allYears ? " checked" : ""}> 全部年份（不限制）</label>
-          ${docYears
-              .map(
-                  (year) =>
-                      `<label class="form-check"><input type="checkbox" name="edgeYear_${esc(year.id)}"${!allYears && edge.years?.includes(year.id) ? " checked" : ""}${allYears ? " disabled" : ""}> ${esc(year.name)}</label>`,
-              )
-              .join("")}
-        </div>
-        <span class="dialog__hint">只勾選特定年份時，這條連線只會出現在那些年份的關係圖；全部年份則不受年份切換影響。</span>
-      </div>`
-        : "";
+    /** @type {[string, string][]} */
+    const fromYearOptions = [["", "不限（最初年份）"]];
+    /** @type {[string, string][]} */
+    const toYearOptions = [["", "不限（持續）"]];
+    for (const year of docYears) {
+        fromYearOptions.push([year.id, model.yearLabelShort(year)]);
+        toYearOptions.push([year.id, model.yearLabelShort(year)]);
+    }
+    const cardsHtml = (edge.timeline ?? [])
+        .map((change) =>
+            edgeTimelineCardHtml(nextCardId(), doc, change, typeOptions),
+        )
+        .join("");
     const html = `
     <p class="dialog__hint">設定關係描述、類型、方向與曲線。雙向關係會在兩端都顯示箭頭；連線位置也可在編輯模式直接拖曳控制點微調。</p>
     <div class="form-grid">
@@ -544,38 +966,83 @@ export function openEdgeEditor(edge, isNew) {
       <div class="form-field form-field--full">
         <label class="form-check"><input type="checkbox" name="both"${edge.both ? " checked" : ""}> 雙向關係（顯示起點箭頭）</label>
       </div>
-      ${yearsField}
-    </div>`;
+    </div>
+    ${formSection(
+        "關係期間",
+        `<div class="form-grid">
+          ${selectField("起始年份", "fromYear", edge.fromYear ?? "", fromYearOptions)}
+          ${selectField("結束年份", "toYear", edge.toYear ?? "", toYearOptions)}
+        </div>
+        <p class="dialog__hint">起始與結束年份都包含在內；留空表示不限制。新連線會預設自目前顯示年份起生效。</p>`,
+    )}
+    ${formSection(
+        "關係內容變更",
+        `<p class="dialog__hint">可讓關係描述或類型隨年份改變（例如自 1830 年起由上司／部下改為敵人）；沒填的欄位沿用上一個變更點或上方的基本設定。</p>
+        <p class="dialog__hint" id="timeline-empty">目前沒有內容變更，關係期間內都沿用上方的基本設定。</p>
+        <div class="timeline-cards" id="edge-timeline-cards">${cardsHtml}</div>
+        <div class="form-field--full timeline-section__actions">
+          <button class="btn" type="button" id="add-timeline-btn">${icon("add")}新增內容變更</button>
+        </div>`,
+    )}`;
     openEditor({
         title: isNew ? "新增人物連線" : `編輯人物連線｜${edge.label}`,
         formId: "edge-editor-form",
         html,
         onMount(form) {
-            const yearAll = /** @type {HTMLInputElement | null} */ (
-                form.querySelector('[name="yearAll"]')
-            );
-            if (!yearAll) return;
-            const yearBoxes = Array.from(
-                form.querySelectorAll('[name^="edgeYear_"]'),
-            ).map((element) => /** @type {HTMLInputElement} */ (element));
-            const sync = () => {
-                for (const box of yearBoxes) {
-                    if (yearAll.checked) box.checked = false;
-                    box.disabled = yearAll.checked;
-                }
+            const syncChrome = () => {
+                const current = state.doc;
+                if (current) syncTimelineChrome(form, current);
             };
-            yearAll.addEventListener("change", sync);
-            for (const box of yearBoxes) {
-                box.addEventListener("change", () => {
-                    if (box.checked) yearAll.checked = false;
-                    if (!yearBoxes.some((item) => item.checked)) {
-                        yearAll.checked = true;
-                        sync();
+            form.addEventListener("change", (event) => {
+                if (
+                    event.target instanceof HTMLSelectElement &&
+                    event.target.matches("[data-timeline-from]")
+                ) {
+                    const current = state.doc;
+                    if (current) sortTimelineCards(form, current);
+                }
+            });
+            form.addEventListener("click", (event) => {
+                if (!(event.target instanceof Element)) return;
+                const removeButton = event.target.closest(
+                    "[data-remove-timeline]",
+                );
+                if (removeButton) {
+                    removeButton.closest("[data-timeline-card]")?.remove();
+                    syncChrome();
+                }
+            });
+            form.querySelector("#add-timeline-btn")?.addEventListener(
+                "click",
+                () => {
+                    const current = state.doc;
+                    const container = form.querySelector(
+                        "#edge-timeline-cards",
+                    );
+                    if (!current || !(container instanceof HTMLElement)) {
+                        return;
                     }
-                });
-            }
+                    const yearId = nextUnusedYearId(current, form);
+                    if (!yearId) {
+                        showToast("所有年份都已經有內容變更了");
+                        return;
+                    }
+                    container.insertAdjacentHTML(
+                        "beforeend",
+                        edgeTimelineCardHtml(
+                            nextCardId(),
+                            current,
+                            { from: yearId },
+                            typeOptions,
+                        ),
+                    );
+                    sortTimelineCards(form, current);
+                    syncChrome();
+                },
+            );
+            syncChrome();
         },
-        onApply(fd) {
+        onApply(fd, form) {
             const type = String(fd.get("type") ?? "bond");
             if (!isRelationType(type)) throw new Error("關係類型無效");
             /** @type {RelationEdge} */
@@ -588,21 +1055,46 @@ export function openEdgeEditor(edge, isNew) {
                 curve: requiredNumber(fd, "curve", "曲線弧度"),
                 both: fd.get("both") === "on",
             };
-            if (hasYearScope && fd.get("yearAll") !== "on") {
-                const selectedYears = docYears
-                    .map((year) => year.id)
-                    .filter(
-                        (yearId) => fd.get(`edgeYear_${yearId}`) === "on",
-                    );
-                if (selectedYears.length === 0) {
-                    throw new Error(
-                        "請至少勾選一個套用年份，或勾選全部年份",
-                    );
+            const fromYear = String(fd.get("fromYear") ?? "");
+            const toYear = String(fd.get("toYear") ?? "");
+            if (fromYear) next.fromYear = fromYear;
+            else delete next.fromYear;
+            if (toYear) next.toYear = toYear;
+            else delete next.toYear;
+            const current = state.doc;
+            /** @type {EdgeChange[]} */
+            const timeline = [];
+            const seenYears = new Set();
+            form.querySelectorAll("[data-timeline-card]").forEach((card) => {
+                if (!(card instanceof HTMLElement)) return;
+                const cardId = card.dataset.cardId ?? "";
+                /** @param {string} fieldName */
+                const field = (fieldName) =>
+                    timelineFieldName(cardId, fieldName);
+                const from = String(fd.get(field("from")) ?? "");
+                if (!from) return;
+                const year =
+                    current && model.activeYearOf(current, from);
+                const label = year ? model.yearLabelFull(year) : from;
+                if (seenYears.has(from)) {
+                    throw new Error(`年份「${label}」只能設定一個內容變更`);
                 }
-                next.years = selectedYears;
-            } else {
-                delete next.years;
-            }
+                seenYears.add(from);
+                /** @type {EdgeChange} */
+                const change = { from };
+                const changeLabel = String(fd.get(field("label")) ?? "").trim();
+                if (changeLabel) change.label = changeLabel;
+                const changeType = String(fd.get(field("type")) ?? "");
+                if (changeType) {
+                    if (!isRelationType(changeType)) {
+                        throw new Error("關係類型無效");
+                    }
+                    change.type = changeType;
+                }
+                if (Object.keys(change).length > 1) timeline.push(change);
+            });
+            if (timeline.length > 0) next.timeline = timeline;
+            else delete next.timeline;
             const updated = isNew
                 ? model.addEdge(doc, next)
                 : model.replaceEdge(doc, next);
@@ -759,21 +1251,50 @@ export function openRaceEditor(race, isNew) {
  */
 export function openYearEditor(year, isNew, onCreated) {
     const html = `
-    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份圖層後，關係圖、世界地圖與角色資訊卡會套用該年份的人物設定、外觀與連線。列表順序代表時間順序，且至少要保留一個顯示年份。</p>
+    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份選擇器後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個顯示年份。</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
-      ${inputField("名稱", "name", year.name, { placeholder: "例如：聖曆1827年" })}
+      ${inputField("年號", "era", year.era, { placeholder: "例如：聖曆" })}
+      ${inputField("年份", "year", year.year, { type: "number", step: 1, placeholder: "例如：1827" })}
+      <div class="form-field form-field--full">
+        <span class="dialog__hint" id="year-label-preview"></span>
+      </div>
     </div>`;
     openEditor({
-        title: isNew ? "新增年份" : `編輯年份｜${year.name}`,
+        title: isNew ? "新增年份" : `編輯年份｜${model.yearLabelFull(year)}`,
         formId: "year-editor-form",
         html,
+        onMount(form) {
+            const eraInput = /** @type {HTMLInputElement} */ (
+                form.querySelector('[name="era"]')
+            );
+            const yearInput = /** @type {HTMLInputElement} */ (
+                form.querySelector('[name="year"]')
+            );
+            const preview = /** @type {HTMLElement} */ (
+                form.querySelector("#year-label-preview")
+            );
+            const update = () => {
+                const era = eraInput.value.trim() || "（年號）";
+                const number = yearInput.value.trim() || "（年份）";
+                preview.textContent = `完整顯示：${era}${number}年；選擇器顯示：${number}`;
+            };
+            eraInput.addEventListener("input", update);
+            yearInput.addEventListener("input", update);
+            update();
+        },
         onApply(fd) {
             const doc = state.doc;
             if (!doc) return;
+            const yearNumber = requiredNumber(fd, "year", "年份");
+            if (!Number.isInteger(yearNumber)) {
+                throw new Error("年份必須是整數");
+            }
+            /** @type {StoryYear} */
             const next = {
                 id: isNew ? requiredText(fd, "id", "年份識別碼") : year.id,
-                name: requiredText(fd, "name", "年份名稱"),
+                era: requiredText(fd, "era", "年號"),
+                year: yearNumber,
             };
             const updated = isNew
                 ? model.addYear(doc, next)

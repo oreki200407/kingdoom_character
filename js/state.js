@@ -12,6 +12,12 @@
 /** @typedef {"dark" | "light"} Theme */
 
 export const THEME_STORAGE_KEY = "kingdom-theme";
+export const MOBILE_VIEWPORT_QUERY = "(max-width: 650px)";
+
+/** @returns {boolean} */
+export function isMobileViewport() {
+    return window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+}
 
 /**
  * @typedef {Object} AppState

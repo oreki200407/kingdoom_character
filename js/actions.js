@@ -216,30 +216,45 @@ export function deleteYearWithConfirm(year) {
         showToast("至少需要保留一個顯示年份");
         return;
     }
-    const nodeCount = doc.nodes.filter(
-        (node) => node.years && year.id in node.years,
+    let next;
+    try {
+        next = model.deleteYear(doc, year.id);
+    } catch (error) {
+        showToast(error instanceof Error ? error.message : "無法刪除年份");
+        return;
+    }
+    const label = model.yearLabelFull(year);
+    const nodeCount = doc.nodes.filter((node) =>
+        node.timeline?.some((change) => change.from === year.id),
     ).length;
-    const exactEdges = doc.edges.filter((edge) =>
-        edge.years?.includes(year.id),
-    );
-    const onlyEdges = exactEdges.filter(
-        (edge) => (edge.years?.length ?? 0) === 1,
+    const removedEdges = doc.edges.filter(
+        (edge) => !next.edges.some((item) => item.id === edge.id),
     ).length;
+    const adjustedEdges = doc.edges.filter((edge) => {
+        const after = next.edges.find((item) => item.id === edge.id);
+        if (!after) return false;
+        return (
+            after.fromYear !== edge.fromYear ||
+            after.toYear !== edge.toYear ||
+            JSON.stringify(after.timeline) !== JSON.stringify(edge.timeline)
+        );
+    }).length;
     const details = [];
     if (nodeCount) {
-        details.push(`${nodeCount} 位人物在該年份的年齡、介紹與照片設定會一併移除。`);
+        details.push(`${nodeCount} 位人物在這個年份開始的變更點會一併移除。`);
     }
-    if (exactEdges.length) {
+    if (removedEdges) {
+        details.push(`${removedEdges} 條只屬於這個年份的連線會被刪除。`);
+    }
+    if (adjustedEdges) {
         details.push(
-            `${exactEdges.length} 條連線會移除這個年份的套用設定${
-                onlyEdges ? `，其中 ${onlyEdges} 條只屬於該年份的連線會被刪除` : ""
-            }。`,
+            `${adjustedEdges} 條連線的期間或內容變更會一併移除或調整。`,
         );
     }
     const note = details.length
         ? `\n\n${details.join("\n")}`
         : "\n\n目前沒有使用這個年份的設定。";
-    if (!window.confirm(`確定刪除年份「${year.name}」嗎？${note}`)) return;
-    applyDoc(model.deleteYear(doc, year.id));
-    showToast(`已刪除年份「${year.name}」`);
+    if (!window.confirm(`確定刪除年份「${label}」嗎？${note}`)) return;
+    applyDoc(next);
+    showToast(`已刪除年份「${label}」`);
 }

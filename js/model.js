@@ -14,8 +14,10 @@ import {
   SCHEMA_VERSION,
 } from './constants.js';
 
+/** @typedef {import('./types.js').CharacterChange} CharacterChange */
 /** @typedef {import('./types.js').CharacterNode} CharacterNode */
-/** @typedef {import('./types.js').CharacterYearData} CharacterYearData */
+/** @typedef {import('./types.js').CharacterStatus} CharacterStatus */
+/** @typedef {import('./types.js').EdgeChange} EdgeChange */
 /** @typedef {import('./types.js').Faction} Faction */
 /** @typedef {import('./types.js').KingdomDocument} KingdomDocument */
 /** @typedef {import('./types.js').Panel} Panel */
@@ -61,6 +63,34 @@ function text(value) {
  */
 function finite(value, min = -100000, max = 100000) {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+}
+
+/**
+ * @param {unknown} value
+ * @param {number} [min]
+ * @param {number} [max]
+ * @returns {boolean}
+ */
+function integer(value, min = -100000, max = 100000) {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+/**
+ * Full display label, e.g. "聖曆1827年".
+ * @param {StoryYear} year
+ * @returns {string}
+ */
+export function yearLabelFull(year) {
+  return `${String(year.era).trim()}${year.year}年`;
+}
+
+/**
+ * Compact display label for selectors and checklists, e.g. "1827".
+ * @param {StoryYear} year
+ * @returns {string}
+ */
+export function yearLabelShort(year) {
+  return String(year.year);
 }
 
 /**
@@ -118,7 +148,7 @@ function assertName(value, label) {
   if (String(value).trim().length > 80) throw new Error(`${label}不可超過 80 字`);
 }
 
-const YEAR_DATA_STRING_FIELDS = [
+const NODE_CHANGE_STRING_FIELDS = [
   'age',
   'role',
   'note',
@@ -132,51 +162,150 @@ const YEAR_DATA_STRING_FIELDS = [
  */
 function assertYear(year) {
   assertId(year.id, '年份識別碼');
-  assertName(year.name, '年份名稱');
+  assertName(year.era, '年號');
+  if (!integer(year.year)) throw new Error('年份必須是整數');
 }
 
 /**
- * @param {unknown} data
+ * @param {CharacterNode} node
  * @param {string} owner
  * @returns {string | null}
  */
-function nodeYearDataProblem(data, owner) {
-  if (!isRecord(data)) return `人物「${owner}」的年份設定格式錯誤`;
-  for (const field of YEAR_DATA_STRING_FIELDS) {
-    if (data[field] !== undefined && typeof data[field] !== 'string') {
-      return `人物「${owner}」的年份設定欄位 ${field} 必須是文字`;
-    }
+function nodeLifecycleProblem(node, owner) {
+  if (node.birthYear !== undefined && !integer(node.birthYear)) {
+    return `人物「${owner}」的出生年必須是整數`;
   }
-  if (data.hidden !== undefined && typeof data.hidden !== 'boolean') {
-    return `人物「${owner}」的年份設定 hidden 必須是布林值`;
+  if (node.deathYear !== undefined && !integer(node.deathYear)) {
+    return `人物「${owner}」的卒年必須是整數`;
+  }
+  if (
+    node.birthYear !== undefined &&
+    node.deathYear !== undefined &&
+    node.deathYear < node.birthYear
+  ) {
+    return `人物「${owner}」的卒年不可早於出生年`;
+  }
+  return null;
+}
+
+/**
+ * @param {unknown} timeline
+ * @param {KingdomDocument} doc
+ * @param {string} owner
+ * @param {Set<string>} factionIds
+ * @returns {string | null}
+ */
+function nodeTimelineProblem(timeline, doc, owner, factionIds) {
+  if (!Array.isArray(timeline)) {
+    return `人物「${owner}」的年份變化設定必須是陣列`;
+  }
+  const yearIndex = new Map(
+    (doc.years ?? []).map((year, index) => [year.id, index]),
+  );
+  const seen = new Set();
+  /** @type {number | null} */
+  let previousIndex = null;
+  for (const change of timeline) {
+    if (!isRecord(change) || typeof change.from !== 'string') {
+      return `人物「${owner}」的年份變化設定格式錯誤`;
+    }
+    const yearId = change.from;
+    const index = yearIndex.get(yearId);
+    if (index === undefined) {
+      return `人物「${owner}」的年份變化指向不存在的年份：${yearId}`;
+    }
+    if (seen.has(yearId)) {
+      return `人物「${owner}」的年份變化重複：${yearId}`;
+    }
+    if (previousIndex !== null && index <= previousIndex) {
+      return `人物「${owner}」的年份變化必須依時間先後排列`;
+    }
+    for (const field of NODE_CHANGE_STRING_FIELDS) {
+      if (change[field] !== undefined && typeof change[field] !== 'string') {
+        return `人物「${owner}」的年份變化欄位 ${field} 必須是文字`;
+      }
+    }
+    if (change.hidden !== undefined && typeof change.hidden !== 'boolean') {
+      return `人物「${owner}」的年份變化 hidden 必須是布林值`;
+    }
+    if (
+      typeof change.faction === 'string' &&
+      change.faction !== '' &&
+      !factionIds.has(change.faction)
+    ) {
+      return `人物「${owner}」的年份變化指向不存在的陣營：${change.faction}`;
+    }
+    seen.add(yearId);
+    previousIndex = index;
   }
   return null;
 }
 
 /**
  * @param {KingdomDocument} doc
- * @param {CharacterNode} node
+ * @param {RelationEdge} edge
+ * @param {string} owner
+ * @returns {string | null}
  */
-function assertNodeYears(doc, node) {
-  const years = node.years;
-  if (years === undefined) return;
-  if (!isRecord(years)) throw new Error('人物年份設定格式錯誤');
-  const yearIds = new Set((doc.years ?? []).map((year) => year.id));
-  for (const [yearId, data] of Object.entries(years)) {
-    if (!yearIds.has(yearId)) {
-      throw new Error(`人物年份設定指向不存在的年份：${yearId}`);
-    }
-    const problem = nodeYearDataProblem(data, node.name);
-    if (problem) throw new Error(problem);
-    const info = /** @type {CharacterYearData} */ (data);
-    if (
-      info.faction !== undefined &&
-      info.faction !== '' &&
-      !doc.factions.some((item) => item.id === info.faction)
-    ) {
-      throw new Error(`人物年份設定指向不存在的陣營：${info.faction}`);
+function edgeYearProblem(edge, doc, owner) {
+  const years = doc.years ?? [];
+  const yearIndex = new Map(years.map((year, index) => [year.id, index]));
+  if (edge.fromYear !== undefined) {
+    if (typeof edge.fromYear !== 'string' || !yearIndex.has(edge.fromYear)) {
+      return `連線「${owner}」的起始年份不存在：${String(edge.fromYear)}`;
     }
   }
+  if (edge.toYear !== undefined) {
+    if (typeof edge.toYear !== 'string' || !yearIndex.has(edge.toYear)) {
+      return `連線「${owner}」的結束年份不存在：${String(edge.toYear)}`;
+    }
+  }
+  if (edge.fromYear !== undefined && edge.toYear !== undefined) {
+    const fromIndex = yearIndex.get(edge.fromYear);
+    const toIndex = yearIndex.get(edge.toYear);
+    if (
+      fromIndex !== undefined &&
+      toIndex !== undefined &&
+      fromIndex > toIndex
+    ) {
+      return `連線「${owner}」的結束年份不可早於起始年份`;
+    }
+  }
+  if (edge.timeline === undefined) return null;
+  if (!Array.isArray(edge.timeline)) {
+    return `連線「${owner}」的年份變化設定必須是陣列`;
+  }
+  const seen = new Set();
+  /** @type {number | null} */
+  let previousIndex = null;
+  for (const change of edge.timeline) {
+    if (!isRecord(change) || typeof change.from !== 'string') {
+      return `連線「${owner}」的年份變化設定格式錯誤`;
+    }
+    const yearId = change.from;
+    const index = yearIndex.get(yearId);
+    if (index === undefined) {
+      return `連線「${owner}」的年份變化指向不存在的年份：${yearId}`;
+    }
+    if (seen.has(yearId)) {
+      return `連線「${owner}」的年份變化重複：${yearId}`;
+    }
+    if (previousIndex !== null && index <= previousIndex) {
+      return `連線「${owner}」的年份變化必須依時間先後排列`;
+    }
+    if (
+      change.label !== undefined &&
+      (typeof change.label !== 'string' || !text(change.label))
+    ) {
+      return `連線「${owner}」的年份變化描述必須是非空文字`;
+    }
+    if (change.type !== undefined && !RELATION_TYPES.includes(change.type)) {
+      return `連線「${owner}」的年份變化類型無效`;
+    }
+    seen.add(yearId);
+    previousIndex = index;
+  }
+  return null;
 }
 
 /**
@@ -199,7 +328,13 @@ function assertNode(doc, node) {
   if (!mapPositionValid(node)) {
     throw new Error(`地圖座標無效：X 需介於 0–${MAP_W}、Y 需介於 0–${MAP_H}，且需同時填寫`);
   }
-  assertNodeYears(doc, node);
+  const lifecycle = nodeLifecycleProblem(node, node.name);
+  if (lifecycle) throw new Error(lifecycle);
+  if (node.timeline !== undefined) {
+    const factionIds = new Set(doc.factions.map((item) => item.id));
+    const timeline = nodeTimelineProblem(node.timeline, doc, node.name, factionIds);
+    if (timeline) throw new Error(timeline);
+  }
 }
 
 /**
@@ -224,18 +359,8 @@ function assertEdge(doc, edge) {
       throw new Error('連線端點超出人物卡片範圍');
     }
   }
-  if (edge.years !== undefined) {
-    if (!Array.isArray(edge.years)) throw new Error('連線年份設定必須是陣列');
-    const yearIds = new Set((doc.years ?? []).map((year) => year.id));
-    const seen = new Set();
-    for (const yearId of edge.years) {
-      if (typeof yearId !== 'string' || !yearIds.has(yearId)) {
-        throw new Error(`連線指向不存在的年份：${String(yearId)}`);
-      }
-      if (seen.has(yearId)) throw new Error(`連線年份重複：${yearId}`);
-      seen.add(yearId);
-    }
-  }
+  const years = edgeYearProblem(edge, doc, edge.label);
+  if (years) throw new Error(years);
 }
 
 /**
@@ -301,16 +426,32 @@ export function validateDocument(doc) {
   if (!Array.isArray(years)) return '文件的 years 必須是陣列';
   if (years.length === 0) return '文件至少需要指定一個顯示年份';
   const yearIds = new Set();
-  const yearNames = new Set();
+  const yearLabels = new Set();
+  /** @type {number | null} */
+  let previousYearNumber = null;
   for (const year of years) {
-    if (!isRecord(year) || !ID_PATTERN.test(year.id ?? '') || !text(year.name)) {
-      return '年份資料格式錯誤：需要有效的 id 與 name';
+    if (
+      !isRecord(year) ||
+      !ID_PATTERN.test(year.id ?? '') ||
+      !text(year.era) ||
+      !integer(year.year)
+    ) {
+      return '年份資料格式錯誤：需要有效的 id、年號與年份數字';
     }
     if (yearIds.has(year.id)) return `年份識別碼重複：${year.id}`;
-    const yearName = text(year.name);
-    if (yearNames.has(yearName)) return `年份名稱重複：${yearName}`;
+    const label = yearLabelFull(/** @type {StoryYear} */ (year));
+    if (yearLabels.has(label)) return `年份重複：${label}`;
+    if (previousYearNumber !== null) {
+      if (year.year === previousYearNumber) {
+        return `年份數字重複：${year.year}`;
+      }
+      if (year.year < previousYearNumber) {
+        return `年份必須依時間先後排列：${label}`;
+      }
+    }
     yearIds.add(year.id);
-    yearNames.add(yearName);
+    yearLabels.add(label);
+    previousYearNumber = year.year;
   }
 
   const factionIds = new Set();
@@ -364,22 +505,21 @@ export function validateDocument(doc) {
       return `人物「${node.name}」的全身照網址必須是文字`;
     }
     if (node.years !== undefined) {
-      if (!isRecord(node.years)) return `人物「${node.name}」的年份設定格式錯誤`;
-      for (const [yearId, data] of Object.entries(node.years)) {
-        if (!yearIds.has(yearId)) {
-          return `人物「${node.name}」的年份設定指向不存在的年份：${yearId}`;
-        }
-        const problem = nodeYearDataProblem(data, node.name);
-        if (problem) return problem;
-        const info = /** @type {CharacterYearData} */ (data);
-        if (
-          info.faction !== undefined &&
-          info.faction !== '' &&
-          !factionIds.has(info.faction)
-        ) {
-          return `人物「${node.name}」的年份設定指向不存在的陣營 ${info.faction}`;
-        }
-      }
+      return `人物「${node.name}」使用舊版年份設定，請改用 timeline`;
+    }
+    const lifecycle = nodeLifecycleProblem(
+      /** @type {CharacterNode} */ (node),
+      node.name,
+    );
+    if (lifecycle) return lifecycle;
+    if (node.timeline !== undefined) {
+      const timeline = nodeTimelineProblem(
+        node.timeline,
+        /** @type {KingdomDocument} */ (doc),
+        node.name,
+        factionIds,
+      );
+      if (timeline) return timeline;
     }
     if (!mapPositionValid(node)) {
       return `人物「${node.name}」的地圖座標無效（X 與 Y 需同時填寫，範圍 0–${MAP_W}／0–${MAP_H}）`;
@@ -403,20 +543,14 @@ export function validateDocument(doc) {
       }
     }
     if (edge.years !== undefined) {
-      if (!Array.isArray(edge.years)) {
-        return `連線「${edge.label ?? edge.id}」的年份設定必須是陣列`;
-      }
-      const seenYears = new Set();
-      for (const yearId of edge.years) {
-        if (typeof yearId !== 'string' || !yearIds.has(yearId)) {
-          return `連線「${edge.label ?? edge.id}」指向不存在的年份 ${String(yearId)}`;
-        }
-        if (seenYears.has(yearId)) {
-          return `連線「${edge.label ?? edge.id}」的年份重複：${yearId}`;
-        }
-        seenYears.add(yearId);
-      }
+      return `連線「${edge.label ?? edge.id}」使用舊版年份設定，請改用 fromYear／toYear 與 timeline`;
     }
+    const yearsProblem = edgeYearProblem(
+      /** @type {RelationEdge} */ (edge),
+      /** @type {KingdomDocument} */ (doc),
+      edge.label ?? edge.id,
+    );
+    if (yearsProblem) return yearsProblem;
     edgeIds.add(edge.id);
   }
 
@@ -465,54 +599,176 @@ export function activeYearOf(doc, yearId) {
 }
 
 /**
- * @param {CharacterNode} node
+ * @param {KingdomDocument} doc
  * @param {string | null | undefined} yearId
- * @returns {CharacterYearData | undefined}
+ * @returns {number}
  */
-export function yearDataOf(node, yearId) {
-  if (!yearId || !node.years) return undefined;
-  return node.years[yearId];
+function yearIndexOf(doc, yearId) {
+  if (!yearId) return -1;
+  return (doc.years ?? []).findIndex((year) => year.id === yearId);
 }
 
 /**
- * @param {CharacterNode} node
+ * Change points in effect for the given year, in chronological order.
+ * @template {{ from: string }} T
+ * @param {KingdomDocument} doc
+ * @param {T[] | undefined} timeline
  * @param {string | null | undefined} yearId
- * @returns {boolean}
+ * @returns {T[]}
  */
-export function isHiddenInYear(node, yearId) {
-  return yearDataOf(node, yearId)?.hidden === true;
+function applicableChanges(doc, timeline, yearId) {
+  const activeIndex = yearIndexOf(doc, yearId);
+  if (activeIndex < 0 || !timeline) return [];
+  return timeline.filter((change) => {
+    const index = yearIndexOf(doc, change.from);
+    return index >= 0 && index <= activeIndex;
+  });
 }
 
 /**
- * Returns the node as it appears in `yearId`; year overrides replace base
- * fields, omitted overrides fall back to the base node.
+ * @param {KingdomDocument} doc
+ * @param {CharacterChange[] | undefined} timeline
+ * @param {string | null | undefined} yearId
+ * @param {keyof CharacterChange} field
+ * @returns {CharacterChange | undefined}
+ */
+function latestCharacterChange(doc, timeline, yearId, field) {
+  const changes = applicableChanges(doc, timeline, yearId);
+  for (let index = changes.length - 1; index >= 0; index -= 1) {
+    if (changes[index][field] !== undefined) return changes[index];
+  }
+  return undefined;
+}
+
+/**
+ * @param {KingdomDocument} doc
+ * @param {EdgeChange[] | undefined} timeline
+ * @param {string | null | undefined} yearId
+ * @param {keyof EdgeChange} field
+ * @returns {EdgeChange | undefined}
+ */
+function latestEdgeChange(doc, timeline, yearId, field) {
+  const changes = applicableChanges(doc, timeline, yearId);
+  for (let index = changes.length - 1; index >= 0; index -= 1) {
+    if (changes[index][field] !== undefined) return changes[index];
+  }
+  return undefined;
+}
+
+/**
+ * Derived visibility: before birth is "unborn", after the death year is
+ * "dead", and an explicit hidden change point is "hidden".
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ * @param {string | null | undefined} yearId
+ * @returns {CharacterStatus}
+ */
+export function characterStatus(doc, node, yearId) {
+  const year = activeYearOf(doc, yearId);
+  if (!year) return 'present';
+  if (node.birthYear !== undefined && year.year < node.birthYear) {
+    return 'unborn';
+  }
+  if (node.deathYear !== undefined && year.year > node.deathYear) {
+    return 'dead';
+  }
+  const hiddenChange = latestCharacterChange(
+    doc,
+    node.timeline,
+    yearId,
+    'hidden',
+  );
+  if (hiddenChange?.hidden === true) return 'hidden';
+  return 'present';
+}
+
+/**
+ * Age text for the given year: a manual `age` override wins; otherwise the
+ * age is derived from `birthYear`.
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ * @param {string | null | undefined} yearId
+ * @returns {string}
+ */
+export function ageTextForYear(doc, node, yearId) {
+  const year = activeYearOf(doc, yearId);
+  if (!year) return '';
+  const ageChange = latestCharacterChange(doc, node.timeline, yearId, 'age');
+  const manual = ageChange?.age?.trim();
+  if (manual) return manual;
+  if (node.birthYear !== undefined && year.year >= node.birthYear) {
+    return String(year.year - node.birthYear);
+  }
+  return '';
+}
+
+/**
+ * Returns the node as it appears in `yearId`; every field comes from the
+ * latest applicable change point that defines it, falling back to the base
+ * node. Race, name, coordinates, and map position never change by year.
+ * @param {KingdomDocument} doc
  * @param {CharacterNode} node
  * @param {string | null | undefined} yearId
  * @returns {CharacterNode}
  */
-export function resolveNodeForYear(node, yearId) {
-  const data = yearDataOf(node, yearId);
-  if (!data) return node;
+export function resolveNodeForYear(doc, node, yearId) {
+  const changes = applicableChanges(doc, node.timeline, yearId);
+  if (changes.length === 0) return node;
   /** @type {CharacterNode} */
   const resolved = { ...node };
-  if (data.role !== undefined) resolved.role = data.role;
-  if (data.faction !== undefined && data.faction !== '') resolved.faction = data.faction;
-  if (data.note !== undefined) resolved.note = data.note;
-  if (data.image !== undefined) resolved.image = data.image;
-  if (data.fullBodyImage !== undefined) resolved.fullBodyImage = data.fullBodyImage;
+  for (const change of changes) {
+    if (change.role !== undefined) resolved.role = change.role;
+    if (change.faction !== undefined && change.faction !== '') {
+      resolved.faction = change.faction;
+    }
+    if (change.note !== undefined) resolved.note = change.note;
+    if (change.image !== undefined) resolved.image = change.image;
+    if (change.fullBodyImage !== undefined) {
+      resolved.fullBodyImage = change.fullBodyImage;
+    }
+  }
   return resolved;
 }
 
 /**
- * An edge without year ids applies to every year.
+ * Whether the edge exists in `yearId`; omitted bounds are unbounded.
+ * @param {KingdomDocument} doc
  * @param {RelationEdge} edge
  * @param {string | null | undefined} yearId
  * @returns {boolean}
  */
-export function edgeAppliesToYear(edge, yearId) {
-  if (!yearId) return true;
-  if (!edge.years || edge.years.length === 0) return true;
-  return edge.years.includes(yearId);
+export function edgeCoversYear(doc, edge, yearId) {
+  const years = doc.years ?? [];
+  const activeIndex = yearIndexOf(doc, yearId);
+  if (activeIndex < 0) return true;
+  const fromIndex =
+    edge.fromYear === undefined ? 0 : yearIndexOf(doc, edge.fromYear);
+  const toIndex =
+    edge.toYear === undefined
+      ? years.length - 1
+      : yearIndexOf(doc, edge.toYear);
+  if (fromIndex < 0 || toIndex < 0) return true;
+  return activeIndex >= fromIndex && activeIndex <= toIndex;
+}
+
+/**
+ * Returns the edge as it appears in `yearId` with its change points applied.
+ * @param {KingdomDocument} doc
+ * @param {RelationEdge} edge
+ * @param {string | null | undefined} yearId
+ * @returns {RelationEdge}
+ */
+export function resolveEdgeForYear(doc, edge, yearId) {
+  const changes = applicableChanges(doc, edge.timeline, yearId);
+  if (changes.length === 0) return edge;
+  const resolved = { ...edge };
+  for (const change of changes) {
+    if (change.label !== undefined && change.label.trim() !== '') {
+      resolved.label = change.label;
+    }
+    if (change.type !== undefined) resolved.type = change.type;
+  }
+  return resolved;
 }
 
 /**
@@ -529,16 +785,18 @@ export function viewDocument(doc, yearId) {
   const nodes = [];
   const visibleIds = new Set();
   for (const node of doc.nodes) {
-    if (isHiddenInYear(node, activeId)) continue;
-    nodes.push(resolveNodeForYear(node, activeId));
+    if (characterStatus(doc, node, activeId) !== 'present') continue;
+    nodes.push(resolveNodeForYear(doc, node, activeId));
     visibleIds.add(node.id);
   }
-  const edges = doc.edges.filter(
-    (edge) =>
-      edgeAppliesToYear(edge, activeId) &&
-      visibleIds.has(edge.from) &&
-      visibleIds.has(edge.to),
-  );
+  const edges = doc.edges
+    .filter(
+      (edge) =>
+        edgeCoversYear(doc, edge, activeId) &&
+        visibleIds.has(edge.from) &&
+        visibleIds.has(edge.to),
+    )
+    .map((edge) => resolveEdgeForYear(doc, edge, activeId));
   return { ...doc, nodes, edges };
 }
 
@@ -554,6 +812,51 @@ export function uniqueId(prefix, existingIds) {
   return `${prefix}${counter}`;
 }
 
+/**
+ * Sorts change points by the document's year order; unknown year ids stay at
+ * the end so validation can report them.
+ * @template {{ from: string }} T
+ * @param {KingdomDocument} doc
+ * @param {T[]} timeline
+ * @returns {T[]}
+ */
+function sortChangesByYearOrder(doc, timeline) {
+  const order = new Map(
+    (doc.years ?? []).map((year, index) => [year.id, index]),
+  );
+  return [...timeline].sort(
+    (a, b) =>
+      (order.get(a.from) ?? Number.MAX_SAFE_INTEGER) -
+      (order.get(b.from) ?? Number.MAX_SAFE_INTEGER),
+  );
+}
+
+/**
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ */
+function normalizeNodeTimeline(doc, node) {
+  if (!Array.isArray(node.timeline) || node.timeline.length === 0) {
+    delete node.timeline;
+    return;
+  }
+  node.timeline = sortChangesByYearOrder(doc, node.timeline);
+}
+
+/**
+ * @param {KingdomDocument} doc
+ * @param {RelationEdge} edge
+ */
+function normalizeEdgeTimeline(doc, edge) {
+  if (edge.fromYear === '') delete edge.fromYear;
+  if (edge.toYear === '') delete edge.toYear;
+  if (!Array.isArray(edge.timeline) || edge.timeline.length === 0) {
+    delete edge.timeline;
+    return;
+  }
+  edge.timeline = sortChangesByYearOrder(doc, edge.timeline);
+}
+
 /* ------------------------------- Nodes ---------------------------------- */
 
 /**
@@ -567,6 +870,7 @@ export function addNode(doc, node) {
   }
   const next = clone(doc);
   const copy = clone(node);
+  normalizeNodeTimeline(next, copy);
   assertNode(next, copy);
   next.nodes.push(copy);
   return next;
@@ -585,8 +889,10 @@ export function replaceNode(doc, originalId, nextNode) {
     throw new Error(`人物識別碼已存在：${nextNode.id}`);
   }
   const next = clone(doc);
-  assertNode(next, nextNode);
-  next.nodes[index] = clone(nextNode);
+  const copy = clone(nextNode);
+  normalizeNodeTimeline(next, copy);
+  assertNode(next, copy);
+  next.nodes[index] = copy;
   if (nextNode.id !== originalId) {
     next.edges = next.edges.map((edge) => ({
       ...edge,
@@ -612,25 +918,6 @@ export function deleteNode(doc, nodeId) {
 /* ------------------------------- Edges ---------------------------------- */
 
 /**
- * Drops an empty year list (meaning all years) and orders the remaining ids
- * chronologically.
- * @param {KingdomDocument} doc
- * @param {RelationEdge} edge
- */
-function normalizeEdgeYears(doc, edge) {
-  if (!Array.isArray(edge.years)) {
-    delete edge.years;
-    return;
-  }
-  const selected = new Set(edge.years);
-  const ordered = (doc.years ?? [])
-    .map((year) => year.id)
-    .filter((yearId) => selected.has(yearId));
-  if (ordered.length > 0) edge.years = ordered;
-  else delete edge.years;
-}
-
-/**
  * @param {KingdomDocument} doc
  * @param {RelationEdge} edge
  * @returns {KingdomDocument}
@@ -643,8 +930,8 @@ export function addEdge(doc, edge) {
   const copy = clone(edge);
   copy.curve = Number.isFinite(Number(copy.curve)) ? Number(copy.curve) : 0;
   copy.both = Boolean(copy.both);
+  normalizeEdgeTimeline(next, copy);
   assertEdge(next, copy);
-  normalizeEdgeYears(next, copy);
   next.edges.push(copy);
   return next;
 }
@@ -661,8 +948,8 @@ export function replaceEdge(doc, nextEdge) {
   const copy = clone(nextEdge);
   copy.curve = Number.isFinite(Number(copy.curve)) ? Number(copy.curve) : 0;
   copy.both = Boolean(copy.both);
+  normalizeEdgeTimeline(next, copy);
   assertEdge(next, copy);
-  normalizeEdgeYears(next, copy);
   next.edges[index] = copy;
   return next;
 }
@@ -724,9 +1011,18 @@ export function replaceFaction(doc, factionId, nextFaction) {
 export function deleteFaction(doc, factionId) {
   if (factionId === FALLBACK_FACTION) throw new Error('「中立」是刪除時的預設歸屬，不能刪除');
   const next = clone(doc);
-  next.nodes = next.nodes.map((node) =>
-    node.faction === factionId ? { ...node, faction: FALLBACK_FACTION } : node,
-  );
+  next.nodes = next.nodes.map((node) => {
+    const copy = { ...node };
+    if (copy.faction === factionId) copy.faction = FALLBACK_FACTION;
+    if (copy.timeline) {
+      copy.timeline = copy.timeline.map((change) =>
+        change.faction === factionId
+          ? { ...change, faction: FALLBACK_FACTION }
+          : change,
+      );
+    }
+    return copy;
+  });
   next.factions = next.factions.filter((item) => item.id !== factionId);
   return next;
 }
@@ -788,22 +1084,37 @@ export function deleteRace(doc, raceId) {
 /* -------------------------------- Years --------------------------------- */
 
 /**
+ * @param {StoryYear} year
+ * @returns {StoryYear}
+ */
+function normalizeYearInput(year) {
+  return {
+    id: String(year.id ?? '').trim(),
+    era: String(year.era ?? '').trim(),
+    year: typeof year.year === 'number' ? year.year : Number.NaN,
+  };
+}
+
+/**
  * @param {KingdomDocument} doc
  * @param {StoryYear} year
  * @returns {KingdomDocument}
  */
 export function addYear(doc, year) {
   const next = clone(doc);
-  const copy = { id: year.id.trim(), name: year.name.trim() };
+  const copy = normalizeYearInput(year);
   assertYear(copy);
   const list = next.years ?? [];
   if (list.some((item) => item.id === copy.id)) {
     throw new Error(`年份識別碼已存在：${copy.id}`);
   }
-  if (list.some((item) => item.name === copy.name)) {
-    throw new Error(`年份名稱已存在：${copy.name}`);
+  if (list.some((item) => yearLabelFull(item) === yearLabelFull(copy))) {
+    throw new Error(`年份重複：${yearLabelFull(copy)}`);
   }
-  next.years = [...list, copy];
+  if (list.some((item) => item.year === copy.year)) {
+    throw new Error(`年份數字重複：${copy.year}`);
+  }
+  next.years = [...list, copy].sort((a, b) => a.year - b.year);
   return next;
 }
 
@@ -815,55 +1126,104 @@ export function addYear(doc, year) {
  */
 export function replaceYear(doc, yearId, nextYear) {
   const list = doc.years ?? [];
-  const index = list.findIndex((item) => item.id === yearId);
-  if (index < 0) throw new Error('找不到要編輯的年份');
+  if (!list.some((item) => item.id === yearId)) {
+    throw new Error('找不到要編輯的年份');
+  }
   if (nextYear.id !== yearId) throw new Error('年份識別碼建立後不可修改');
-  const copy = { id: yearId, name: nextYear.name.trim() };
+  const copy = normalizeYearInput(nextYear);
   assertYear(copy);
-  if (list.some((item) => item.id !== yearId && item.name === copy.name)) {
-    throw new Error(`年份名稱已存在：${copy.name}`);
+  const label = yearLabelFull(copy);
+  if (
+    list.some(
+      (item) => item.id !== yearId && yearLabelFull(item) === label,
+    )
+  ) {
+    throw new Error(`年份重複：${label}`);
+  }
+  if (list.some((item) => item.id !== yearId && item.year === copy.year)) {
+    throw new Error(`年份數字重複：${copy.year}`);
   }
   const next = clone(doc);
-  next.years = list.map((item) => (item.id === yearId ? copy : { ...item }));
+  next.years = list
+    .map((item) => (item.id === yearId ? copy : { ...item }))
+    .sort((a, b) => a.year - b.year);
+  next.nodes = next.nodes.map((node) =>
+    node.timeline
+      ? { ...node, timeline: sortChangesByYearOrder(next, node.timeline) }
+      : node,
+  );
+  next.edges = next.edges.map((edge) =>
+    edge.timeline
+      ? { ...edge, timeline: sortChangesByYearOrder(next, edge.timeline) }
+      : edge,
+  );
+  const problem = validateDocument(next);
+  if (problem) throw new Error(problem);
   return next;
 }
 
 /**
- * Removing a year drops character overrides for it, trims it from edges that
- * also apply to other years, and deletes edges that only belonged to it.
+ * Removing a year drops change points anchored on it, clears edge period
+ * bounds that pointed to it (shrinking them to the nearest surviving year),
+ * and deletes edges that belonged only to that year.
  * @param {KingdomDocument} doc
  * @param {string} yearId
  * @returns {KingdomDocument}
  */
 export function deleteYear(doc, yearId) {
   const list = doc.years ?? [];
-  if (!list.some((item) => item.id === yearId)) {
+  const index = list.findIndex((item) => item.id === yearId);
+  if (index < 0) {
     throw new Error('找不到要刪除的年份');
   }
   if (list.length <= 1) {
     throw new Error('至少需要保留一個顯示年份');
   }
+  const previousYear = index > 0 ? list[index - 1] : undefined;
+  const nextYear = index < list.length - 1 ? list[index + 1] : undefined;
   const next = clone(doc);
   next.years = list.filter((item) => item.id !== yearId);
   next.nodes = next.nodes.map((node) => {
-    if (!node.years || !(yearId in node.years)) return node;
-    const rest = { ...node.years };
-    delete rest[yearId];
+    if (!node.timeline) return node;
+    const timeline = node.timeline.filter(
+      (change) => change.from !== yearId,
+    );
     const copy = { ...node };
-    if (Object.keys(rest).length > 0) copy.years = rest;
-    else delete copy.years;
+    if (timeline.length > 0) copy.timeline = timeline;
+    else delete copy.timeline;
     return copy;
   });
   /** @type {RelationEdge[]} */
   const edges = [];
   for (const edge of next.edges) {
-    if (!edge.years || !edge.years.includes(yearId)) {
-      edges.push(edge);
-      continue;
+    const copy = { ...edge };
+    if (copy.timeline) {
+      const timeline = copy.timeline.filter(
+        (change) => change.from !== yearId,
+      );
+      if (timeline.length > 0) copy.timeline = timeline;
+      else delete copy.timeline;
     }
-    const remaining = edge.years.filter((id) => id !== yearId);
-    if (remaining.length === 0) continue;
-    edges.push({ ...edge, years: remaining });
+    let onlyThisYear = false;
+    if (copy.fromYear === yearId) {
+      if (nextYear) copy.fromYear = nextYear.id;
+      else onlyThisYear = true;
+    }
+    if (copy.toYear === yearId) {
+      if (previousYear) copy.toYear = previousYear.id;
+      else onlyThisYear = true;
+    }
+    if (onlyThisYear) continue;
+    if (copy.fromYear !== undefined && copy.toYear !== undefined) {
+      const fromIndex = next.years.findIndex(
+        (year) => year.id === copy.fromYear,
+      );
+      const toIndex = next.years.findIndex(
+        (year) => year.id === copy.toYear,
+      );
+      if (fromIndex > toIndex) continue;
+    }
+    edges.push(copy);
   }
   next.edges = edges;
   return next;

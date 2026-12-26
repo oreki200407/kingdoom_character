@@ -12,13 +12,70 @@ import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
 import { openEdgeManager } from "./managers.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
-import { selectNode } from "./store.js";
+import { selectNode, setActiveYear } from "./store.js";
 
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
+/** @typedef {import("./types.js").CharacterStatus} CharacterStatus */
+/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
 
 /** Nodes whose relation list the user has expanded; collapsed by default. */
 /** @type {Set<string>} */
 const expandedRelations = new Set();
+
+/** @type {Record<CharacterStatus, string>} */
+const STATUS_LABELS = {
+    present: "",
+    unborn: "尚未出生",
+    dead: "已故",
+    hidden: "此年未登場",
+};
+
+/**
+ * @param {CharacterStatus} status
+ * @param {string} yearLabel
+ * @returns {string}
+ */
+function statusMessage(status, yearLabel) {
+    if (status === "unborn") return `這位人物在${yearLabel}尚未出生。`;
+    if (status === "dead") {
+        return `這位人物在${yearLabel}已故，因此不在這個年份登場。`;
+    }
+    if (status === "hidden") {
+        return `這位人物已設定為在${yearLabel}未登場。`;
+    }
+    return "";
+}
+
+/**
+ * Year displayed by the profile card, shared with the canvas year selector.
+ * @param {KingdomDocument} rawDoc
+ * @returns {string | null}
+ */
+function cardYearIdFor(rawDoc) {
+    const years = rawDoc.years ?? [];
+    if (
+        state.activeYearId &&
+        years.some((year) => year.id === state.activeYearId)
+    ) {
+        return state.activeYearId;
+    }
+    return years[0]?.id ?? null;
+}
+
+/**
+ * @param {string} yearId
+ */
+function selectProfileYear(yearId) {
+    const doc = state.doc;
+    if (!doc) return;
+    if (!(doc.years ?? []).some((year) => year.id === yearId)) return;
+    if (state.activeYearId === yearId) return;
+    setActiveYear(yearId);
+    const activeTab = /** @type {HTMLElement | null} */ (
+        dom.profileCard.querySelector(".profile-card__year-tab.active")
+    );
+    activeTab?.focus({ preventScroll: true });
+}
 
 /**
  * @param {HTMLElement} container
@@ -46,72 +103,82 @@ export function renderProfileCard() {
         rawDoc && state.selectedId
             ? rawDoc.nodes.find((item) => item.id === state.selectedId)
             : null;
-    const doc = rawDoc
-        ? model.viewDocument(rawDoc, state.activeYearId)
-        : null;
-    const node =
-        doc && rawNode
-            ? doc.nodes.find((item) => item.id === rawNode.id)
+    const cardYearId = rawDoc ? cardYearIdFor(rawDoc) : null;
+    const cardYear =
+        rawDoc && cardYearId
+            ? model.activeYearOf(rawDoc, cardYearId)
             : null;
-    if (!rawDoc || !doc || !rawNode || !node) {
+    if (!rawDoc || !rawNode || !cardYearId || !cardYear) {
         dom.profileCard.hidden = true;
         dom.profileCard.innerHTML = "";
         return;
     }
-    const race = doc.races.find((item) => item.id === node.race);
-    const faction = doc.factions.find((item) => item.id === node.faction);
-    const intro = [node.background, node.note]
-        .filter((value) => value && value.trim())
-        .join("\n\n");
-    const relations = model.relatedEdges(doc, node.id);
+    const doc = model.viewDocument(rawDoc, cardYearId);
+    const status = model.characterStatus(rawDoc, rawNode, cardYearId);
+    const isPresent = status === "present";
+    const resolved = model.resolveNodeForYear(rawDoc, rawNode, cardYearId);
+    const race = rawDoc.races.find((item) => item.id === rawNode.race);
+    const faction = isPresent
+        ? doc.factions.find((item) => item.id === resolved.faction)
+        : undefined;
+    const intro = isPresent
+        ? [rawNode.background, resolved.note]
+              .filter((value) => value && value.trim())
+              .join("\n\n")
+        : statusMessage(status, model.yearLabelFull(cardYear));
+    const relations = isPresent
+        ? model.relatedEdges(doc, rawNode.id)
+        : [];
     /** @type {Record<string, CharacterNode | undefined>} */
     const nodeById = Object.fromEntries(
         doc.nodes.map((item) => [item.id, item]),
     );
 
     const photo =
-        node.image && !hasImageFailed(node.image)
-            ? `<img class="profile-card__photo" data-image-url="${esc(node.image)}" src="${esc(imageSrc(node.image))}" alt="${esc(node.name)}">`
+        isPresent && resolved.image && !hasImageFailed(resolved.image)
+            ? `<img class="profile-card__photo" data-image-url="${esc(resolved.image)}" src="${esc(imageSrc(resolved.image))}" alt="${esc(rawNode.name)}">`
             : "";
     const fullPhoto =
-        node.fullBodyImage && !hasImageFailed(node.fullBodyImage)
+        isPresent &&
+        resolved.fullBodyImage &&
+        !hasImageFailed(resolved.fullBodyImage)
             ? `<button class="profile-card__image-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
             : "";
     const photoActions = fullPhoto
         ? `<div class="profile-card__photo-actions">${fullPhoto}</div>`
         : "";
-    const activeYear = model.activeYearOf(rawDoc, state.activeYearId);
-    const age = model
-        .yearDataOf(rawNode, state.activeYearId)
-        ?.age?.trim();
-    const yearBadge = activeYear
-        ? `<span class="badge badge--year">${esc(activeYear.name)}${age ? ` · 年齡 ${esc(age)}` : ""}</span>`
+    const age = isPresent
+        ? model.ageTextForYear(rawDoc, rawNode, cardYearId)
         : "";
-    const badges = [
-        yearBadge,
-        race
-            ? `<span class="badge" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
-            : "",
-        faction
-            ? `<span class="badge" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span>`
-            : "",
-    ].join("");
+    const yearTabs = (rawDoc.years ?? [])
+        .map((year) => {
+            const active = year.id === cardYearId;
+            const fullLabel = model.yearLabelFull(year);
+            return `<button class="profile-card__year-tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-profile-action="select-profile-year" data-year-id="${esc(year.id)}">${esc(model.yearLabelShort(year))}</button>`;
+        })
+        .join("");
+    const raceBadge = race
+        ? `<span class="badge profile-card__race" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
+        : "";
+    const factionBadge = faction
+        ? `<span class="badge" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span>`
+        : "";
 
     const removeMapButton =
-        state.editMode && model.hasMapPosition(node)
-            ? `<button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(node.id)}">${icon("delete")}從地圖移除</button>`
+        state.editMode && model.hasMapPosition(rawNode)
+            ? `<button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(rawNode.id)}">${icon("delete")}從地圖移除</button>`
             : "";
     const editActions = state.editMode
         ? `<div class="profile-card__name-actions">
-         <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(node.id)}">${icon("edit")}編輯人物</button>
+         <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(rawNode.id)}">${icon("edit")}編輯人物</button>
          ${removeMapButton}
        </div>`
         : "";
 
-    const relationsExpanded = expandedRelations.has(node.id);
+    const relationsExpanded = expandedRelations.has(rawNode.id);
     const relationRows = relations
         .map((edge) => {
-            const outgoing = edge.from === node.id;
+            const outgoing = edge.from === rawNode.id;
             const otherId = outgoing ? edge.to : edge.from;
             const other = nodeById[otherId];
             const arrowIcon = edge.both
@@ -131,20 +198,20 @@ export function renderProfileCard() {
         .join("");
     const relationHtml = relations.length
         ? `<div class="link-list">${relationRows}</div>`
-        : '<div class="profile-card__empty">目前沒有其他連線。</div>';
+        : `<div class="profile-card__empty">${isPresent ? "目前沒有其他連線。" : "此年份沒有可顯示的關係連線。"}</div>`;
     const relationsHead = `<div class="profile-card__section-head">
       <button class="profile-card__relations-toggle" type="button" data-profile-action="toggle-relations" aria-expanded="${relationsExpanded}" aria-controls="profile-relations-list">
         <span>關係連線 · ${relations.length}</span>
         <span class="profile-card__relations-chevron" aria-hidden="true">${icon("arrow_drop_down")}</span>
       </button>
       ${
-          state.editMode
-              ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="manage-edges" data-node-id="${esc(node.id)}">${icon("edit")}編輯連線</button>`
+          state.editMode && isPresent
+              ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="manage-edges" data-node-id="${esc(rawNode.id)}">${icon("edit")}編輯連線</button>`
               : ""
       }
     </div>`;
 
-    dom.profileCard.setAttribute("aria-label", `${node.name} 的角色資訊`);
+    dom.profileCard.setAttribute("aria-label", `${rawNode.name} 的角色資訊`);
     dom.profileCard.innerHTML = `
     <div class="profile-card__drag-handle" data-profile-drag-handle title="拖曳移動卡片" aria-hidden="true"><span></span><span></span><span></span></div>
     <button class="profile-card__close" type="button" data-profile-action="close" aria-label="關閉角色資訊並取消篩選">${icon("close")}</button>
@@ -152,11 +219,18 @@ export function renderProfileCard() {
       ${photo}
       <div class="profile-card__kicker">CHARACTER PROFILE</div>
       <div class="profile-card__name-row">
-        <h2 class="profile-card__name">${esc(node.name)}</h2>
+        <div class="profile-card__name-group">
+          <h2 class="profile-card__name">${esc(rawNode.name)}</h2>
+          ${raceBadge}
+        </div>
         ${editActions}
       </div>
-      <div class="profile-card__role">${esc(node.role || "未填寫身分")}</div>
-      <div class="profile-card__badges">${badges}</div>
+      <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
+      <div class="profile-card__year-row">
+        <div class="profile-card__year-tabs" role="tablist" aria-label="角色資訊年份">${yearTabs}</div>
+        ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
+        ${factionBadge}
+      </div>
     </div>
     ${photoActions}
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
@@ -166,9 +240,9 @@ export function renderProfileCard() {
     </section>`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
-    /** @type {[string | undefined, string][]} */
-    /** @type {[string | undefined, string][]} */
-    const imageChecks = [[node.fullBodyImage, "show-fullphoto"]];
+    const imageChecks = [
+        [isPresent ? resolved.fullBodyImage : undefined, "show-fullphoto"],
+    ];
     for (const [url, action] of imageChecks) {
         if (!url || hasImageFailed(url)) continue;
         const probe = new Image();
@@ -206,10 +280,20 @@ dom.profileCard.addEventListener("click", (event) => {
         selectNode(button.dataset.nodeId ?? null);
         return;
     }
+    if (action === "select-profile-year") {
+        selectProfileYear(button.dataset.yearId ?? "");
+        return;
+    }
     if (action === "show-fullphoto") {
-        const view = model.viewDocument(doc, state.activeYearId);
-        const node = view.nodes.find((item) => item.id === state.selectedId);
-        if (!node) return;
+        const cardYearId = cardYearIdFor(doc);
+        const rawNode = doc.nodes.find(
+            (item) => item.id === state.selectedId,
+        );
+        if (!rawNode || !cardYearId) return;
+        if (model.characterStatus(doc, rawNode, cardYearId) !== "present") {
+            return;
+        }
+        const node = model.resolveNodeForYear(doc, rawNode, cardYearId);
         openImagePreview(
             {
                 avatar: node.image ?? "",
@@ -248,6 +332,45 @@ dom.profileCard.addEventListener("click", (event) => {
         const nodeId = button.dataset.nodeId ?? state.selectedId;
         if (nodeId) openEdgeManager(nodeId);
     }
+});
+
+dom.profileCard.addEventListener("keydown", (event) => {
+    if (
+        event.key !== "ArrowLeft" &&
+        event.key !== "ArrowRight" &&
+        event.key !== "Home" &&
+        event.key !== "End"
+    ) {
+        return;
+    }
+    if (!(event.target instanceof Element)) return;
+    const tab = event.target.closest(".profile-card__year-tab");
+    if (!(tab instanceof HTMLElement)) return;
+    const tabs = Array.from(
+        dom.profileCard.querySelectorAll(".profile-card__year-tab"),
+    );
+    if (!tabs.length) return;
+    const currentIndex = tabs.indexOf(tab);
+    let nextIndex = currentIndex < 0 ? 0 : currentIndex;
+    if (event.key === "ArrowRight") {
+        nextIndex = (nextIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+        nextIndex = (nextIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+        nextIndex = 0;
+    } else {
+        nextIndex = tabs.length - 1;
+    }
+    event.preventDefault();
+    const next = /** @type {HTMLElement} */ (tabs[nextIndex]);
+    const yearId = next.dataset.yearId ?? "";
+    const doc = state.doc;
+    if (!doc || !yearId) return;
+    if (state.activeYearId === yearId) {
+        next.focus();
+        return;
+    }
+    selectProfileYear(yearId);
 });
 
 /* --------------------------- Profile card drag ---------------------------- */
