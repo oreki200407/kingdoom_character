@@ -287,6 +287,74 @@ test("validateDocument rejects invalid nodes", () => {
     assert.match(model.validateDocument(badFullBody), /全身照網址必須是文字/);
 });
 
+test("validateDocument accepts optional map positions within map bounds", () => {
+    const doc = makeDoc();
+    doc.nodes[0].mapX = 0;
+    doc.nodes[0].mapY = 802;
+    doc.nodes[1].mapX = 401.5;
+    doc.nodes[1].mapY = 250.25;
+    assert.equal(model.validateDocument(doc), null);
+    assert.equal(model.hasMapPosition(doc.nodes[0]), true);
+    assert.equal(model.hasMapPosition(doc.nodes[2]), false);
+});
+
+test("validateDocument rejects invalid map positions", () => {
+    const missingY = makeDoc();
+    missingY.nodes[0].mapX = 100;
+    assert.match(model.validateDocument(missingY), /地圖座標無效/);
+
+    const negative = makeDoc();
+    negative.nodes[0].mapX = -1;
+    negative.nodes[0].mapY = 100;
+    assert.match(model.validateDocument(negative), /地圖座標無效/);
+
+    const tooFar = makeDoc();
+    tooFar.nodes[0].mapX = 100;
+    tooFar.nodes[0].mapY = 802.1;
+    assert.match(model.validateDocument(tooFar), /地圖座標無效/);
+
+    const asText = makeDoc();
+    asText.nodes[0].mapX = "100";
+    asText.nodes[0].mapY = 100;
+    assert.match(model.validateDocument(asText), /地圖座標無效/);
+});
+
+test("addNode stores valid map positions and rejects invalid ones", () => {
+    const base = makeDoc();
+    const { result } = withFixture((doc) =>
+        model.addNode(doc, {
+            ...doc.nodes[0],
+            id: "d",
+            name: "丁",
+            mapX: 120.5,
+            mapY: 300,
+        }),
+    );
+    assert.equal(result.nodes.at(-1).mapX, 120.5);
+    assert.equal(result.nodes.at(-1).mapY, 300);
+    assert.throws(
+        () =>
+            model.addNode(base, {
+                ...base.nodes[0],
+                id: "d",
+                name: "丁",
+                mapX: 900,
+                mapY: 100,
+            }),
+        /地圖座標無效/,
+    );
+    assert.throws(
+        () =>
+            model.addNode(base, {
+                ...base.nodes[0],
+                id: "d",
+                name: "丁",
+                mapX: 100,
+            }),
+        /地圖座標無效/,
+    );
+});
+
 test("validateDocument rejects invalid edges", () => {
     const dupId = makeDoc();
     dupId.edges[1].id = "e1";

@@ -9,6 +9,7 @@ import { esc } from "./html.js";
  * @property {boolean} [full]
  * @property {number | string} [step]
  * @property {number} [min]
+ * @property {number} [max]
  * @property {boolean} [disabled]
  * @property {string} [placeholder]
  * @property {string} [attrs]
@@ -41,6 +42,7 @@ export function inputField(label, name, value, options = {}) {
         full = false,
         step,
         min,
+        max,
         disabled = false,
         placeholder = "",
         attrs = "",
@@ -48,7 +50,7 @@ export function inputField(label, name, value, options = {}) {
     const cls = `form-field${full ? " form-field--full" : ""}`;
     return `<div class="${cls}">
     <label for="${fieldId(name)}">${esc(label)}</label>
-    <input id="${fieldId(name)}" name="${esc(name)}" type="${esc(type)}" value="${esc(value ?? "")}"${type === "number" ? ` step="${step ?? "any"}"` : ""}${min !== undefined ? ` min="${min}"` : ""}${disabled ? " disabled" : ""}${placeholder ? ` placeholder="${esc(placeholder)}"` : ""} ${attrs}>
+    <input id="${fieldId(name)}" name="${esc(name)}" type="${esc(type)}" value="${esc(value ?? "")}"${type === "number" ? ` step="${step ?? "any"}"` : ""}${min !== undefined ? ` min="${min}"` : ""}${max !== undefined ? ` max="${max}"` : ""}${disabled ? " disabled" : ""}${placeholder ? ` placeholder="${esc(placeholder)}"` : ""} ${attrs}>
   </div>`;
 }
 
@@ -113,6 +115,21 @@ export function requiredNumber(fd, name, label) {
     const value = Number(raw);
     if (raw === "" || !Number.isFinite(value))
         throw new Error(`${label}必須是有效數字`);
+    return value;
+}
+
+/**
+ * Blank input becomes `undefined`; any non-numeric input is rejected.
+ * @param {FormData} fd
+ * @param {string} name
+ * @param {string} label
+ * @returns {number | undefined}
+ */
+export function optionalNumber(fd, name, label) {
+    const raw = String(fd.get(name) ?? "").trim();
+    if (raw === "") return undefined;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) throw new Error(`${label}必須是有效數字`);
     return value;
 }
 

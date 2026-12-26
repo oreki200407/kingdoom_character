@@ -36,6 +36,13 @@ export const NODE_H = 88;
 export const CANVAS_W = 2700;
 export const CANVAS_H = 1800;
 
+/* ----------------------------- World map ---------------------------------- */
+
+/** Native pixel size of public/world_map.webp; map coordinates use this space. */
+export const MAP_W = 802;
+export const MAP_H = 802;
+export const MAP_IMAGE_URL = './public/world_map.webp';
+
 /* ----------------------------- Fallback values ---------------------------- */
 
 export const FALLBACK_FACTION = 'neutral';

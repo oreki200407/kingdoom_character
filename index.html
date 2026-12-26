@@ -3,15 +3,15 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content="亡國之戰角色關係圖" />
-        <title>亡國之戰｜角色關係圖</title>
+        <meta name="description" content="亡國之戰通用圖表：角色關係圖與世界地圖" />
+        <title>亡國之戰｜通用圖表</title>
         <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
         <link rel="stylesheet" href="./styles.css" />
     </head>
     <body class="dark">
         <div id="state-screen" class="state-screen">
             <div class="state-card">
-                <h1 id="state-title">正在載入角色關係圖…</h1>
+                <h1 id="state-title">正在載入通用圖表…</h1>
                 <p id="state-message" class="dialog__hint" hidden></p>
                 <button
                     id="state-retry"
@@ -27,13 +27,13 @@
         <div id="app" hidden>
             <header class="top">
                 <div class="top__main">
-                    <h1>亡國之戰 · 角色關係圖</h1>
+                    <h1>亡國之戰 · 通用圖表</h1>
                     <p class="sub">
-                        <span class="sub-line"
+                        <span class="sub-line" id="view-sub-main"
                             >點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按
                             Esc 即可取消篩選。</span
                         >
-                        <span class="sub-line sub-line--note"
+                        <span class="sub-line sub-line--note" id="view-sub-note"
                             >人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。</span
                         >
                     </p>
@@ -46,6 +46,37 @@
                     >WEBTOON 漫畫</a
                 >
             </header>
+
+            <nav
+                class="view-tabs"
+                id="view-tabs"
+                role="tablist"
+                aria-label="圖表分頁"
+            >
+                <button
+                    class="view-tab active"
+                    type="button"
+                    role="tab"
+                    id="tab-graph"
+                    data-view="graph"
+                    aria-selected="true"
+                    aria-controls="graph"
+                >
+                    <span data-icon="share"></span>角色關係圖
+                </button>
+                <button
+                    class="view-tab"
+                    type="button"
+                    role="tab"
+                    id="tab-map"
+                    data-view="map"
+                    aria-selected="false"
+                    aria-controls="map-view"
+                    tabindex="-1"
+                >
+                    <span data-icon="map"></span>世界地圖
+                </button>
+            </nav>
 
             <nav class="toolbar" aria-label="圖表工具">
                 <div class="toolbar-row controls-row">
@@ -161,7 +192,7 @@
                         <span data-icon="info"></span>
                     </button>
                 </div>
-                <div class="toolbar-row filter-row">
+                <div class="toolbar-row filter-row" id="graph-filter-row">
                     <input
                         id="search"
                         class="search"
@@ -195,10 +226,21 @@
                         aria-label="種族顏色圖例"
                     ></div>
                 </div>
+                <div class="toolbar-row filter-row" id="map-info-row" hidden>
+                    <span class="map-status" id="map-status" role="status"
+                        >尚未在地圖上標記任何人物</span
+                    >
+                    <div class="spacer"></div>
+                    <div
+                        class="race-legend"
+                        id="map-race-legend"
+                        aria-label="種族顏色圖例"
+                    ></div>
+                </div>
             </nav>
 
             <main class="main">
-                <section class="graph-shell" aria-label="角色關係網絡圖">
+                <section class="graph-shell" aria-label="圖表畫布">
                     <div
                         class="toast"
                         id="toast"
@@ -212,6 +254,13 @@
                         role="img"
                         aria-label="互動式角色關係圖"
                     ></svg>
+                    <div
+                        id="map-view"
+                        class="map-view"
+                        role="application"
+                        aria-label="互動式世界地圖"
+                        hidden
+                    ></div>
                     <section
                         class="profile-card"
                         id="profile-card"
@@ -319,7 +368,7 @@
                     <p>
                         這裡是純前端網頁。頁面開啟時直接讀取網站根目錄的
                         <code>modification.json</code
-                        >，所有角色、連線、方框與配色都來自這個檔案。
+                        >，所有角色、連線、方框、世界地圖位置與配色都來自這個檔案。
                     </p>
 
                     <h3>編輯時</h3>
@@ -348,7 +397,14 @@
                     </ol>
                     <p>
                         匯出的 JSON
-                        包含人物座標、角色介紹、連線與端點、方框位置尺寸、陣營、種族及配色，也可以直接用文字編輯器手動修改。
+                        包含人物座標（關係圖與世界地圖）、角色介紹、連線與端點、方框位置尺寸、陣營、種族及配色，也可以直接用文字編輯器手動修改。
+                    </p>
+
+                    <h3>世界地圖</h3>
+                    <p>
+                        切換到「世界地圖」分頁可查看人物在地圖上的相對位置。縮小時以種族顏色圓點標示，放大後改為圓形人物頭貼；點選人物即可開啟角色資訊卡。人物的地圖位置存在
+                        <code>mapX</code>、<code>mapY</code>（以地圖左上角為原點，範圍
+                        0–802）；編輯模式可從「未定位人物」清單點選人物後點擊地圖放置，拖曳標記微調位置，或在人物編輯視窗填寫座標。未填寫座標的人物不會出現在地圖上。
                     </p>
 
                     <h3>未匯出的變更</h3>
@@ -377,7 +433,7 @@
             </div>
         </dialog>
 
-        <noscript>此頁需要啟用 JavaScript 才能顯示角色關係圖。</noscript>
+        <noscript>此頁需要啟用 JavaScript 才能顯示通用圖表。</noscript>
         <script type="module" src="./js/app.js"></script>
     </body>
 </html>

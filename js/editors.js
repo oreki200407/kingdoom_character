@@ -6,6 +6,8 @@
 import {
     AVATAR_IMAGE_BASE,
     FULL_BODY_IMAGE_BASE,
+    MAP_H,
+    MAP_W,
     RAINBOW_STOPS,
     RELATION_TYPES,
     RELATION_TYPE_LABELS,
@@ -16,6 +18,7 @@ import {
     imageFieldValue,
     inputField,
     normalizeHex,
+    optionalNumber,
     requiredImageUrl,
     requiredNumber,
     requiredText,
@@ -69,8 +72,13 @@ export function openNodeEditor(node, isNew) {
         <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
         <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
       </div>
-      ${inputField("X 座標", "x", node.x, { type: "number" })}
-      ${inputField("Y 座標", "y", node.y, { type: "number" })}
+      ${inputField("關係圖 X 座標", "x", node.x, { type: "number" })}
+      ${inputField("關係圖 Y 座標", "y", node.y, { type: "number" })}
+      ${inputField("地圖 X 座標", "mapX", node.mapX ?? "", { type: "number", min: 0, max: MAP_W })}
+      ${inputField("地圖 Y 座標", "mapY", node.mapY ?? "", { type: "number", min: 0, max: MAP_H })}
+      <div class="form-field form-field--full">
+        <span class="dialog__hint map-coord-hint">世界地圖座標以地圖左上角為原點（X 0–${MAP_W}、Y 0–${MAP_H}）。兩個欄位都留空表示不顯示在世界地圖；也可以在「世界地圖」編輯模式從未定位人物清單點選後點擊地圖放置，或直接拖曳已定位的標記微調。</span>
+      </div>
     </div>`;
     openEditor({
         title: isNew ? "新增人物" : `編輯人物｜${node.name}`,
@@ -107,14 +115,30 @@ export function openNodeEditor(node, isNew) {
         onApply(fd) {
             const id = requiredText(fd, "id", "識別碼");
             const name = requiredText(fd, "name", "姓名");
+            const mapX = optionalNumber(fd, "mapX", "地圖 X 座標");
+            const mapY = optionalNumber(fd, "mapY", "地圖 Y 座標");
+            if (mapX !== undefined || mapY !== undefined) {
+                if (mapX === undefined || mapY === undefined) {
+                    throw new Error(
+                        "地圖 X 與 Y 座標需同時填寫，或兩個欄位都留空",
+                    );
+                }
+                if (mapX < 0 || mapX > MAP_W) {
+                    throw new Error(`地圖 X 座標需介於 0–${MAP_W}`);
+                }
+                if (mapY < 0 || mapY > MAP_H) {
+                    throw new Error(`地圖 Y 座標需介於 0–${MAP_H}`);
+                }
+            }
+            /** @type {CharacterNode} */
             const next = {
                 id,
                 name,
                 role: String(fd.get("role") ?? "").trim(),
                 faction: String(fd.get("faction") ?? ""),
                 race: String(fd.get("race") ?? ""),
-                x: requiredNumber(fd, "x", "X 座標"),
-                y: requiredNumber(fd, "y", "Y 座標"),
+                x: requiredNumber(fd, "x", "關係圖 X 座標"),
+                y: requiredNumber(fd, "y", "關係圖 Y 座標"),
                 background: "",
                 note: String(fd.get("introduction") ?? "").trim(),
                 image: requiredImageUrl(
@@ -130,6 +154,10 @@ export function openNodeEditor(node, isNew) {
                     FULL_BODY_IMAGE_BASE,
                 ),
             };
+            if (mapX !== undefined && mapY !== undefined) {
+                next.mapX = mapX;
+                next.mapY = mapY;
+            }
             const current = state.doc;
             if (!current) return;
             let updated;

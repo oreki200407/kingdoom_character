@@ -302,8 +302,13 @@ export class GraphView {
     this.emitZoom();
   }
 
+  /** @returns {number} */
+  getZoomPercent() {
+    return Math.round(this.view.k * 100);
+  }
+
   emitZoom() {
-    this.callbacks.onZoomChange?.(Math.round(this.view.k * 100));
+    this.callbacks.onZoomChange?.(this.getZoomPercent());
   }
 
   /* ----------------------------- Rendering ------------------------------ */

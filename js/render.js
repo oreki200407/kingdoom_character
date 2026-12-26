@@ -10,9 +10,36 @@ import {
 import { dom } from "./dom.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
+import { hasMapPosition } from "./model.js";
 import { state } from "./state.js";
 
 /** @typedef {import("./types.js").GraphState} GraphState */
+/** @typedef {import("./types.js").MapState} MapState */
+/** @typedef {import("./types.js").ViewKind} ViewKind */
+
+/** @type {Record<ViewKind, { main: string, note: string }>} */
+const VIEW_COPY = {
+    graph: {
+        main: "點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按 Esc 即可取消篩選。",
+        note: "人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。",
+    },
+    map: {
+        main: "點選地圖上的人物標記開啟角色資訊卡；拖曳空白處平移、滾輪或雙指縮放。",
+        note: "縮小時以種族顏色圓點標示所在位置，放大至 160% 以上改為圓形人物頭貼。",
+    },
+};
+
+/** @type {Record<ViewKind, { edit: string, browse: string }>} */
+const CANVAS_HINTS = {
+    graph: {
+        edit: "編輯模式：拖曳人物、連線與方框；雙擊方框可修改文字",
+        browse: "拖曳空白處平移・滾輪縮放・點選人物查看資訊",
+    },
+    map: {
+        edit: "編輯模式：拖曳人物標記調整世界地圖位置；點選標記可查看資訊卡",
+        browse: "拖曳空白處平移・滾輪縮放・點選人物標記查看資訊卡",
+    },
+};
 
 /** @type {number | null} */
 let toastTimer = null;
@@ -40,6 +67,16 @@ export function graphState() {
     };
 }
 
+/** @returns {MapState} */
+export function mapState() {
+    return {
+        doc: state.doc,
+        selectedId: state.selectedId,
+        editMode: state.editMode,
+        dark: state.theme === "dark",
+    };
+}
+
 export function applyTheme() {
     const dark = state.theme === "dark";
     document.body.classList.toggle("dark", dark);
@@ -61,9 +98,29 @@ export function updateEditUi() {
         ? "有未匯出的變更"
         : "沒有未匯出的變更";
     dom.editStatus.className = `save-status ${state.dirty ? "dirty" : "saved"}`;
-    dom.canvasHint.textContent = state.editMode
-        ? "編輯模式：拖曳人物、連線與方框；雙擊方框可修改文字"
-        : "拖曳空白處平移・滾輪縮放・點選人物查看資訊";
+    const hints = CANVAS_HINTS[state.activeView];
+    dom.canvasHint.textContent = state.editMode ? hints.edit : hints.browse;
+}
+
+/** Synchronises the tab bar, per-view toolbar rows, header copy, and hints. */
+export function syncViewUi() {
+    const view = state.activeView;
+    document.querySelectorAll("[data-view]").forEach((element) => {
+        const tab = /** @type {HTMLElement} */ (element);
+        const active = tab.dataset.view === view;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+    });
+    const isMap = view === "map";
+    dom.svg.toggleAttribute("hidden", isMap);
+    dom.graphFilterRow.hidden = isMap;
+    dom.mapView.hidden = !isMap;
+    dom.mapInfoRow.hidden = !isMap;
+    const copy = VIEW_COPY[view];
+    dom.viewSubMain.textContent = copy.main;
+    dom.viewSubNote.textContent = copy.note;
+    updateEditUi();
 }
 
 /**
@@ -86,7 +143,7 @@ export function renderLegend() {
         const button = /** @type {HTMLElement} */ (element);
         if (!shown.has(button.dataset.filter ?? "")) button.remove();
     });
-    dom.raceLegend.innerHTML = doc.races
+    const raceHtml = doc.races
         .map((race) => {
             const fill =
                 race.gradient && race.gradient.length >= 2
@@ -95,6 +152,19 @@ export function renderLegend() {
             return `<span class="race-legend-item"><i class="race-swatch" style="background:${esc(fill)};border-color:${esc(race.colors.stroke)}"></i>${esc(race.name)}</span>`;
         })
         .join("");
+    dom.raceLegend.innerHTML = raceHtml;
+    dom.mapRaceLegend.innerHTML = raceHtml;
+    renderMapStatus();
+}
+
+/** Updates the map toolbar count; cheap enough to run while dragging. */
+export function renderMapStatus() {
+    const doc = state.doc;
+    if (!doc) return;
+    const placed = doc.nodes.filter(hasMapPosition).length;
+    dom.mapStatus.textContent = placed
+        ? `已在地圖上標記 ${placed} / ${doc.nodes.length} 位人物`
+        : "尚未在地圖上標記任何人物";
 }
 
 export function syncFilterButtons() {

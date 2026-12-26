@@ -6,6 +6,8 @@
 import {
   FALLBACK_FACTION,
   FALLBACK_RACE,
+  MAP_H,
+  MAP_W,
   NODE_H,
   NODE_W,
   RELATION_TYPES,
@@ -60,6 +62,29 @@ function finite(value, min = -100000, max = 100000) {
 }
 
 /**
+ * Map position is optional; when present both axes must be valid map pixels.
+ * @param {{ mapX?: unknown, mapY?: unknown }} node
+ * @returns {boolean}
+ */
+function mapPositionValid(node) {
+  if (node.mapX === undefined && node.mapY === undefined) return true;
+  return finite(node.mapX, 0, MAP_W) && finite(node.mapY, 0, MAP_H);
+}
+
+/**
+ * @param {CharacterNode} node
+ * @returns {boolean}
+ */
+export function hasMapPosition(node) {
+  return (
+    typeof node.mapX === 'number' &&
+    Number.isFinite(node.mapX) &&
+    typeof node.mapY === 'number' &&
+    Number.isFinite(node.mapY)
+  );
+}
+
+/**
  * @param {unknown} colors
  * @returns {boolean}
  */
@@ -107,6 +132,9 @@ function assertNode(doc, node) {
   }
   if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
     throw new Error('全身照網址必須是文字');
+  }
+  if (!mapPositionValid(node)) {
+    throw new Error(`地圖座標無效：X 需介於 0–${MAP_W}、Y 需介於 0–${MAP_H}，且需同時填寫`);
   }
 }
 
@@ -242,6 +270,9 @@ export function validateDocument(doc) {
     if (!finite(node.x) || !finite(node.y)) return `人物「${node.name}」的座標無效`;
     if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
       return `人物「${node.name}」的全身照網址必須是文字`;
+    }
+    if (!mapPositionValid(node)) {
+      return `人物「${node.name}」的地圖座標無效（X 與 Y 需同時填寫，範圍 0–${MAP_W}／0–${MAP_H}）`;
     }
     nodeIds.add(node.id);
   }

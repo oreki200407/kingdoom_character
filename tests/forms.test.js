@@ -6,6 +6,7 @@ import {
 } from "../js/constants.js";
 import {
     imageFieldValue,
+    optionalNumber,
     requiredImageUrl,
     resolveImageUrl,
 } from "../js/forms.js";
@@ -44,6 +45,29 @@ test("imageFieldValue strips only the matching public directory", () => {
         "https://example.com/tim.png",
     );
     assert.equal(imageFieldValue(undefined, AVATAR_IMAGE_BASE), "");
+});
+
+test("optionalNumber allows blank input and rejects non-numeric input", () => {
+    assert.equal(
+        optionalNumber(formWith("mapX", ""), "mapX", "地圖 X 座標"),
+        undefined,
+    );
+    assert.equal(
+        optionalNumber(formWith("mapX", "  "), "mapX", "地圖 X 座標"),
+        undefined,
+    );
+    assert.equal(
+        optionalNumber(formWith("mapX", " 120.5 "), "mapX", "地圖 X 座標"),
+        120.5,
+    );
+    assert.equal(
+        optionalNumber(formWith("mapX", "0"), "mapX", "地圖 X 座標"),
+        0,
+    );
+    assert.throws(
+        () => optionalNumber(formWith("mapX", "abc"), "mapX", "地圖 X 座標"),
+        /必須是有效數字/,
+    );
 });
 
 test("resolveImageUrl prefixes bare filenames and keeps full URLs", () => {

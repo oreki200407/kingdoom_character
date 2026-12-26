@@ -6,7 +6,9 @@
 
 /** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("./types.js").ManagerKind} ManagerKind */
+/** @typedef {import("./types.js").ViewKind} ViewKind */
 /** @typedef {import("./graph.js").GraphView} GraphView */
+/** @typedef {import("./map.js").MapView} MapView */
 /** @typedef {"dark" | "light"} Theme */
 
 export const THEME_STORAGE_KEY = "kingdom-theme";
@@ -23,6 +25,7 @@ export const THEME_STORAGE_KEY = "kingdom-theme";
  * @property {string} activeFilter
  * @property {ManagerKind | null} manager
  * @property {Theme} theme
+ * @property {ViewKind} activeView
  */
 
 /** @type {AppState} */
@@ -37,6 +40,7 @@ export const state = {
     activeFilter: "all",
     manager: null,
     theme: initialTheme(),
+    activeView: "graph",
 };
 
 /** @type {GraphView | null} */
@@ -45,6 +49,14 @@ export let graph = null;
 /** @param {GraphView} value */
 export function setGraph(value) {
     graph = value;
+}
+
+/** @type {MapView | null} */
+export let mapView = null;
+
+/** @param {MapView} value */
+export function setMapView(value) {
+    mapView = value;
 }
 
 /** @param {KingdomDocument} doc */

@@ -9,15 +9,19 @@ import { renderProfileCard } from "./profile-card.js";
 import {
     applyTheme,
     graphState,
+    mapState,
     renderLegend,
+    renderMapStatus,
     showToast,
     syncFilterButtons,
+    syncViewUi,
     updateEditUi,
 } from "./render.js";
 import { flushEditSessionSave, scheduleEditSessionSave } from "./session.js";
-import { graph, snapshotOf, state } from "./state.js";
+import { graph, mapView, snapshotOf, state } from "./state.js";
 
 /** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("./types.js").ViewKind} ViewKind */
 
 /**
  * @typedef {Object} ApplyDocOptions
@@ -44,7 +48,9 @@ export function applyDoc(next, options = {}) {
     state.dirty = snapshotOf(next) !== state.baselineSnapshot;
     scheduleEditSessionSave();
     if (!options.transient) renderLegend();
+    else renderMapStatus();
     graph?.update(graphState());
+    mapView?.update(mapState());
     updateEditUi();
     if (!options.transient) {
         renderProfileCard();
@@ -60,6 +66,7 @@ export function renderEverything() {
     syncFilterButtons();
     dom.search.value = state.search;
     graph?.update(graphState());
+    mapView?.update(mapState());
     updateEditUi();
     renderProfileCard();
     if (state.manager) renderManager();
@@ -67,6 +74,22 @@ export function renderEverything() {
 
 export function refreshGraphOnly() {
     graph?.update(graphState());
+    mapView?.update(mapState());
+}
+
+/**
+ * @param {ViewKind} view
+ */
+export function setActiveView(view) {
+    if (state.activeView === view) return;
+    state.activeView = view;
+    syncViewUi();
+    if (view === "map") mapView?.show();
+    const percent =
+        view === "map"
+            ? mapView?.getZoomPercent()
+            : graph?.getZoomPercent();
+    dom.zoomValue.textContent = `${percent ?? 100}%`;
 }
 
 /**

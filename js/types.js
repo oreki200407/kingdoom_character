@@ -33,6 +33,8 @@
  * @property {string} note
  * @property {string} [image]
  * @property {string} [fullBodyImage]
+ * @property {number} [mapX] World map X in native map pixels (0–MAP_W)
+ * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
  */
 
 /**
@@ -95,11 +97,23 @@
  */
 
 /**
+ * @typedef {"graph" | "map"} ViewKind
+ */
+
+/**
  * @typedef {Object} GraphState
  * @property {KingdomDocument | null} doc
  * @property {string | null} selectedId
  * @property {string} activeFilter
  * @property {string} search
+ * @property {boolean} editMode
+ * @property {boolean} dark
+ */
+
+/**
+ * @typedef {Object} MapState
+ * @property {KingdomDocument | null} doc
+ * @property {string | null} selectedId
  * @property {boolean} editMode
  * @property {boolean} dark
  */

@@ -9,14 +9,17 @@ import { openPanelEditor } from "./editors.js";
 import { GraphView } from "./graph.js";
 import { hydrateIcons } from "./icons.js";
 import { openManager } from "./managers.js";
+import { MapView } from "./map.js";
 import * as model from "./model.js";
 import { renderProfileCard } from "./profile-card.js";
 import {
     applyTheme,
     graphState,
+    mapState,
     renderLegend,
     showToast,
     syncFilterButtons,
+    syncViewUi,
     updateEditUi,
 } from "./render.js";
 import {
@@ -27,7 +30,9 @@ import {
 import {
     THEME_STORAGE_KEY,
     graph,
+    mapView,
     setGraph,
+    setMapView,
     snapshotOf,
     state,
 } from "./state.js";
@@ -36,8 +41,11 @@ import {
     exportJson,
     refreshGraphOnly,
     selectNode,
+    setActiveView,
     toggleEditMode,
 } from "./store.js";
+
+/** @typedef {import("./types.js").ViewKind} ViewKind */
 
 /* --------------------------------- Boot ---------------------------------- */
 
@@ -45,7 +53,7 @@ import {
  * @param {string} message
  */
 function showStateError(message) {
-    dom.stateTitle.textContent = "無法載入角色關係圖";
+    dom.stateTitle.textContent = "無法載入通用圖表";
     dom.stateMessage.textContent = message;
     dom.stateMessage.hidden = false;
     dom.stateRetry.hidden = false;
@@ -96,6 +104,32 @@ function initGraph() {
                 openPanelEditor(panel, false);
             },
             onZoomChange(percent) {
+                if (state.activeView !== "graph") return;
+                dom.zoomValue.textContent = `${percent}%`;
+            },
+        }),
+    );
+}
+
+function initMap() {
+    setMapView(
+        new MapView(dom.mapView, {
+            onSelect(id) {
+                selectNode(id, { toggle: true });
+            },
+            onNodeMove(id, mapX, mapY) {
+                const doc = state.doc;
+                if (!doc) return;
+                const next = {
+                    ...doc,
+                    nodes: doc.nodes.map((node) =>
+                        node.id === id ? { ...node, mapX, mapY } : node,
+                    ),
+                };
+                applyDoc(next, { transient: true });
+            },
+            onZoomChange(percent) {
+                if (state.activeView !== "map") return;
                 dom.zoomValue.textContent = `${percent}%`;
             },
         }),
@@ -103,7 +137,7 @@ function initGraph() {
 }
 
 async function boot() {
-    dom.stateTitle.textContent = "正在載入角色關係圖…";
+    dom.stateTitle.textContent = "正在載入通用圖表…";
     dom.stateMessage.hidden = true;
     dom.stateRetry.hidden = true;
     dom.stateScreen.hidden = false;
@@ -154,14 +188,16 @@ async function boot() {
         state.activeFilter = "all";
 
         if (!graph) initGraph();
+        if (!mapView) initMap();
         applyTheme();
         dom.stateScreen.hidden = true;
         dom.app.hidden = false;
         renderLegend();
         syncFilterButtons();
         dom.search.value = "";
+        syncViewUi();
         graph?.update(graphState(), { fit: true });
-        updateEditUi();
+        mapView?.update(mapState(), { fit: true });
         renderProfileCard();
         if (savedSession) {
             flushEditSessionSave();
@@ -234,12 +270,67 @@ dom.search.addEventListener("input", () => {
     refreshGraphOnly();
 });
 
+/* ---- View tabs ---- */
+
+/**
+ * @param {string | undefined} value
+ * @returns {ViewKind}
+ */
+function viewFromValue(value) {
+    return value === "map" ? "map" : "graph";
+}
+
+dom.viewTabs.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const tab = event.target.closest("[data-view]");
+    if (!(tab instanceof HTMLElement)) return;
+    setActiveView(viewFromValue(tab.dataset.view));
+});
+
+dom.viewTabs.addEventListener("keydown", (event) => {
+    if (
+        event.key !== "ArrowLeft" &&
+        event.key !== "ArrowRight" &&
+        event.key !== "Home" &&
+        event.key !== "End"
+    ) {
+        return;
+    }
+    const tabs = Array.from(dom.viewTabs.querySelectorAll("[data-view]")).map(
+        (element) => /** @type {HTMLElement} */ (element),
+    );
+    if (!tabs.length) return;
+    const current =
+        event.target instanceof Element
+            ? event.target.closest("[data-view]")
+            : null;
+    const currentIndex = tabs.findIndex((tab) => tab === current);
+    let nextIndex = currentIndex < 0 ? 0 : currentIndex;
+    if (event.key === "ArrowRight") {
+        nextIndex = (nextIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+        nextIndex = (nextIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+        nextIndex = 0;
+    } else if (event.key === "End") {
+        nextIndex = tabs.length - 1;
+    }
+    event.preventDefault();
+    const next = tabs[nextIndex];
+    next.focus();
+    setActiveView(viewFromValue(next.dataset.view));
+});
+
 /* ---- Zoom, theme & edit controls ---- */
 
-dom.zoomIn.addEventListener("click", () => graph?.zoomIn());
-dom.zoomOut.addEventListener("click", () => graph?.zoomOut());
+function activeCanvas() {
+    return state.activeView === "map" ? mapView : graph;
+}
+
+dom.zoomIn.addEventListener("click", () => activeCanvas()?.zoomIn());
+dom.zoomOut.addEventListener("click", () => activeCanvas()?.zoomOut());
 dom.resetView.addEventListener("click", () => {
-    graph?.resetView();
+    activeCanvas()?.resetView();
     showToast("已重設視野");
 });
 
@@ -268,6 +359,7 @@ window.addEventListener("keydown", (event) => {
         setAddMenuOpen(false);
         return;
     }
+    if (state.activeView === "map" && mapView?.cancelPlacing()) return;
     if (!state.selectedId) return;
     if (document.querySelector("dialog[open]")) return;
     selectNode(null);
