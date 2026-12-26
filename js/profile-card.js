@@ -83,8 +83,8 @@ export function renderProfileCard() {
         state.editMode && model.hasMapPosition(node)
             ? `<button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(node.id)}">${icon("delete")}從地圖移除</button>`
             : "";
-    const actions = state.editMode
-        ? `<div class="profile-card__actions">
+    const editActions = state.editMode
+        ? `<div class="profile-card__name-actions">
          <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(node.id)}">${icon("edit")}編輯人物</button>
          ${removeMapButton}
        </div>`
@@ -135,13 +135,13 @@ export function renderProfileCard() {
       <div class="profile-card__kicker">CHARACTER PROFILE</div>
       <div class="profile-card__name-row">
         <h2 class="profile-card__name">${esc(node.name)}</h2>
-        ${fullPhoto}
+        ${editActions}
       </div>
       <div class="profile-card__role">${esc(node.role || "未填寫身分")}</div>
       <div class="profile-card__badges">${badges}</div>
     </div>
+    ${fullPhoto ? `<div class="profile-card__fullphoto">${fullPhoto}</div>` : ""}
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
-    ${actions}
     <section class="profile-card__section">
       ${relationsHead}
       <div class="profile-card__relations" id="profile-relations-list"${relationsExpanded ? "" : " hidden"}>${relationHtml}</div>

@@ -730,6 +730,20 @@ body.dark .race-swatch {
   white-space: nowrap;
 }
 
+.profile-card__name-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-card__fullphoto {
+  display: flex;
+  flex: none;
+  margin-top: 12px;
+}
+
 .profile-card__desc {
   margin: 14px 0 0;
   font-size: 13px;
@@ -737,6 +751,10 @@ body.dark .race-swatch {
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.profile-card__fullphoto + .profile-card__desc {
+  margin-top: 10px;
 }
 
 .profile-card__fullbody-btn {
@@ -838,19 +856,6 @@ dialog.dialog--fullbody {
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--muted);
-}
-
-.profile-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.profile-card__actions .btn {
-  height: 32px;
 }
 
 .profile-card__empty {
@@ -2149,7 +2154,6 @@ body.edit-mode .panel-subtitle--edit {
 }
 
 .profile-card__head,
-.profile-card__actions,
 .profile-card__section {
   flex: none;
 }
