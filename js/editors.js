@@ -1251,7 +1251,7 @@ export function openRaceEditor(race, isNew) {
  */
 export function openYearEditor(year, isNew, onCreated) {
     const html = `
-    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份選擇器後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個顯示年份。</p>
+    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份圖層分頁後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個顯示年份。</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
       ${inputField("年號", "era", year.era, { placeholder: "例如：聖曆" })}

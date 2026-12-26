@@ -29,7 +29,7 @@ export function isMobileViewport() {
  * @property {string | null} selectedId
  * @property {string | null} activeYearId
  * @property {string} search
- * @property {string} activeFilter
+ * @property {Set<string>} activeFilters
  * @property {ManagerKind | null} manager
  * @property {string | null} edgeManagerNodeId
  * @property {Theme} theme
@@ -46,7 +46,7 @@ export const state = {
     selectedId: null,
     activeYearId: null,
     search: "",
-    activeFilter: "all",
+    activeFilters: new Set(),
     manager: null,
     edgeManagerNodeId: null,
     theme: initialTheme(),

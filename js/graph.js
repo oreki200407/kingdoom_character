@@ -203,7 +203,7 @@ export class GraphView {
     this.state = {
       doc: null,
       selectedId: null,
-      activeFilter: 'all',
+      activeFilters: new Set(),
       search: '',
       editMode: false,
       dark: true,
@@ -315,7 +315,7 @@ export class GraphView {
   /* ----------------------------- Rendering ------------------------------ */
 
   render() {
-    const { doc, selectedId, activeFilter, search, editMode, dark } = this.state;
+    const { doc, selectedId, activeFilters, search, editMode, dark } = this.state;
     if (!doc) return;
     const query = search.trim().toLowerCase();
     const positions = nodePositionMap(doc);
@@ -336,12 +336,13 @@ export class GraphView {
       }
     }
 
+    const hasTypeFilter = activeFilters.size > 0;
     /** @type {Set<string> | null} */
     let filterNodes = null;
-    if (activeFilter !== 'all') {
+    if (hasTypeFilter) {
       filterNodes = new Set();
       for (const edge of doc.edges) {
-        if (edge.type === activeFilter) {
+        if (activeFilters.has(edge.type)) {
           filterNodes.add(edge.from);
           filterNodes.add(edge.to);
         }
@@ -356,7 +357,7 @@ export class GraphView {
      * @param {RelationEdge} edge
      */
     const edgeIsDim = (edge) => {
-      const passesFilter = activeFilter === 'all' || edge.type === activeFilter;
+      const passesFilter = !hasTypeFilter || activeFilters.has(edge.type);
       /** @type {CharacterNode | undefined} */
       const from = nodeById[edge.from];
       /** @type {CharacterNode | undefined} */
