@@ -44,13 +44,14 @@ export const dom = {
     exportJson: /** @type {HTMLButtonElement} */ (byId("export-json")),
     search: /** @type {HTMLInputElement} */ (byId("search")),
     themeToggle: /** @type {HTMLButtonElement} */ (byId("theme-toggle")),
+    yearSelect: /** @type {HTMLSelectElement} */ (byId("year-select")),
     managerDialog: /** @type {HTMLDialogElement} */ (byId("manager-dialog")),
+    edgeManagerDialog: /** @type {HTMLDialogElement} */ (
+        byId("edge-manager-dialog")
+    ),
     editorDialog: /** @type {HTMLDialogElement} */ (byId("editor-dialog")),
     previewDialog: /** @type {HTMLDialogElement} */ (byId("preview-dialog")),
     previewStage: byId("preview-stage"),
-    fullbodyDialog: /** @type {HTMLDialogElement} */ (byId("fullbody-dialog")),
-    fullbodyImage: /** @type {HTMLImageElement} */ (byId("fullbody-image")),
-    fullbodyTitle: byId("fullbody-title"),
     addMenuWrap: byId("add-menu-wrap"),
     addMenuToggle: /** @type {HTMLButtonElement} */ (byId("add-menu-toggle")),
     addMenu: byId("add-menu"),

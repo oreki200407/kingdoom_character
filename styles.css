@@ -1,5 +1,5 @@
 /* ==========================================================================
-   亡國之戰 · 通用圖表 — Application styles
+   亡國之戰 · 劇情圖表 — Application styles
    Plain CSS, no external fonts or assets.
    Light tokens on :root, dark overrides on body.dark.
    ========================================================================== */
@@ -701,6 +701,13 @@ body.dark .race-swatch {
   overflow-wrap: anywhere;
 }
 
+.badge--year {
+  border-color: var(--focus-border);
+  background: var(--group-fill);
+  color: var(--ink-soft);
+  font-weight: 750;
+}
+
 .profile-card__role {
   margin: 0;
   font-size: 12.5px;
@@ -730,6 +737,22 @@ body.dark .race-swatch {
   white-space: nowrap;
 }
 
+.profile-card__name-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-card__photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+  margin-top: 12px;
+}
+
 .profile-card__desc {
   margin: 14px 0 0;
   font-size: 13px;
@@ -739,12 +762,15 @@ body.dark .race-swatch {
   overflow-wrap: anywhere;
 }
 
-.profile-card__fullbody-btn {
+.profile-card__photo-actions + .profile-card__desc {
+  margin-top: 10px;
+}
+
+.profile-card__image-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: center;
   flex: none;
   height: 30px;
   padding: 0 14px;
@@ -762,12 +788,12 @@ body.dark .race-swatch {
   transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
 
-.profile-card__fullbody-btn > span {
+.profile-card__image-btn > span {
   position: relative;
   z-index: 1;
 }
 
-.profile-card__fullbody-btn::before {
+.profile-card__image-btn::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -778,18 +804,18 @@ body.dark .race-swatch {
   animation: lbShine 3.5s ease-in-out infinite;
 }
 
-.profile-card__fullbody-btn:hover {
+.profile-card__image-btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.05) saturate(1.08);
   box-shadow: 0 9px 22px rgba(20, 184, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-.profile-card__fullbody-btn:active {
+.profile-card__image-btn:active {
   transform: translateY(0);
   filter: brightness(0.97);
 }
 
-.profile-card__fullbody-btn:focus-visible {
+.profile-card__image-btn:focus-visible {
   outline: 2px solid var(--focus-border);
   outline-offset: 2px;
 }
@@ -801,27 +827,6 @@ body.dark .race-swatch {
   100% {
     background-position: -100% 0;
   }
-}
-
-/* Full-body photo modal opened from the profile card */
-dialog.dialog--fullbody {
-  width: min(620px, calc(100vw - 28px));
-}
-
-.fullbody-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 220px;
-  background: var(--soft);
-}
-
-.fullbody-image {
-  display: block;
-  max-width: 100%;
-  max-height: 68vh;
-  object-fit: contain;
-  border-radius: 10px;
 }
 
 .profile-card__section {
@@ -838,19 +843,6 @@ dialog.dialog--fullbody {
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--muted);
-}
-
-.profile-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.profile-card__actions .btn {
-  height: 32px;
 }
 
 .profile-card__empty {
@@ -896,43 +888,10 @@ dialog.dialog--fullbody {
 .link-item__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   flex-wrap: wrap;
   min-width: 0;
-}
-
-.link-actions {
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
-  align-items: center;
-}
-
-.link-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3px 7px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.link-action:hover {
-  background: var(--group-fill);
-  border-color: var(--line-strong);
-}
-
-.link-action:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
 }
 
 /* ---------- SVG canvas content ---------- */
@@ -2005,11 +1964,6 @@ dialog.dialog--wide {
   width: min(760px, calc(100vw - 28px));
 }
 
-.link-item > .link-actions {
-  justify-content: flex-end;
-  margin-top: 6px;
-}
-
 .link-item__arrow {
   display: inline-flex;
   align-items: center;
@@ -2075,12 +2029,6 @@ body.edit-mode .node {
 
 body.edit-mode .graph-svg {
   cursor: grab;
-}
-
-@media (max-width: 650px) {
-  .link-item > .link-actions {
-    justify-content: flex-start;
-  }
 }
 
 /* ---------- Plain-JS static version additions ---------- */
@@ -2193,7 +2141,6 @@ body.edit-mode .panel-subtitle--edit {
 }
 
 .profile-card__head,
-.profile-card__actions,
 .profile-card__section {
   flex: none;
 }
@@ -2350,14 +2297,30 @@ body.edit-mode .panel-subtitle--edit {
   font-size: 12px;
 }
 
-/* ---------- View tabs (relationship graph / world map) ---------- */
-.view-tabs {
+/* ---------- Header title + view switch (relationship graph / world map) ---------- */
+.top__title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 8px 20px;
+  gap: 10px 18px;
+  margin: 7px 0 5px;
+  min-width: 0;
+}
+
+.top__title-row h1 {
+  margin: 0;
+}
+
+.view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
   background: var(--soft);
-  border-bottom: 1px solid var(--line);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -2369,37 +2332,34 @@ body.edit-mode .panel-subtitle--edit {
 .view-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex: none;
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid transparent;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .view-tab .icon {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .view-tab:hover {
   color: var(--ink);
-  background: var(--panel-2);
 }
 
 .view-tab.active {
   color: var(--ink);
   background: var(--panel);
-  border-color: var(--line-strong);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0 0 1px var(--line-strong), 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 
 .view-tab:focus-visible {
@@ -2668,13 +2628,13 @@ body.edit-mode .panel-subtitle--edit {
 
 @media (max-width: 650px) {
   .view-tabs {
-    padding: 8px 10px;
+    padding: 3px;
   }
 
   .view-tab {
-    height: 34px;
-    padding: 0 13px;
-    font-size: 12.5px;
+    height: 28px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 
   .map-empty {
@@ -2692,5 +2652,261 @@ body.edit-mode .panel-subtitle--edit {
 
   .map-tray__tip {
     display: none;
+  }
+}
+
+/* ---------- Profile card collapsible relations & edge manager ---------- */
+.profile-card__section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-card__relations-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -3px 0 -3px -6px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.profile-card__relations-toggle:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.profile-card__relations-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.profile-card__relations-chevron {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.15s ease;
+}
+
+.profile-card__relations-chevron .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.profile-card__relations-toggle[aria-expanded="true"] .profile-card__relations-chevron {
+  transform: rotate(180deg);
+}
+
+.profile-card__edges-btn {
+  flex: none;
+  margin-left: auto;
+}
+
+.profile-card__relations {
+  margin-top: 8px;
+}
+
+/* ---------- Node editor sections ---------- */
+.form-section {
+  margin: 0 0 14px;
+  padding: 14px 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+
+.form-section:last-child {
+  margin-bottom: 0;
+}
+
+.form-section__title {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+.editor-section__action {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.editor-section__action .dialog__hint {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+/* ---------- Edge manager dialog ---------- */
+dialog.dialog--edge-manager {
+  width: min(600px, calc(100vw - 28px));
+}
+
+.edge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.edge-row__arrow {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  font-size: 14px;
+}
+
+.edge-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edge-row__other {
+  font-weight: 750;
+}
+
+.edge-row__sep {
+  margin: 0 6px;
+  color: var(--faint);
+}
+
+.edge-row__label {
+  color: var(--muted);
+}
+
+.edge-row__actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+/* ---------- Timeline year picker & per-year editor ---------- */
+.year-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 3px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.year-picker__label {
+  letter-spacing: 0.04em;
+}
+
+.year-picker select {
+  height: 28px;
+  max-width: 190px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.year-picker select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.year-picker-field {
+  margin-bottom: 10px;
+  max-width: 320px;
+}
+
+.year-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.year-panel {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.year-panel__options {
+  gap: 10px;
+}
+
+.year-panel__options .form-check {
+  padding: 0;
+}
+
+.year-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.year-check-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+}
+
+.year-check-list .form-check {
+  padding: 2px 0;
+  font-size: 12.5px;
+}
+
+.year-check-list input:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (max-width: 650px) {
+  .year-picker select {
+    max-width: 140px;
   }
 }

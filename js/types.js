@@ -21,6 +21,27 @@
  */
 
 /**
+ * A global timeline year; array order in the document is chronological.
+ * @typedef {Object} StoryYear
+ * @property {string} id
+ * @property {string} name
+ */
+
+/**
+ * Per-year overrides for one character. Omitted fields fall back to the node's
+ * base values.
+ * @typedef {Object} CharacterYearData
+ * @property {string} [age]
+ * @property {string} [role]
+ * @property {string} [note]
+ * @property {string} [faction]
+ * @property {string} [image]
+ * @property {string} [fullBodyImage]
+ * @property {string} [threeViewImage]
+ * @property {boolean} [hidden] Character is absent in this year
+ */
+
+/**
  * @typedef {Object} CharacterNode
  * @property {string} id
  * @property {string} name
@@ -33,8 +54,10 @@
  * @property {string} note
  * @property {string} [image]
  * @property {string} [fullBodyImage]
+ * @property {string} [threeViewImage]
  * @property {number} [mapX] World map X in native map pixels (0–MAP_W)
  * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
+ * @property {Record<string, CharacterYearData>} [years] Keyed by year id
  */
 
 /**
@@ -48,6 +71,7 @@
  * @property {boolean} [both]
  * @property {Anchor} [anchorFrom]
  * @property {Anchor} [anchorTo]
+ * @property {string[]} [years] Year ids where the edge appears; empty/omitted = all years
  */
 
 /**
@@ -90,10 +114,11 @@
  * @property {Faction[]} factions
  * @property {Race[]} races
  * @property {RelationColors} relationColors
+ * @property {StoryYear[]} [years] Global timeline years in chronological order
  */
 
 /**
- * @typedef {"members" | "factions" | "races" | "panels"} ManagerKind
+ * @typedef {"members" | "factions" | "races" | "panels" | "years"} ManagerKind
  */
 
 /**

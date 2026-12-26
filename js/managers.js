@@ -3,10 +3,12 @@
  * add / edit / delete actions triggered from them.
  */
 import {
+    deleteEdgeWithConfirm,
     deleteFactionWithConfirm,
     deleteNodeWithConfirm,
     deletePanelWithConfirm,
     deleteRaceWithConfirm,
+    deleteYearWithConfirm,
     openAddNode,
     openAddPanel,
 } from "./actions.js";
@@ -17,16 +19,20 @@ import {
 } from "./constants.js";
 import { dom } from "./dom.js";
 import {
+    openEdgeEditor,
     openFactionEditor,
+    openNewEdge,
     openNodeEditor,
     openPanelEditor,
     openRaceEditor,
+    openYearEditor,
 } from "./editors.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
 
+/** @typedef {import("./types.js").CharacterNode} CharacterNode */
 /** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("./types.js").ManagerKind} ManagerKind */
 
@@ -123,6 +129,31 @@ function managerView(kind, doc) {
                 .join(""),
         };
     }
+    if (kind === "years") {
+        const years = doc.years ?? [];
+        return {
+            title: `年份列表 · ${years.length}`,
+            addLabel: "新增年份",
+            empty: "目前沒有任何年份。新增後可在工具列切換不同時間線檢視。",
+            rows: years
+                .map((year) => {
+                    const nodeCount = doc.nodes.filter(
+                        (node) => node.years && year.id in node.years,
+                    ).length;
+                    const edgeCount = doc.edges.filter((edge) =>
+                        edge.years?.includes(year.id),
+                    ).length;
+                    return `<div class="manager-row">
+          <div class="manager-row__main">
+            <div class="manager-row__title">${esc(year.name)} <span class="manager-row__id">${esc(year.id)}</span></div>
+            <div class="manager-row__meta">${nodeCount} 位人物有年份設定 · ${edgeCount} 條連線限定</div>
+          </div>
+          ${actions(year.id, year.name)}
+        </div>`;
+                })
+                .join(""),
+        };
+    }
     return {
         title: `陣營方框列表 · ${doc.panels.length}`,
         addLabel: "新增方框",
@@ -213,6 +244,18 @@ function handleManagerAction(action, id) {
                 true,
             );
         if (kind === "panels") openAddPanel();
+        if (kind === "years") {
+            openYearEditor(
+                {
+                    id: model.uniqueId(
+                        "year-",
+                        (doc.years ?? []).map((item) => item.id),
+                    ),
+                    name: "",
+                },
+                true,
+            );
+        }
         return;
     }
     if (action === "edit") {
@@ -228,6 +271,9 @@ function handleManagerAction(action, id) {
         } else if (kind === "panels") {
             const panel = doc.panels.find((item) => item.id === id);
             if (panel) openPanelEditor(panel, false);
+        } else if (kind === "years") {
+            const year = (doc.years ?? []).find((item) => item.id === id);
+            if (year) openYearEditor(year, false);
         }
         return;
     }
@@ -244,6 +290,9 @@ function handleManagerAction(action, id) {
         } else if (kind === "panels") {
             const panel = doc.panels.find((item) => item.id === id);
             if (panel) deletePanelWithConfirm(panel);
+        } else if (kind === "years") {
+            const year = (doc.years ?? []).find((item) => item.id === id);
+            if (year) deleteYearWithConfirm(year);
         }
     }
 }
@@ -266,4 +315,124 @@ dom.managerDialog.addEventListener("cancel", (event) => {
 dom.managerDialog.addEventListener("close", () => {
     state.manager = null;
     dom.managerDialog.innerHTML = "";
+});
+
+/* ---- Edge manager dialog (opened from the profile card or node editor) --- */
+
+export function renderEdgeManager() {
+    const nodeId = state.edgeManagerNodeId;
+    const rawDoc = state.doc;
+    if (!nodeId || !rawDoc) return;
+    const doc = model.viewDocument(rawDoc, state.activeYearId);
+    const node = doc.nodes.find((item) => item.id === nodeId);
+    if (!node) {
+        closeEdgeManager();
+        return;
+    }
+    const relations = model.relatedEdges(doc, node.id);
+    /** @type {Record<string, CharacterNode | undefined>} */
+    const nodeById = Object.fromEntries(
+        doc.nodes.map((item) => [item.id, item]),
+    );
+    const canAdd = doc.nodes.length >= 2;
+    const activeYear = model.activeYearOf(rawDoc, state.activeYearId);
+    const rows = relations
+        .map((edge) => {
+            const outgoing = edge.from === node.id;
+            const otherId = outgoing ? edge.to : edge.from;
+            const otherName = nodeById[otherId]?.name ?? "未知角色";
+            const arrowIcon = edge.both
+                ? "swap_horiz"
+                : outgoing
+                  ? "arrow_forward"
+                  : "arrow_back";
+            const color = doc.relationColors[edge.type];
+            const summary = `${otherName} — ${edge.label}`;
+            return `<div class="edge-row">
+        <span class="edge-row__arrow" style="color:${esc(color)}">${icon(arrowIcon)}</span>
+        <span class="edge-row__text" title="${esc(summary)}"><span class="edge-row__other">${esc(otherName)}</span><span class="edge-row__sep">·</span><span class="edge-row__label">${esc(edge.label)}</span></span>
+        <span class="edge-row__actions">
+          <button class="btn small" type="button" data-edge-action="edit" data-edge-id="${esc(edge.id)}">編輯</button>
+          <button class="btn small danger" type="button" data-edge-action="delete" data-edge-id="${esc(edge.id)}">刪除</button>
+        </span>
+      </div>`;
+        })
+        .join("");
+    const title = `編輯連線｜${node.name}`;
+    const hintParts = [];
+    if (activeYear) {
+        hintParts.push(
+            `目前顯示「${activeYear.name}」的連線；新增連線會預設只套用此年份。`,
+        );
+    }
+    hintParts.push(
+        canAdd
+            ? "點選連線右側按鈕即可編輯或刪除；修改會立即套用。"
+            : "至少需要兩位成員才能新增連線；修改會立即套用。",
+    );
+    dom.edgeManagerDialog.setAttribute("aria-label", title);
+    dom.edgeManagerDialog.innerHTML = `
+    <div class="dialog__head">
+      <h2 class="dialog__title">${esc(title)}</h2>
+      <button class="dialog__close" type="button" data-edge-close aria-label="關閉">${icon("close")}</button>
+    </div>
+    <div class="dialog__body">
+      <p class="dialog__hint">${esc(hintParts.join(" "))}</p>
+      ${
+          relations.length
+              ? `<div class="edge-list">${rows}</div>`
+              : '<div class="empty-state">目前沒有其他連線。</div>'
+      }
+    </div>
+    <div class="dialog__foot">
+      <button class="btn" type="button" data-edge-close>關閉</button>
+      <button class="btn primary" type="button" data-edge-action="add"${canAdd ? "" : " disabled"}>${icon("add")}新增連線</button>
+    </div>`;
+}
+
+/**
+ * @param {string} nodeId
+ */
+export function openEdgeManager(nodeId) {
+    const doc = state.doc;
+    if (!doc || !doc.nodes.some((item) => item.id === nodeId)) return;
+    state.edgeManagerNodeId = nodeId;
+    renderEdgeManager();
+    if (!dom.edgeManagerDialog.open) dom.edgeManagerDialog.showModal();
+}
+
+export function closeEdgeManager() {
+    state.edgeManagerNodeId = null;
+    if (dom.edgeManagerDialog.open) dom.edgeManagerDialog.close();
+    dom.edgeManagerDialog.innerHTML = "";
+}
+
+dom.edgeManagerDialog.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest("[data-edge-close]")) {
+        closeEdgeManager();
+        return;
+    }
+    const button = /** @type {HTMLElement | null} */ (
+        event.target.closest("[data-edge-action]")
+    );
+    const doc = state.doc;
+    const nodeId = state.edgeManagerNodeId;
+    if (!button || !doc || !nodeId) return;
+    const action = button.dataset.edgeAction;
+    if (action === "add") {
+        openNewEdge(nodeId);
+        return;
+    }
+    const edge = doc.edges.find((item) => item.id === button.dataset.edgeId);
+    if (!edge) return;
+    if (action === "edit") openEdgeEditor(edge, false);
+    if (action === "delete") deleteEdgeWithConfirm(edge);
+});
+dom.edgeManagerDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+});
+dom.edgeManagerDialog.addEventListener("close", () => {
+    state.edgeManagerNodeId = null;
+    dom.edgeManagerDialog.innerHTML = "";
 });

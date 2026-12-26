@@ -3,15 +3,15 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content="亡國之戰通用圖表：角色關係圖與世界地圖" />
-        <title>亡國之戰｜通用圖表</title>
+        <meta name="description" content="《亡國之戰》．劇情圖表：角色關係圖與世界地圖" />
+        <title>《亡國之戰》．劇情圖表</title>
         <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
         <link rel="stylesheet" href="./styles.css" />
     </head>
     <body class="dark">
         <div id="state-screen" class="state-screen">
             <div class="state-card">
-                <h1 id="state-title">正在載入通用圖表…</h1>
+                <h1 id="state-title">正在載入劇情圖表…</h1>
                 <p id="state-message" class="dialog__hint" hidden></p>
                 <button
                     id="state-retry"
@@ -27,7 +27,39 @@
         <div id="app" hidden>
             <header class="top">
                 <div class="top__main">
-                    <h1>亡國之戰 · 通用圖表</h1>
+                    <div class="top__title-row">
+                        <h1>《亡國之戰》．劇情圖表</h1>
+                        <nav
+                            class="view-tabs"
+                            id="view-tabs"
+                            role="tablist"
+                            aria-label="圖表類型"
+                        >
+                            <button
+                                class="view-tab active"
+                                type="button"
+                                role="tab"
+                                id="tab-graph"
+                                data-view="graph"
+                                aria-selected="true"
+                                aria-controls="graph"
+                            >
+                                <span data-icon="share"></span>角色關係圖
+                            </button>
+                            <button
+                                class="view-tab"
+                                type="button"
+                                role="tab"
+                                id="tab-map"
+                                data-view="map"
+                                aria-selected="false"
+                                aria-controls="map-view"
+                                tabindex="-1"
+                            >
+                                <span data-icon="map"></span>世界地圖
+                            </button>
+                        </nav>
+                    </div>
                     <p class="sub">
                         <span class="sub-line" id="view-sub-main"
                             >點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按
@@ -46,37 +78,6 @@
                     >WEBTOON 漫畫</a
                 >
             </header>
-
-            <nav
-                class="view-tabs"
-                id="view-tabs"
-                role="tablist"
-                aria-label="圖表分頁"
-            >
-                <button
-                    class="view-tab active"
-                    type="button"
-                    role="tab"
-                    id="tab-graph"
-                    data-view="graph"
-                    aria-selected="true"
-                    aria-controls="graph"
-                >
-                    <span data-icon="share"></span>角色關係圖
-                </button>
-                <button
-                    class="view-tab"
-                    type="button"
-                    role="tab"
-                    id="tab-map"
-                    data-view="map"
-                    aria-selected="false"
-                    aria-controls="map-view"
-                    tabindex="-1"
-                >
-                    <span data-icon="map"></span>世界地圖
-                </button>
-            </nav>
 
             <nav class="toolbar" aria-label="圖表工具">
                 <div class="toolbar-row controls-row">
@@ -111,6 +112,10 @@
                         <span data-icon="light_mode"></span>
                         淺色模式
                     </button>
+                    <label class="year-picker" id="year-picker">
+                        <span class="year-picker__label">年份</span>
+                        <select id="year-select" aria-label="檢視年份"></select>
+                    </label>
                     <span
                         class="save-status saved"
                         id="edit-status"
@@ -167,6 +172,14 @@
                                 data-manager="panels"
                             >
                                 方框
+                            </button>
+                            <button
+                                class="export-menu__item"
+                                type="button"
+                                role="menuitem"
+                                data-manager="years"
+                            >
+                                年份
                             </button>
                         </div>
                     </div>
@@ -280,35 +293,15 @@
             aria-label="資料列表"
         ></dialog>
         <dialog
+            id="edge-manager-dialog"
+            class="dialog dialog--edge-manager"
+            aria-label="編輯連線"
+        ></dialog>
+        <dialog
             id="editor-dialog"
             class="dialog"
             aria-label="編輯資料"
         ></dialog>
-        <dialog
-            id="fullbody-dialog"
-            class="dialog dialog--fullbody"
-            aria-label="全身照"
-        >
-            <div class="dialog__head">
-                <h2 class="dialog__title" id="fullbody-title">全身照</h2>
-                <button
-                    class="dialog__close"
-                    type="button"
-                    data-fullbody-close
-                    aria-label="關閉"
-                >
-                    <span data-icon="close"></span>
-                </button>
-            </div>
-            <div class="dialog__body fullbody-body">
-                <img class="fullbody-image" id="fullbody-image" alt="" />
-            </div>
-            <div class="dialog__foot">
-                <button class="btn" type="button" data-fullbody-close>
-                    關閉
-                </button>
-            </div>
-        </dialog>
         <dialog
             id="preview-dialog"
             class="dialog dialog--preview"
@@ -334,6 +327,15 @@
                         aria-selected="false"
                     >
                         全身照
+                    </button>
+                    <button
+                        class="preview-tab"
+                        type="button"
+                        role="tab"
+                        data-preview-tab="threeview"
+                        aria-selected="false"
+                    >
+                        三視圖
                     </button>
                 </div>
                 <button
@@ -397,7 +399,7 @@
                     </ol>
                     <p>
                         匯出的 JSON
-                        包含人物座標（關係圖與世界地圖）、角色介紹、連線與端點、方框位置尺寸、陣營、種族及配色，也可以直接用文字編輯器手動修改。
+                        包含人物座標（關係圖與世界地圖）、角色介紹、連線與端點、方框位置尺寸、陣營、種族、年份設定及配色，也可以直接用文字編輯器手動修改。
                     </p>
 
                     <h3>世界地圖</h3>
@@ -405,6 +407,11 @@
                         切換到「世界地圖」分頁可查看人物在地圖上的相對位置。縮小時以種族顏色圓點標示，放大後改為圓形人物頭貼；點選人物即可開啟角色資訊卡。人物的地圖位置存在
                         <code>mapX</code>、<code>mapY</code>（以地圖左上角為原點，範圍
                         0–802）；編輯模式可從「未定位人物」清單點選人物後點擊地圖放置，拖曳標記微調位置，或在人物編輯視窗填寫座標；點選已定位的人物後可在資訊卡按「從地圖移除」，人物會回到未定位清單重新放置。未填寫座標的人物不會出現在地圖上。
+                    </p>
+
+                    <h3>年份與時間線</h3>
+                    <p>
+                        編輯模式可從「列表 → 年份」新增、編輯與刪除全域年份，列表順序代表時間順序。工具列的「年份」選單可切換要檢視的年份；選擇「全部年份（總覽）」時呈現基本設定，選定年份時關係圖、世界地圖與角色資訊卡會套用該年份的設定。人物編輯視窗的「年份資料」分區可為各年份覆寫年齡、身分、陣營、介紹、大頭貼、全身照、三視圖，或勾選「此年份不出現」在關係圖與地圖隱藏該人物；沒填寫的欄位沿用基本設定。連線編輯視窗的「套用年份」可讓連線只出現在特定年份（新連線在選定年份下會預設只套用該年份）。刪除年份會移除所有人物的該年份設定，以及只屬於該年份的連線。
                     </p>
 
                     <h3>未匯出的變更</h3>
@@ -418,13 +425,15 @@
                     <p>
                         放在 repo 的圖片請放到
                         <code>public/character/avatar/</code
-                        >（大頭貼）與
+                        >（大頭貼）、
                         <code>public/character/full_body/</code
-                        >（全身照）。編輯人物時只需填檔名（例如
+                        >（全身照）與
+                        <code>public/character/three_view/</code
+                        >（三視圖）。編輯人物時只需填檔名（例如
                         <code>tim.png</code
                         >），存檔會自動補上對應目錄；也可以直接填外部圖片的完整網址（例如
                         <code>https://example.com/avatar.png</code
-                        >）。欄位留空即不顯示圖片；找不到圖片時卡片仍會正常顯示，只是不顯示圖片。
+                        >）。欄位留空即不顯示圖片；找不到圖片時卡片仍會正常顯示，只是不顯示圖片。資訊卡的圖片按鈕會開啟預覽視窗，可在「大頭貼／全身照／三視圖」分頁間切換。
                     </p>
                 </div>
             </div>
@@ -433,7 +442,7 @@
             </div>
         </dialog>
 
-        <noscript>此頁需要啟用 JavaScript 才能顯示通用圖表。</noscript>
+        <noscript>此頁需要啟用 JavaScript 才能顯示劇情圖表。</noscript>
         <script type="module" src="./js/app.js"></script>
     </body>
 </html>

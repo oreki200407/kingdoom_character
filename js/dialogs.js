@@ -1,15 +1,13 @@
 /**
- * Generic dialogs: the editor shell, the image preview modal, the full-body
- * photo modal, and the info dialog. Also wires their static DOM listeners.
- * A dialog may only be closed via its header close button or its cancel/close
- * buttons, never via Escape or a backdrop click.
+ * Generic dialogs: the editor shell, the image preview modal, and the info
+ * dialog. Also wires their static DOM listeners. A dialog may only be closed
+ * via its header close button or its cancel/close buttons, never via Escape or
+ * a backdrop click.
  */
 import { dom } from "./dom.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
 import { imageSrc } from "./images.js";
-
-/** @typedef {import("./types.js").CharacterNode} CharacterNode */
 
 /**
  * @typedef {Object} EditorOptions
@@ -22,17 +20,26 @@ import { imageSrc } from "./images.js";
  * @property {() => void} [onDelete]
  */
 
-/* ---------------- Node editor image preview modal (avatar/full-body) ------ */
+/* ---------------- Image preview modal (avatar / full-body / three-view) --- */
 
-/** @type {{ avatar: string, fullbody: string }} */
-let previewSources = { avatar: "", fullbody: "" };
+/** @typedef {"avatar" | "fullbody" | "threeview"} PreviewTab */
 
-/** @type {"avatar" | "fullbody"} */
+/** @type {Record<PreviewTab, string>} */
+const PREVIEW_LABELS = {
+    avatar: "大頭貼",
+    fullbody: "全身照",
+    threeview: "三視圖",
+};
+
+/** @type {{ avatar: string, fullbody: string, threeview: string }} */
+let previewSources = { avatar: "", fullbody: "", threeview: "" };
+
+/** @type {PreviewTab} */
 let previewTab = "avatar";
 
 function renderPreviewDialog() {
     const src = previewSources[previewTab];
-    const label = previewTab === "avatar" ? "大頭貼" : "全身照";
+    const label = PREVIEW_LABELS[previewTab];
     dom.previewStage.innerHTML = src
         ? `<img class="preview-stage__image preview-stage__image--${previewTab}" src="${esc(imageSrc(src))}" alt="${esc(label)}預覽">`
         : `<div class="empty-state">尚未設定${esc(label)}網址</div>`;
@@ -57,11 +64,17 @@ function renderPreviewDialog() {
 }
 
 /**
- * @param {{ avatar: string, fullbody: string }} sources
+ * @param {{ avatar?: string, fullbody?: string, threeview?: string }} sources
+ * @param {PreviewTab} [initialTab]
  */
-export function openImagePreview({ avatar, fullbody }) {
-    previewSources = { avatar, fullbody };
-    previewTab = avatar || !fullbody ? "avatar" : "fullbody";
+export function openImagePreview(sources, initialTab) {
+    const avatar = sources.avatar ?? "";
+    const fullbody = sources.fullbody ?? "";
+    const threeview = sources.threeview ?? "";
+    previewSources = { avatar, fullbody, threeview };
+    previewTab =
+        initialTab ??
+        (avatar ? "avatar" : fullbody ? "fullbody" : threeview ? "threeview" : "avatar");
     renderPreviewDialog();
     if (!dom.previewDialog.open) dom.previewDialog.showModal();
 }
@@ -75,10 +88,9 @@ dom.previewDialog.addEventListener("click", (event) => {
     const tab = /** @type {HTMLElement | null} */ (
         event.target.closest("[data-preview-tab]")
     );
-    if (tab) {
-        previewTab = /** @type {"avatar" | "fullbody"} */ (
-            tab.dataset.previewTab
-        );
+    const name = tab?.dataset.previewTab;
+    if (name === "avatar" || name === "fullbody" || name === "threeview") {
+        previewTab = name;
         renderPreviewDialog();
     }
 });
@@ -86,44 +98,26 @@ dom.previewDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
 });
 dom.previewDialog.addEventListener("close", () => {
-    previewSources = { avatar: "", fullbody: "" };
+    previewSources = { avatar: "", fullbody: "", threeview: "" };
     dom.previewStage.innerHTML = "";
-});
-
-/* ---- Full-body photo modal (opened from the profile card) ---- */
-
-/**
- * @param {CharacterNode} node
- */
-export function openFullbodyModal(node) {
-    const src = node.fullBodyImage;
-    if (!src) return;
-    dom.fullbodyTitle.textContent = `${node.name} 全身照`;
-    dom.fullbodyDialog.setAttribute("aria-label", `${node.name} 全身照`);
-    dom.fullbodyImage.src = imageSrc(src);
-    dom.fullbodyImage.alt = `${node.name} 全身照`;
-    if (!dom.fullbodyDialog.open) dom.fullbodyDialog.showModal();
-}
-
-dom.fullbodyDialog.addEventListener("click", (event) => {
-    if (
-        event.target instanceof Element &&
-        event.target.closest("[data-fullbody-close]")
-    ) {
-        dom.fullbodyDialog.close();
-    }
-});
-dom.fullbodyDialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-});
-dom.fullbodyDialog.addEventListener("close", () => {
-    dom.fullbodyImage.removeAttribute("src");
 });
 
 /* ---- Generic editor dialog ---- */
 
+/** Editors can stack (e.g. node editor -> edge manager -> edge editor). */
+/** @type {HTMLDialogElement[]} */
+const editorStack = [];
+
+/**
+ * @param {HTMLDialogElement} dialog
+ */
+function closeEditorDialog(dialog) {
+    if (dialog.open) dialog.close();
+}
+
 export function closeEditor() {
-    if (dom.editorDialog.open) dom.editorDialog.close();
+    const dialog = editorStack[editorStack.length - 1];
+    if (dialog) closeEditorDialog(dialog);
 }
 
 /**
@@ -138,8 +132,17 @@ export function openEditor({
     onMount,
     onDelete,
 }) {
-    dom.editorDialog.setAttribute("aria-label", title);
-    dom.editorDialog.innerHTML = `
+    const dialog =
+        editorStack.length === 0
+            ? dom.editorDialog
+            : document.createElement("dialog");
+    if (dialog !== dom.editorDialog) {
+        dialog.className = "dialog";
+        document.body.appendChild(dialog);
+    }
+    editorStack.push(dialog);
+    dialog.setAttribute("aria-label", title);
+    dialog.innerHTML = `
     <div class="dialog__head">
       <h2 class="dialog__title">${esc(title)}</h2>
       <button class="dialog__close" type="button" data-editor-close aria-label="關閉">${icon("close")}</button>
@@ -155,16 +158,17 @@ export function openEditor({
       <button class="btn" type="button" data-editor-close>取消</button>
       <button class="btn primary" type="submit" form="${formId}">${esc(submitLabel)}</button>
     </div>`;
-    dom.editorDialog.showModal();
+    dialog.showModal();
     const form = /** @type {HTMLFormElement} */ (
-        dom.editorDialog.querySelector("form")
+        dialog.querySelector("form")
     );
     const errorBox = /** @type {HTMLElement} */ (
-        dom.editorDialog.querySelector("#editor-error")
+        dialog.querySelector("#editor-error")
     );
     const deleteButton = /** @type {HTMLElement | null} */ (
-        dom.editorDialog.querySelector("[data-editor-delete]")
+        dialog.querySelector("[data-editor-delete]")
     );
+    const close = () => closeEditorDialog(dialog);
     deleteButton?.addEventListener("click", () => {
         onDelete?.();
     });
@@ -172,31 +176,43 @@ export function openEditor({
         event.preventDefault();
         try {
             onApply(new FormData(form), form);
-            closeEditor();
+            close();
         } catch (error) {
             errorBox.textContent =
                 error instanceof Error ? error.message : "無法套用變更";
             errorBox.hidden = false;
         }
     });
+    /** @param {Event} event */
+    const handleClick = (event) => {
+        if (
+            event.target instanceof Element &&
+            event.target.closest("[data-editor-close]")
+        ) {
+            close();
+        }
+    };
+    /** @param {Event} event */
+    const handleCancel = (event) => {
+        // Dialogs only close via their X / 取消 buttons, never by Esc or backdrop.
+        event.preventDefault();
+    };
+    dialog.addEventListener("click", handleClick);
+    dialog.addEventListener("cancel", handleCancel);
+    dialog.addEventListener(
+        "close",
+        () => {
+            dialog.removeEventListener("click", handleClick);
+            dialog.removeEventListener("cancel", handleCancel);
+            const index = editorStack.indexOf(dialog);
+            if (index >= 0) editorStack.splice(index, 1);
+            dialog.innerHTML = "";
+            if (dialog !== dom.editorDialog) dialog.remove();
+        },
+        { once: true },
+    );
     onMount?.(form);
 }
-
-dom.editorDialog.addEventListener("click", (event) => {
-    if (
-        event.target instanceof Element &&
-        event.target.closest("[data-editor-close]")
-    ) {
-        closeEditor();
-    }
-});
-dom.editorDialog.addEventListener("cancel", (event) => {
-    // Dialogs only close via their X / 取消 buttons, never by Esc or backdrop.
-    event.preventDefault();
-});
-dom.editorDialog.addEventListener("close", () => {
-    dom.editorDialog.innerHTML = "";
-});
 
 /* ---- Info dialog ---- */
 

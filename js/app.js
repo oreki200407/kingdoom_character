@@ -17,6 +17,7 @@ import {
     graphState,
     mapState,
     renderLegend,
+    renderYearPicker,
     showToast,
     syncFilterButtons,
     syncViewUi,
@@ -42,6 +43,7 @@ import {
     refreshGraphOnly,
     selectNode,
     setActiveView,
+    setActiveYear,
     toggleEditMode,
 } from "./store.js";
 
@@ -53,7 +55,7 @@ import {
  * @param {string} message
  */
 function showStateError(message) {
-    dom.stateTitle.textContent = "無法載入通用圖表";
+    dom.stateTitle.textContent = "無法載入劇情圖表";
     dom.stateMessage.textContent = message;
     dom.stateMessage.hidden = false;
     dom.stateRetry.hidden = false;
@@ -137,7 +139,7 @@ function initMap() {
 }
 
 async function boot() {
-    dom.stateTitle.textContent = "正在載入通用圖表…";
+    dom.stateTitle.textContent = "正在載入劇情圖表…";
     dom.stateMessage.hidden = true;
     dom.stateRetry.hidden = true;
     dom.stateScreen.hidden = false;
@@ -186,6 +188,7 @@ async function boot() {
         state.selectedId = null;
         state.search = "";
         state.activeFilter = "all";
+        state.activeYearId = (state.doc?.years ?? [])[0]?.id ?? null;
 
         if (!graph) initGraph();
         if (!mapView) initMap();
@@ -193,6 +196,7 @@ async function boot() {
         dom.stateScreen.hidden = true;
         dom.app.hidden = false;
         renderLegend();
+        renderYearPicker();
         syncFilterButtons();
         dom.search.value = "";
         syncViewUi();
@@ -347,6 +351,9 @@ dom.themeToggle.addEventListener("click", () => {
 
 dom.editToggle.addEventListener("click", toggleEditMode);
 dom.exportJson.addEventListener("click", exportJson);
+dom.yearSelect.addEventListener("change", () => {
+    setActiveYear(dom.yearSelect.value || null);
+});
 dom.stateRetry.addEventListener("click", () => {
     void boot();
 });
