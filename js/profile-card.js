@@ -1,0 +1,269 @@
+/**
+ * Profile card: renders the selected character, dispatches card actions
+ * (edit/add/delete/open), and supports dragging via the three-dot handle.
+ */
+import { deleteEdgeWithConfirm } from "./actions.js";
+import { openFullbodyModal } from "./dialogs.js";
+import { dom } from "./dom.js";
+import { openEdgeEditor, openNewEdge, openNodeEditor } from "./editors.js";
+import { esc } from "./html.js";
+import { icon } from "./icons.js";
+import * as model from "./model.js";
+import { state } from "./state.js";
+import { selectNode } from "./store.js";
+
+/** @typedef {import("./types.js").CharacterNode} CharacterNode */
+
+/**
+ * @param {HTMLElement} container
+ */
+function wireImageFallback(container) {
+    container.querySelectorAll("img").forEach((img) => {
+        img.addEventListener(
+            "error",
+            () => {
+                img.style.display = "none";
+            },
+            { once: true },
+        );
+    });
+}
+
+export function renderProfileCard() {
+    const doc = state.doc;
+    const node =
+        doc && state.selectedId
+            ? doc.nodes.find((item) => item.id === state.selectedId)
+            : null;
+    if (!doc || !node) {
+        dom.profileCard.hidden = true;
+        dom.profileCard.innerHTML = "";
+        return;
+    }
+    const race = doc.races.find((item) => item.id === node.race);
+    const faction = doc.factions.find((item) => item.id === node.faction);
+    const intro = [node.background, node.note]
+        .filter((value) => value && value.trim())
+        .join("\n\n");
+    const relations = model.relatedEdges(doc, node.id);
+    /** @type {Record<string, CharacterNode | undefined>} */
+    const nodeById = Object.fromEntries(
+        doc.nodes.map((item) => [item.id, item]),
+    );
+
+    const photo = node.image
+        ? `<img class="profile-card__photo" src="${esc(node.image)}" alt="${esc(node.name)}">`
+        : "";
+    const fullPhoto = node.fullBodyImage
+        ? `<button class="profile-card__fullbody-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
+        : "";
+    const badges = [
+        race
+            ? `<span class="badge" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
+            : "",
+        faction
+            ? `<span class="badge" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span>`
+            : "",
+    ].join("");
+
+    const actions = state.editMode
+        ? `<div class="profile-card__actions">
+         <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(node.id)}">${icon("edit")}編輯人物</button>
+         <button class="btn small primary" type="button" data-profile-action="add-edge" data-node-id="${esc(node.id)}">${icon("add")}新增連線</button>
+       </div>`
+        : "";
+
+    const relationHtml = relations.length
+        ? `<div class="link-list">${relations
+              .map((edge) => {
+                  const outgoing = edge.from === node.id;
+                  const otherId = outgoing ? edge.to : edge.from;
+                  const other = nodeById[otherId];
+                  const arrowIcon = edge.both
+                      ? "swap_horiz"
+                      : outgoing
+                        ? "arrow_forward"
+                        : "arrow_back";
+                  const color = doc.relationColors[edge.type];
+                  const tools = state.editMode
+                      ? `<div class="link-actions">
+               <button class="link-action" type="button" data-profile-action="edit-edge" data-edge-id="${esc(edge.id)}">編輯</button>
+               <button class="link-action" type="button" data-profile-action="delete-edge" data-edge-id="${esc(edge.id)}">刪除</button>
+             </div>`
+                      : "";
+                  return `<div class="link-item">
+            <div class="link-item__head">
+              <span class="link-item__arrow" style="color:${esc(color)}">${icon(arrowIcon)}</span>
+              <button class="link-item__name" type="button" data-profile-action="select-node" data-node-id="${esc(otherId)}">${esc(other?.name ?? "未知角色")}</button>
+              <span class="link-item__type">${esc(edge.label)}</span>
+            </div>
+            ${tools}
+          </div>`;
+              })
+              .join("")}</div>`
+        : '<div class="profile-card__empty">目前沒有其他連線。</div>';
+
+    dom.profileCard.setAttribute("aria-label", `${node.name} 的角色資訊`);
+    dom.profileCard.innerHTML = `
+    <div class="profile-card__drag-handle" data-profile-drag-handle title="拖曳移動卡片" aria-hidden="true"><span></span><span></span><span></span></div>
+    <button class="profile-card__close" type="button" data-profile-action="close" aria-label="關閉角色資訊並取消篩選">${icon("close")}</button>
+    <div class="profile-card__head">
+      ${photo}
+      <div class="profile-card__kicker">CHARACTER PROFILE</div>
+      <div class="profile-card__name-row">
+        <h2 class="profile-card__name">${esc(node.name)}</h2>
+        ${fullPhoto}
+      </div>
+      <div class="profile-card__role">${esc(node.role || "未填寫身分")}</div>
+      <div class="profile-card__badges">${badges}</div>
+    </div>
+    <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
+    ${actions}
+    <h3 class="profile-card__section">關係連線 · ${relations.length}</h3>
+    ${relationHtml}`;
+    dom.profileCard.hidden = false;
+    wireImageFallback(dom.profileCard);
+    if (node.fullBodyImage) {
+        const probe = new Image();
+        probe.addEventListener(
+            "error",
+            () => {
+                dom.profileCard
+                    .querySelector('[data-profile-action="show-fullphoto"]')
+                    ?.remove();
+            },
+            { once: true },
+        );
+        probe.src = node.fullBodyImage;
+    }
+}
+
+dom.profileCard.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = /** @type {HTMLElement | null} */ (
+        event.target.closest("[data-profile-action]")
+    );
+    const doc = state.doc;
+    if (!button || !doc) return;
+    const action = button.dataset.profileAction;
+    if (action === "close") {
+        selectNode(null);
+        return;
+    }
+    if (action === "select-node") {
+        selectNode(button.dataset.nodeId ?? null);
+        return;
+    }
+    if (action === "show-fullphoto") {
+        const node = doc.nodes.find((item) => item.id === state.selectedId);
+        if (node?.fullBodyImage) openFullbodyModal(node);
+        return;
+    }
+    if (action === "edit-node") {
+        const node = doc.nodes.find(
+            (item) => item.id === button.dataset.nodeId,
+        );
+        if (node) openNodeEditor(node, false);
+        return;
+    }
+    if (action === "add-edge") {
+        openNewEdge(button.dataset.nodeId);
+        return;
+    }
+    if (action === "edit-edge") {
+        const edge = doc.edges.find(
+            (item) => item.id === button.dataset.edgeId,
+        );
+        if (edge) openEdgeEditor(edge, false);
+        return;
+    }
+    if (action === "delete-edge") {
+        const edge = doc.edges.find(
+            (item) => item.id === button.dataset.edgeId,
+        );
+        if (edge) deleteEdgeWithConfirm(edge);
+    }
+});
+
+/* --------------------------- Profile card drag ---------------------------- */
+
+/** @typedef {{ pointerId: number, offsetX: number, offsetY: number }} ProfileDrag */
+
+/** @type {ProfileDrag | null} */
+let profileDrag = null;
+
+/**
+ * @param {number} left
+ * @param {number} top
+ */
+function setProfileCardPosition(left, top) {
+    if (dom.profileCard.hidden) return;
+    // Keep the entrance animation from replaying once the card has been moved.
+    dom.profileCard.classList.add("is-positioned");
+    const rect = dom.profileCard.getBoundingClientRect();
+    const margin = 8;
+    const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - rect.height - margin);
+    dom.profileCard.style.left = `${Math.min(Math.max(left, margin), maxLeft)}px`;
+    dom.profileCard.style.top = `${Math.min(Math.max(top, margin), maxTop)}px`;
+    dom.profileCard.style.right = "auto";
+    dom.profileCard.style.bottom = "auto";
+}
+
+dom.profileCard.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || dom.profileCard.hidden) return;
+    if (!(event.target instanceof Element)) return;
+    // Only the three-dot handle drags the card, so text stays selectable.
+    if (!event.target.closest("[data-profile-drag-handle]")) return;
+    const rect = dom.profileCard.getBoundingClientRect();
+    profileDrag = {
+        pointerId: event.pointerId,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top,
+    };
+    event.preventDefault();
+    setProfileCardPosition(rect.left, rect.top);
+    dom.profileCard.classList.add("is-dragging");
+    try {
+        dom.profileCard.setPointerCapture(event.pointerId);
+    } catch {
+        // Pointer may already be gone.
+    }
+});
+
+dom.profileCard.addEventListener("pointermove", (event) => {
+    if (!profileDrag || profileDrag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    setProfileCardPosition(
+        event.clientX - profileDrag.offsetX,
+        event.clientY - profileDrag.offsetY,
+    );
+});
+
+/**
+ * @param {PointerEvent} event
+ */
+function endProfileDrag(event) {
+    if (!profileDrag || profileDrag.pointerId !== event.pointerId) return;
+    const { pointerId } = profileDrag;
+    profileDrag = null;
+    dom.profileCard.classList.remove("is-dragging");
+    try {
+        if (dom.profileCard.hasPointerCapture(pointerId)) {
+            dom.profileCard.releasePointerCapture(pointerId);
+        }
+    } catch {
+        // Ignore browsers that already dropped capture.
+    }
+}
+
+dom.profileCard.addEventListener("pointerup", endProfileDrag);
+dom.profileCard.addEventListener("pointercancel", endProfileDrag);
+
+window.addEventListener("resize", () => {
+    if (dom.profileCard.hidden || !dom.profileCard.style.left) return;
+    setProfileCardPosition(
+        Number.parseFloat(dom.profileCard.style.left) || 0,
+        Number.parseFloat(dom.profileCard.style.top) || 0,
+    );
+});

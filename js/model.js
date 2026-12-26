@@ -12,27 +12,57 @@ import {
   SCHEMA_VERSION,
 } from './constants.js';
 
+/** @typedef {import('./types.js').CharacterNode} CharacterNode */
+/** @typedef {import('./types.js').Faction} Faction */
+/** @typedef {import('./types.js').KingdomDocument} KingdomDocument */
+/** @typedef {import('./types.js').Panel} Panel */
+/** @typedef {import('./types.js').Race} Race */
+/** @typedef {import('./types.js').RelationEdge} RelationEdge */
+
 /* --------------------------- Validation helpers --------------------------- */
 
 const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 const HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
+/**
+ * @template T
+ * @param {T} value
+ * @returns {T}
+ */
 function clone(value) {
   return structuredClone(value);
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, any>}
+ */
 function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/**
+ * @param {unknown} value
+ * @param {number} [min]
+ * @param {number} [max]
+ * @returns {boolean}
+ */
 function finite(value, min = -100000, max = 100000) {
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
 
+/**
+ * @param {unknown} colors
+ * @returns {boolean}
+ */
 function colorsValid(colors) {
   return (
     isRecord(colors) &&
@@ -42,17 +72,29 @@ function colorsValid(colors) {
   );
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertId(value, label) {
   if (typeof value !== 'string' || !ID_PATTERN.test(value) || value.length > 64) {
     throw new Error(`${label}只能使用英文字母、數字、底線與連字號`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ */
 function assertName(value, label) {
   if (!text(value)) throw new Error(`${label}不可空白`);
-  if (value.trim().length > 80) throw new Error(`${label}不可超過 80 字`);
+  if (String(value).trim().length > 80) throw new Error(`${label}不可超過 80 字`);
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ */
 function assertNode(doc, node) {
   assertId(node.id, '人物識別碼');
   assertName(node.name, '人物姓名');
@@ -68,6 +110,10 @@ function assertNode(doc, node) {
   }
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {RelationEdge} edge
+ */
 function assertEdge(doc, edge) {
   assertId(edge.id, '連線識別碼');
   if (!text(edge.label)) throw new Error('請填寫關係描述');
@@ -88,6 +134,9 @@ function assertEdge(doc, edge) {
   }
 }
 
+/**
+ * @param {Panel} panel
+ */
 function assertPanel(panel) {
   assertId(panel.id, '方框識別碼');
   if (!text(panel.title)) throw new Error('方框標題不可空白');
@@ -98,10 +147,16 @@ function assertPanel(panel) {
   if (!colorsValid(panel.colors)) throw new Error('方框顏色格式錯誤');
 }
 
+/**
+ * @param {unknown} colors
+ */
 function assertFactionColors(colors) {
   if (!colorsValid(colors)) throw new Error('陣營顏色格式錯誤');
 }
 
+/**
+ * @param {Race} race
+ */
 function assertRace(race) {
   assertId(race.id, '種族識別碼');
   assertName(race.name, '種族名稱');
@@ -120,7 +175,11 @@ function assertRace(race) {
 
 /* --------------------------- Document validation -------------------------- */
 
-/** Used for the file loaded from the repository and for manual edits. */
+/**
+ * Used for the file loaded from the repository and for manual edits.
+ * @param {unknown} doc
+ * @returns {string | null}
+ */
 export function validateDocument(doc) {
   if (!isRecord(doc)) return 'JSON 最外層必須是完整文件物件';
   if (doc.schemaVersion !== SCHEMA_VERSION) {
@@ -228,18 +287,20 @@ export function validateDocument(doc) {
 
 /* ----------------------------- Shared helpers ----------------------------- */
 
-export function cloneDocument(doc) {
-  return clone(doc);
-}
-
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} nodeId
+ * @returns {RelationEdge[]}
+ */
 export function relatedEdges(doc, nodeId) {
   return doc.edges.filter((edge) => edge.from === nodeId || edge.to === nodeId);
 }
 
-export function toggleSelection(currentId, id) {
-  return currentId === id ? null : id;
-}
-
+/**
+ * @param {string} prefix
+ * @param {Iterable<string>} existingIds
+ * @returns {string}
+ */
 export function uniqueId(prefix, existingIds) {
   const existing = new Set(existingIds);
   let counter = 1;
@@ -249,6 +310,11 @@ export function uniqueId(prefix, existingIds) {
 
 /* ------------------------------- Nodes ---------------------------------- */
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ * @returns {KingdomDocument}
+ */
 export function addNode(doc, node) {
   if (doc.nodes.some((item) => item.id === node.id)) {
     throw new Error(`人物識別碼已存在：${node.id}`);
@@ -260,6 +326,12 @@ export function addNode(doc, node) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} originalId
+ * @param {CharacterNode} nextNode
+ * @returns {KingdomDocument}
+ */
 export function replaceNode(doc, originalId, nextNode) {
   const index = doc.nodes.findIndex((node) => node.id === originalId);
   if (index < 0) throw new Error('找不到要編輯的人物');
@@ -279,6 +351,11 @@ export function replaceNode(doc, originalId, nextNode) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} nodeId
+ * @returns {KingdomDocument}
+ */
 export function deleteNode(doc, nodeId) {
   const next = clone(doc);
   next.nodes = next.nodes.filter((node) => node.id !== nodeId);
@@ -288,6 +365,11 @@ export function deleteNode(doc, nodeId) {
 
 /* ------------------------------- Edges ---------------------------------- */
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {RelationEdge} edge
+ * @returns {KingdomDocument}
+ */
 export function addEdge(doc, edge) {
   if (doc.edges.some((item) => item.id === edge.id)) {
     throw new Error(`連線識別碼已存在：${edge.id}`);
@@ -301,6 +383,11 @@ export function addEdge(doc, edge) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {RelationEdge} nextEdge
+ * @returns {KingdomDocument}
+ */
 export function replaceEdge(doc, nextEdge) {
   const index = doc.edges.findIndex((edge) => edge.id === nextEdge.id);
   if (index < 0) throw new Error('找不到要編輯的連線');
@@ -313,6 +400,11 @@ export function replaceEdge(doc, nextEdge) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} edgeId
+ * @returns {KingdomDocument}
+ */
 export function deleteEdge(doc, edgeId) {
   const next = clone(doc);
   next.edges = next.edges.filter((edge) => edge.id !== edgeId);
@@ -321,6 +413,11 @@ export function deleteEdge(doc, edgeId) {
 
 /* ------------------------------ Factions -------------------------------- */
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {Faction} faction
+ * @returns {KingdomDocument}
+ */
 export function addFaction(doc, faction) {
   assertFactionColors(faction.colors);
   assertId(faction.id, '陣營識別碼');
@@ -332,6 +429,12 @@ export function addFaction(doc, faction) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} factionId
+ * @param {Faction} nextFaction
+ * @returns {KingdomDocument}
+ */
 export function replaceFaction(doc, factionId, nextFaction) {
   const index = doc.factions.findIndex((item) => item.id === factionId);
   if (index < 0) throw new Error('找不到要編輯的陣營');
@@ -346,6 +449,11 @@ export function replaceFaction(doc, factionId, nextFaction) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} factionId
+ * @returns {KingdomDocument}
+ */
 export function deleteFaction(doc, factionId) {
   if (factionId === FALLBACK_FACTION) throw new Error('「中立」是刪除時的預設歸屬，不能刪除');
   const next = clone(doc);
@@ -358,6 +466,11 @@ export function deleteFaction(doc, factionId) {
 
 /* ------------------------------- Races ---------------------------------- */
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {Race} race
+ * @returns {KingdomDocument}
+ */
 export function addRace(doc, race) {
   assertRace(race);
   if (doc.races.some((item) => item.id === race.id)) throw new Error(`種族識別碼已存在：${race.id}`);
@@ -369,6 +482,12 @@ export function addRace(doc, race) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} raceId
+ * @param {Race} nextRace
+ * @returns {KingdomDocument}
+ */
 export function replaceRace(doc, raceId, nextRace) {
   const index = doc.races.findIndex((item) => item.id === raceId);
   if (index < 0) throw new Error('找不到要編輯的種族');
@@ -384,6 +503,11 @@ export function replaceRace(doc, raceId, nextRace) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} raceId
+ * @returns {KingdomDocument}
+ */
 export function deleteRace(doc, raceId) {
   if (raceId === FALLBACK_RACE) throw new Error('「未知」是刪除時的預設歸屬，不能刪除');
   const next = clone(doc);
@@ -396,6 +520,11 @@ export function deleteRace(doc, raceId) {
 
 /* ------------------------------- Panels --------------------------------- */
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {Panel} panel
+ * @returns {KingdomDocument}
+ */
 export function addPanel(doc, panel) {
   assertPanel(panel);
   if (doc.panels.some((item) => item.id === panel.id)) throw new Error(`方框識別碼已存在：${panel.id}`);
@@ -404,6 +533,11 @@ export function addPanel(doc, panel) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {Panel} nextPanel
+ * @returns {KingdomDocument}
+ */
 export function replacePanel(doc, nextPanel) {
   const index = doc.panels.findIndex((panel) => panel.id === nextPanel.id);
   if (index < 0) throw new Error('找不到要編輯的方框');
@@ -413,6 +547,11 @@ export function replacePanel(doc, nextPanel) {
   return next;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} panelId
+ * @returns {KingdomDocument}
+ */
 export function deletePanel(doc, panelId) {
   const next = clone(doc);
   next.panels = next.panels.filter((panel) => panel.id !== panelId);

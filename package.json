@@ -1,0 +1,13 @@
+{
+    "name": "kingdoom-character",
+    "private": true,
+    "type": "module",
+    "description": "《亡國之戰》角色關係圖 — dev-time type checking and tests only; the site itself has no build step.",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test": "node --test"
+    },
+    "devDependencies": {
+        "typescript": "^7.1.2"
+    }
+}

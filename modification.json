@@ -83,8 +83,8 @@
       "y": 588.7,
       "background": "",
       "note": "故事主角。沃爾特之子、安娜的弟弟；先被派往西北部礦坑，後來與霍華德、弗雷迪、亞絲翠等人建立關係。目標是通過測試並加入精英騎士團。",
-      "image": "https://github.com/oreki200407/kingdoom_character/blob/main/assets/character/avatar/tim.png?raw=true",
-      "fullBodyImage": "https://github.com/oreki200407/kingdoom_character/blob/main/assets/character/full_body/tim.png?raw=true"
+      "image": "./public/character/avatar/tim.png",
+      "fullBodyImage": "./public/character/full_body/tim.png"
     },
     {
       "id": "KC",
@@ -144,8 +144,8 @@
       "y": 986.8,
       "background": "",
       "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他；與諾娃、斯圖爾、維克等人有過往關係。",
-      "image": "https://raw.githubusercontent.com/oreki200407/kingdoom_character/refs/heads/main/assets/character/avatar/howard.png",
-      "fullBodyImage": "https://github.com/oreki200407/kingdoom_character/blob/main/assets/character/full_body/howard.png?raw=true"
+      "image": "./public/character/avatar/howard.png",
+      "fullBodyImage": "./public/character/full_body/howard.png"
     },
     {
       "id": "LJ",

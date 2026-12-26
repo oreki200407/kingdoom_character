@@ -11,6 +11,104 @@ import {
   nodePositionMap,
   projectToNodeBoundary,
 } from './geometry.js';
+import { esc } from './html.js';
+
+/** @typedef {import('./types.js').CharacterNode} CharacterNode */
+/** @typedef {import('./types.js').GraphState} GraphState */
+/** @typedef {import('./types.js').Panel} Panel */
+/** @typedef {import('./types.js').Point} Point */
+/** @typedef {import('./types.js').Race} Race */
+/** @typedef {import('./types.js').RelationEdge} RelationEdge */
+
+/**
+ * @typedef {Object} Viewport
+ * @property {number} x
+ * @property {number} y
+ * @property {number} k
+ */
+
+/**
+ * @typedef {Object} GraphCallbacks
+ * @property {(id: string | null) => void} onSelect
+ * @property {(id: string, x: number, y: number) => void} onNodeMove
+ * @property {(id: string, patch: Partial<RelationEdge>) => void} onEdgeChange
+ * @property {(id: string, patch: Partial<Panel>) => void} onPanelChange
+ * @property {(panel: Panel) => void} onPanelEdit
+ * @property {(percent: number) => void} [onZoomChange]
+ */
+
+/**
+ * @typedef {Object} PanInteraction
+ * @property {'pan'} kind
+ * @property {number} pointerId
+ * @property {Point} startClient
+ * @property {Point} startSvg
+ * @property {Viewport} startView
+ * @property {boolean} moved
+ */
+
+/**
+ * @typedef {Object} NodeInteraction
+ * @property {'node'} kind
+ * @property {number} pointerId
+ * @property {string} id
+ * @property {Point} startClient
+ * @property {Point} startWorld
+ * @property {Point} startPos
+ * @property {boolean} moved
+ */
+
+/**
+ * @typedef {Object} CurveInteraction
+ * @property {'curve'} kind
+ * @property {number} pointerId
+ * @property {string} edgeId
+ * @property {boolean} moved
+ */
+
+/**
+ * @typedef {Object} AnchorInteraction
+ * @property {'anchor'} kind
+ * @property {number} pointerId
+ * @property {string} edgeId
+ * @property {'from' | 'to'} side
+ * @property {boolean} moved
+ */
+
+/**
+ * @typedef {Object} PanelMoveInteraction
+ * @property {'panel-move'} kind
+ * @property {number} pointerId
+ * @property {string} panelId
+ * @property {Point} startClient
+ * @property {Point} startWorld
+ * @property {Panel} startPanel
+ * @property {boolean} moved
+ */
+
+/**
+ * @typedef {Object} PanelResizeInteraction
+ * @property {'panel-resize'} kind
+ * @property {number} pointerId
+ * @property {string} panelId
+ * @property {string} corner
+ * @property {Point} startClient
+ * @property {Point} startWorld
+ * @property {Panel} startPanel
+ * @property {boolean} moved
+ */
+
+/**
+ * @typedef {PanInteraction | NodeInteraction | CurveInteraction | AnchorInteraction | PanelMoveInteraction | PanelResizeInteraction} Interaction
+ */
+
+/**
+ * @typedef {Object} PinchState
+ * @property {[number, number]} pointerIds
+ * @property {number} startDistance
+ * @property {Viewport} startView
+ * @property {Point} startMidSvg
+ */
 
 /* ------------------------------ Constants ------------------------------- */
 
@@ -30,38 +128,59 @@ const ROLE_MAX_CHARS = 9;
 
 /* ------------------------------- Helpers -------------------------------- */
 
-function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[ch]));
-}
-
+/**
+ * @param {string} value
+ * @returns {string}
+ */
 function safeDomId(value) {
   return String(value).replace(/[^a-zA-Z0-9_-]/g, '-');
 }
 
+/**
+ * @param {number} value
+ * @returns {number}
+ */
 function round1(value) {
   return Math.round(value * 10) / 10;
 }
 
+/**
+ * @param {string} name
+ * @returns {string}
+ */
 function avatarInitial(name) {
   const cleaned = Array.from(String(name ?? '').replace(/[^\p{L}\p{N}]/gu, ''));
   const first = cleaned[0] ?? Array.from(String(name ?? '').trim())[0] ?? '?';
   return first.toUpperCase();
 }
 
-/** The full role stays in the card's tooltip/aria-label and the profile card. */
+/**
+ * The full role stays in the card's tooltip/aria-label and the profile card.
+ * @param {string} role
+ * @returns {string}
+ */
 function truncateRole(role) {
   const chars = Array.from(String(role ?? ''));
   return chars.length > ROLE_MAX_CHARS ? `${chars.slice(0, ROLE_MAX_CHARS).join('')}…` : chars.join('');
 }
 
+/**
+ * @param {{ clientX: number, clientY: number }} event
+ * @returns {Point}
+ */
 function clientPoint(event) {
   return { x: event.clientX, y: event.clientY };
+}
+
+/**
+ * `closest` on SVG targets; SVG elements expose `dataset` like HTMLElement.
+ * @param {EventTarget | null} target
+ * @param {string} selector
+ * @returns {SVGElement | null}
+ */
+function closestSvg(target, selector) {
+  if (!(target instanceof Element)) return null;
+  return /** @type {SVGElement | null} */ (target.closest(selector));
 }
 
 /**
@@ -70,9 +189,16 @@ function clientPoint(event) {
  * reported through callbacks; this class never mutates the document itself.
  */
 export class GraphView {
+  /**
+   * @param {SVGSVGElement} svg
+   * @param {GraphCallbacks} callbacks
+   */
   constructor(svg, callbacks) {
+    /** @type {SVGSVGElement} */
     this.svg = svg;
+    /** @type {GraphCallbacks} */
     this.callbacks = callbacks;
+    /** @type {GraphState} */
     this.state = {
       doc: null,
       selectedId: null,
@@ -81,11 +207,16 @@ export class GraphView {
       editMode: false,
       dark: true,
     };
+    /** @type {Viewport} */
     this.view = { x: 0, y: 0, k: 1 };
     this.fitScale = 1;
+    /** @type {Interaction | null} */
     this.interaction = null;
+    /** @type {Map<number, Point>} */
     this.pointers = new Map();
+    /** @type {PinchState | null} */
     this.pinch = null;
+    /** @type {{ id: string, at: number } | null} */
     this.lastPanelClick = null;
 
     this.svg.addEventListener('pointerdown', (event) => this.onPointerDown(event));
@@ -98,6 +229,10 @@ export class GraphView {
 
   /* ----------------------------- View controls --------------------------- */
 
+  /**
+   * @param {Partial<GraphState>} nextState
+   * @param {{ fit?: boolean }} [options]
+   */
   update(nextState, options = {}) {
     const first = !this.state.doc;
     this.state = { ...this.state, ...nextState };
@@ -119,6 +254,9 @@ export class GraphView {
     this.applyView();
   }
 
+  /**
+   * @param {number} factor
+   */
   zoomAtCenter(factor) {
     const current = this.view;
     const nextK = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, current.k * factor));
@@ -144,6 +282,7 @@ export class GraphView {
     this.zoomAtCenter(0.87);
   }
 
+  /** @returns {Point} */
   getViewportCenter() {
     const scale = this.fitScale * this.view.k;
     return {
@@ -175,6 +314,7 @@ export class GraphView {
     const query = search.trim().toLowerCase();
     const positions = nodePositionMap(doc);
     const nodeById = Object.fromEntries(doc.nodes.map((node) => [node.id, node]));
+    /** @type {Record<string, Race | undefined>} */
     const raceById = Object.fromEntries(doc.races.map((race) => [race.id, race]));
     const focus = selectedId;
     const linkedNodes = new Set();
@@ -190,6 +330,7 @@ export class GraphView {
       }
     }
 
+    /** @type {Set<string> | null} */
     let filterNodes = null;
     if (activeFilter !== 'all') {
       filterNodes = new Set();
@@ -205,9 +346,14 @@ export class GraphView {
       edge,
       geometry: edgePath(edge, positions),
     }));
+    /**
+     * @param {RelationEdge} edge
+     */
     const edgeIsDim = (edge) => {
       const passesFilter = activeFilter === 'all' || edge.type === activeFilter;
+      /** @type {CharacterNode | undefined} */
       const from = nodeById[edge.from];
+      /** @type {CharacterNode | undefined} */
       const to = nodeById[edge.to];
       const passesSearch =
         !query ||
@@ -215,6 +361,9 @@ export class GraphView {
       const dimByFocus = Boolean(focus) && !focusEdges.has(edge.id);
       return !passesFilter || !passesSearch || dimByFocus;
     };
+    /**
+     * @param {CharacterNode} node
+     */
     const nodeIsDim = (node) => {
       const matchesSearch =
         !query ||
@@ -229,10 +378,11 @@ export class GraphView {
 
     const defs = [];
     for (const race of doc.races) {
-      if (race.gradient && race.gradient.length >= 2) {
-        const stops = race.gradient
+      const gradient = race.gradient;
+      if (gradient && gradient.length >= 2) {
+        const stops = gradient
           .map((color, index) => {
-            const offset = (index / (race.gradient.length - 1)) * 100;
+            const offset = (index / (gradient.length - 1)) * 100;
             return `<stop offset="${offset}%" stop-color="${esc(color)}"/>`;
           })
           .join('');
@@ -304,7 +454,8 @@ export class GraphView {
       .map((node) => {
         const race = raceById[node.race] || raceById.unknown;
         const colors = race?.colors || { fill: '#e5e9ed', stroke: '#788592', text: '#3c4853' };
-        const fill = race?.gradient && race.gradient.length >= 2
+        const gradient = race?.gradient;
+        const fill = race && gradient && gradient.length >= 2
           ? `url(#race-grad-${safeDomId(race.id)})`
           : colors.fill;
         const dim = nodeIsDim(node);
@@ -362,6 +513,10 @@ export class GraphView {
 
   /* ------------------------ Coordinates & captures ------------------------ */
 
+  /**
+   * @param {Point} client
+   * @returns {Point}
+   */
   clientToSvg(client) {
     const matrix = this.svg.getScreenCTM();
     if (!matrix) return { x: 0, y: 0 };
@@ -372,6 +527,10 @@ export class GraphView {
     return { x: mapped.x, y: mapped.y };
   }
 
+  /**
+   * @param {Point} client
+   * @returns {Point}
+   */
   worldFromClient(client) {
     const svgPoint = this.clientToSvg(client);
     const scale = this.fitScale * this.view.k;
@@ -381,6 +540,9 @@ export class GraphView {
     };
   }
 
+  /**
+   * @param {number} pointerId
+   */
   capture(pointerId) {
     try {
       this.svg.setPointerCapture(pointerId);
@@ -389,6 +551,9 @@ export class GraphView {
     }
   }
 
+  /**
+   * @param {number} pointerId
+   */
   release(pointerId) {
     try {
       if (this.svg.hasPointerCapture(pointerId)) this.svg.releasePointerCapture(pointerId);
@@ -444,8 +609,13 @@ export class GraphView {
 
   /* ---- Pointer interactions (pan, node, edge, panel) ---- */
 
+  /**
+   * @param {PointerEvent} event
+   */
   onPointerDown(event) {
     if (event.button !== 0) return;
+    const doc = this.state.doc;
+    if (!doc) return;
     if (!this.pointers.has(event.pointerId)) {
       this.pointers.set(event.pointerId, clientPoint(event));
     }
@@ -455,10 +625,13 @@ export class GraphView {
       return;
     }
     if (this.pinch || this.pointers.size > 2 || this.interaction) return;
-    const target = event.target;
-    const closest = (selector) => (target.closest ? target.closest(selector) : null);
+    /**
+     * @param {string} selector
+     * @returns {SVGElement | null}
+     */
+    const closest = (selector) => closestSvg(event.target, selector);
     const startClient = clientPoint(event);
-    const { editMode, doc } = this.state;
+    const { editMode } = this.state;
 
     if (editMode) {
       const resize = closest('.panel-resize');
@@ -470,7 +643,7 @@ export class GraphView {
             kind: 'panel-resize',
             pointerId: event.pointerId,
             panelId: panel.id,
-            corner: resize.dataset.corner,
+            corner: resize.dataset.corner ?? '',
             startClient,
             startWorld: this.worldFromClient(startClient),
             startPanel: { ...panel },
@@ -486,7 +659,7 @@ export class GraphView {
         this.interaction = {
           kind: 'curve',
           pointerId: event.pointerId,
-          edgeId: curve.dataset.edgeId,
+          edgeId: curve.dataset.edgeId ?? '',
           moved: false,
         };
         this.capture(event.pointerId);
@@ -498,8 +671,8 @@ export class GraphView {
         this.interaction = {
           kind: 'anchor',
           pointerId: event.pointerId,
-          edgeId: anchor.dataset.edgeId,
-          side: anchor.dataset.side,
+          edgeId: anchor.dataset.edgeId ?? '',
+          side: /** @type {'from' | 'to'} */ (anchor.dataset.side),
           moved: false,
         };
         this.capture(event.pointerId);
@@ -559,6 +732,9 @@ export class GraphView {
     this.capture(event.pointerId);
   }
 
+  /**
+   * @param {PointerEvent} event
+   */
   onPointerMove(event) {
     if (this.pointers.has(event.pointerId)) {
       this.pointers.set(event.pointerId, clientPoint(event));
@@ -569,8 +745,9 @@ export class GraphView {
     }
     const interaction = this.interaction;
     if (!interaction || interaction.pointerId !== event.pointerId) return;
-    const client = clientPoint(event);
     const { doc, editMode } = this.state;
+    if (!doc) return;
+    const client = clientPoint(event);
     const positions = nodePositionMap(doc);
 
     if (interaction.kind === 'pan') {
@@ -682,6 +859,9 @@ export class GraphView {
     }
   }
 
+  /**
+   * @param {PointerEvent} event
+   */
   onPointerUp(event) {
     this.pointers.delete(event.pointerId);
     if (this.pinch) {
@@ -692,15 +872,18 @@ export class GraphView {
         // The finger still on screen continues as a pan without selecting or
         // jumping; `moved: true` also suppresses the tap-to-deselect click.
         if (this.pointers.size === 1) {
-          const [id, point] = this.pointers.entries().next().value;
-          this.interaction = {
-            kind: 'pan',
-            pointerId: id,
-            startClient: point,
-            startSvg: this.clientToSvg(point),
-            startView: { ...this.view },
-            moved: true,
-          };
+          const entry = this.pointers.entries().next().value;
+          if (entry) {
+            const [id, point] = entry;
+            this.interaction = {
+              kind: 'pan',
+              pointerId: id,
+              startClient: point,
+              startSvg: this.clientToSvg(point),
+              startView: { ...this.view },
+              moved: true,
+            };
+          }
         }
       }
       return;
@@ -710,9 +893,10 @@ export class GraphView {
     this.interaction = null;
     this.release(event.pointerId);
     const client = clientPoint(event);
-    const moved = interaction.startClient
-      ? interaction.moved || exceedsDragThreshold(interaction.startClient, client)
-      : interaction.moved;
+    const moved =
+      'startClient' in interaction
+        ? interaction.moved || exceedsDragThreshold(interaction.startClient, client)
+        : interaction.moved;
 
     if (interaction.kind === 'node' && !moved) {
       this.lastPanelClick = null;
@@ -731,7 +915,7 @@ export class GraphView {
       const previous = this.lastPanelClick;
       if (previous && previous.id === interaction.panelId && now - previous.at < 450) {
         this.lastPanelClick = null;
-        const panel = this.state.doc.panels.find((item) => item.id === interaction.panelId);
+        const panel = this.state.doc?.panels.find((item) => item.id === interaction.panelId);
         if (panel) this.callbacks.onPanelEdit(panel);
       } else {
         this.lastPanelClick = { id: interaction.panelId, at: now };
@@ -739,6 +923,9 @@ export class GraphView {
     }
   }
 
+  /**
+   * @param {PointerEvent} event
+   */
   onPointerCancel(event) {
     this.pointers.delete(event.pointerId);
     if (this.pinch) {
@@ -757,6 +944,9 @@ export class GraphView {
 
   /* ---- Wheel & keyboard ---- */
 
+  /**
+   * @param {WheelEvent} event
+   */
   onWheel(event) {
     event.preventDefault();
     const current = this.view;
@@ -776,11 +966,14 @@ export class GraphView {
     this.applyView();
   }
 
+  /**
+   * @param {KeyboardEvent} event
+   */
   onKeyDown(event) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const nodeEl = event.target.closest ? event.target.closest('.node') : null;
+    const nodeEl = closestSvg(event.target, '.node');
     if (!nodeEl) return;
     event.preventDefault();
-    this.callbacks.onSelect(nodeEl.dataset.nodeId);
+    this.callbacks.onSelect(nodeEl.dataset.nodeId ?? null);
   }
 }

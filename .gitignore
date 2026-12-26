@@ -5,3 +5,6 @@ test-artifacts/
 .DS_Store
 Thumbs.db
 *.log
+
+# dev tooling (type checking only; the site itself has no dependencies)
+node_modules/

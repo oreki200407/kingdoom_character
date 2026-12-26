@@ -1,0 +1,269 @@
+/**
+ * Manager dialogs: member / faction / race / panel list views and the
+ * add / edit / delete actions triggered from them.
+ */
+import {
+    deleteFactionWithConfirm,
+    deleteNodeWithConfirm,
+    deletePanelWithConfirm,
+    deleteRaceWithConfirm,
+    openAddNode,
+    openAddPanel,
+} from "./actions.js";
+import {
+    DEFAULT_FACTION_COLORS,
+    DEFAULT_RACE_COLORS,
+    FALLBACK_FACTION,
+} from "./constants.js";
+import { dom } from "./dom.js";
+import {
+    openFactionEditor,
+    openNodeEditor,
+    openPanelEditor,
+    openRaceEditor,
+} from "./editors.js";
+import { esc } from "./html.js";
+import { icon } from "./icons.js";
+import * as model from "./model.js";
+import { state } from "./state.js";
+
+/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("./types.js").ManagerKind} ManagerKind */
+
+/**
+ * @param {ManagerKind} kind
+ * @param {KingdomDocument} doc
+ */
+function managerView(kind, doc) {
+    const canEdit = state.editMode;
+    /**
+     * @param {string} id
+     * @param {string} label
+     * @param {{ deletable?: boolean }} [options]
+     */
+    const actions = (id, label, { deletable = true } = {}) =>
+        canEdit
+            ? `<div class="manager-row__actions">
+         <button class="btn small" type="button" data-manager-action="edit" data-id="${esc(id)}">編輯</button>
+         ${deletable ? `<button class="btn small danger" type="button" data-manager-action="delete" data-id="${esc(id)}" aria-label="刪除${esc(label)}">刪除</button>` : ""}
+       </div>`
+            : "";
+    /**
+     * @param {string} fill
+     * @param {string} stroke
+     */
+    const swatch = (fill, stroke) =>
+        `<span aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${esc(fill)};border:1.5px solid ${esc(stroke)};margin-right:8px;vertical-align:-2px"></span>`;
+
+    if (kind === "members") {
+        /**
+         * @param {string} id
+         */
+        const factionName = (id) =>
+            doc.factions.find((item) => item.id === id)?.name ?? id;
+        /**
+         * @param {string} id
+         */
+        const raceName = (id) =>
+            doc.races.find((item) => item.id === id)?.name ?? id;
+        return {
+            title: `成員列表 · ${doc.nodes.length}`,
+            addLabel: "新增成員",
+            empty: "目前沒有任何成員。",
+            rows: doc.nodes
+                .map(
+                    (node) => `<div class="manager-row">
+        <div class="manager-row__main">
+          <div class="manager-row__title">${esc(node.name)} <span class="manager-row__id">${esc(node.id)}</span></div>
+          <div class="manager-row__meta">${esc([node.role, factionName(node.faction), raceName(node.race)].filter(Boolean).join(" · "))}</div>
+        </div>
+        ${actions(node.id, node.name)}
+      </div>`,
+                )
+                .join(""),
+        };
+    }
+    if (kind === "factions") {
+        return {
+            title: `陣營列表 · ${doc.factions.length}`,
+            addLabel: "新增陣營",
+            empty: "目前沒有任何陣營。",
+            rows: doc.factions
+                .map(
+                    (faction) => `<div class="manager-row">
+        <div class="manager-row__main">
+          <div class="manager-row__title">${swatch(faction.colors.fill, faction.colors.stroke)}${esc(faction.name)} <span class="manager-row__id">${esc(faction.id)}</span></div>
+          <div class="manager-row__meta">${doc.nodes.filter((node) => node.faction === faction.id).length} 位成員</div>
+        </div>
+        ${actions(faction.id, faction.name, { deletable: faction.id !== FALLBACK_FACTION })}
+      </div>`,
+                )
+                .join(""),
+        };
+    }
+    if (kind === "races") {
+        return {
+            title: `種族列表 · ${doc.races.length}`,
+            addLabel: "新增種族",
+            empty: "目前沒有任何種族。",
+            rows: doc.races
+                .map((race) => {
+                    const fill =
+                        race.gradient && race.gradient.length >= 2
+                            ? `linear-gradient(90deg, ${race.gradient.join(", ")})`
+                            : race.colors.fill;
+                    return `<div class="manager-row">
+          <div class="manager-row__main">
+            <div class="manager-row__title">${swatch(fill, race.colors.stroke)}${esc(race.name)} <span class="manager-row__id">${esc(race.id)}</span></div>
+            <div class="manager-row__meta">${doc.nodes.filter((node) => node.race === race.id).length} 位成員${race.gradient ? " · 彩虹漸層" : ""}</div>
+          </div>
+          ${actions(race.id, race.name)}
+        </div>`;
+                })
+                .join(""),
+        };
+    }
+    return {
+        title: `陣營方框列表 · ${doc.panels.length}`,
+        addLabel: "新增方框",
+        empty: "目前沒有任何方框。",
+        rows: doc.panels
+            .map(
+                (panel) => `<div class="manager-row">
+      <div class="manager-row__main">
+        <div class="manager-row__title">${swatch(panel.colors.fill, panel.colors.stroke)}${esc(panel.title)}</div>
+        <div class="manager-row__meta">${esc(panel.subtitle || "（無副標）")} · ${Math.round(panel.width)} × ${Math.round(panel.height)}</div>
+      </div>
+      ${actions(panel.id, panel.title)}
+    </div>`,
+            )
+            .join(""),
+    };
+}
+
+export function renderManager() {
+    const kind = state.manager;
+    const doc = state.doc;
+    if (!kind || !doc) return;
+    const view = managerView(kind, doc);
+    dom.managerDialog.setAttribute("aria-label", view.title);
+    dom.managerDialog.innerHTML = `
+    <div class="dialog__head">
+      <h2 class="dialog__title">${esc(view.title)}</h2>
+      <button class="dialog__close" type="button" data-manager-close aria-label="關閉">${icon("close")}</button>
+    </div>
+    <div class="dialog__body">
+      ${state.editMode ? "" : '<p class="dialog__hint">目前是預覽模式，只能查看列表。開啟編輯模式後可新增、編輯與刪除。</p>'}
+      ${view.rows ? `<div class="manager-list">${view.rows}</div>` : `<div class="empty-state">${esc(view.empty)}</div>`}
+    </div>
+    <div class="dialog__foot">
+      <button class="btn" type="button" data-manager-close>關閉</button>
+      ${state.editMode ? `<button class="btn primary" type="button" data-manager-action="add">${icon("add")}${esc(view.addLabel)}</button>` : ""}
+    </div>`;
+}
+
+/**
+ * @param {ManagerKind} kind
+ */
+export function openManager(kind) {
+    if (!state.doc) return;
+    state.manager = kind;
+    renderManager();
+    if (!dom.managerDialog.open) dom.managerDialog.showModal();
+}
+
+export function closeManager() {
+    state.manager = null;
+    if (dom.managerDialog.open) dom.managerDialog.close();
+    dom.managerDialog.innerHTML = "";
+}
+
+/**
+ * @param {string | undefined} action
+ * @param {string | undefined} id
+ */
+function handleManagerAction(action, id) {
+    const doc = state.doc;
+    if (!doc || !state.manager) return;
+    const kind = state.manager;
+    if (action === "add") {
+        if (kind === "members") openAddNode();
+        if (kind === "factions")
+            openFactionEditor(
+                {
+                    id: model.uniqueId(
+                        "faction-",
+                        doc.factions.map((item) => item.id),
+                    ),
+                    name: "",
+                    colors: { ...DEFAULT_FACTION_COLORS },
+                },
+                true,
+            );
+        if (kind === "races")
+            openRaceEditor(
+                {
+                    id: model.uniqueId(
+                        "race-",
+                        doc.races.map((item) => item.id),
+                    ),
+                    name: "",
+                    colors: { ...DEFAULT_RACE_COLORS },
+                },
+                true,
+            );
+        if (kind === "panels") openAddPanel();
+        return;
+    }
+    if (action === "edit") {
+        if (kind === "members") {
+            const node = doc.nodes.find((item) => item.id === id);
+            if (node) openNodeEditor(node, false);
+        } else if (kind === "factions") {
+            const faction = doc.factions.find((item) => item.id === id);
+            if (faction) openFactionEditor(faction, false);
+        } else if (kind === "races") {
+            const race = doc.races.find((item) => item.id === id);
+            if (race) openRaceEditor(race, false);
+        } else if (kind === "panels") {
+            const panel = doc.panels.find((item) => item.id === id);
+            if (panel) openPanelEditor(panel, false);
+        }
+        return;
+    }
+    if (action === "delete") {
+        if (kind === "members") {
+            const node = doc.nodes.find((item) => item.id === id);
+            if (node) deleteNodeWithConfirm(node);
+        } else if (kind === "factions") {
+            const faction = doc.factions.find((item) => item.id === id);
+            if (faction) deleteFactionWithConfirm(faction);
+        } else if (kind === "races") {
+            const race = doc.races.find((item) => item.id === id);
+            if (race) deleteRaceWithConfirm(race);
+        } else if (kind === "panels") {
+            const panel = doc.panels.find((item) => item.id === id);
+            if (panel) deletePanelWithConfirm(panel);
+        }
+    }
+}
+
+dom.managerDialog.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest("[data-manager-close]")) {
+        closeManager();
+        return;
+    }
+    const button = /** @type {HTMLElement | null} */ (
+        event.target.closest("[data-manager-action]")
+    );
+    if (!button || !state.manager) return;
+    handleManagerAction(button.dataset.managerAction, button.dataset.id);
+});
+dom.managerDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+});
+dom.managerDialog.addEventListener("close", () => {
+    state.manager = null;
+    dom.managerDialog.innerHTML = "";
+});

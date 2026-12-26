@@ -4,16 +4,49 @@
  */
 import { CANVAS_H, CANVAS_W, NODE_H, NODE_W } from './constants.js';
 
+/** @typedef {import('./types.js').KingdomDocument} KingdomDocument */
+/** @typedef {import('./types.js').Point} Point */
+/** @typedef {import('./types.js').RelationEdge} RelationEdge */
+
+/**
+ * @typedef {Object} EdgeGeometry
+ * @property {string} d
+ * @property {Point} start
+ * @property {Point} end
+ * @property {Point} control
+ * @property {number} mx
+ * @property {number} my
+ */
+
+/**
+ * @typedef {Object} Rect
+ * @property {number} x
+ * @property {number} y
+ * @property {number} width
+ * @property {number} height
+ */
+
 export const CONTENT_PADDING = 48;
 
 /* ---------------------------- Node coordinates ---------------------------- */
 
+/**
+ * @param {KingdomDocument} doc
+ * @returns {Record<string, Point>}
+ */
 export function nodePositionMap(doc) {
   return Object.fromEntries(doc.nodes.map((node) => [node.id, { x: node.x, y: node.y }]));
 }
 
 /* ------------------------ Edge geometry & anchors ------------------------- */
 
+/**
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} tx
+ * @param {number} ty
+ * @returns {Point}
+ */
 export function rectBoundaryToward(cx, cy, tx, ty) {
   const dx = tx - cx;
   const dy = ty - cy;
@@ -24,6 +57,13 @@ export function rectBoundaryToward(cx, cy, tx, ty) {
   return { x: cx + dx * t, y: cy + dy * t };
 }
 
+/**
+ * @param {RelationEdge} edge
+ * @param {'from' | 'to'} side
+ * @param {Record<string, Point>} positions
+ * @param {Point} toward
+ * @returns {Point}
+ */
 function edgeAnchor(edge, side, positions, toward) {
   const id = side === 'from' ? edge.from : edge.to;
   const saved = side === 'from' ? edge.anchorFrom : edge.anchorTo;
@@ -33,7 +73,12 @@ function edgeAnchor(edge, side, positions, toward) {
   return rectBoundaryToward(pos.x + NODE_W / 2, pos.y + NODE_H / 2, toward.x, toward.y);
 }
 
-/** Quadratic bezier path of an edge; mirrors the original prototype. */
+/**
+ * Quadratic bezier path of an edge; mirrors the original prototype.
+ * @param {RelationEdge} edge
+ * @param {Record<string, Point>} positions
+ * @returns {EdgeGeometry | null}
+ */
 export function edgePath(edge, positions) {
   const p1 = positions[edge.from];
   const p2 = positions[edge.to];
@@ -66,7 +111,12 @@ export function edgePath(edge, positions) {
   };
 }
 
-/** Closest point on a node rectangle; returned in node-local coordinates. */
+/**
+ * Closest point on a node rectangle; returned in node-local coordinates.
+ * @param {Point} pt
+ * @param {Point} nodeTopLeft
+ * @returns {Point}
+ */
 export function projectToNodeBoundary(pt, nodeTopLeft) {
   const localX = pt.x - nodeTopLeft.x;
   const localY = pt.y - nodeTopLeft.y;
@@ -84,6 +134,12 @@ export function projectToNodeBoundary(pt, nodeTopLeft) {
 
 /* ------------------------- Content bounds & fit --------------------------- */
 
+/**
+ * @param {number} p0
+ * @param {number} p1
+ * @param {number} p2
+ * @returns {number | null}
+ */
 function quadraticExtremeT(p0, p1, p2) {
   const denom = p0 - 2 * p1 + p2;
   if (Math.abs(denom) < 1e-9) return null;
@@ -91,11 +147,22 @@ function quadraticExtremeT(p0, p1, p2) {
   return t > 0 && t < 1 ? t : null;
 }
 
+/**
+ * @param {number} p0
+ * @param {number} p1
+ * @param {number} p2
+ * @param {number} t
+ * @returns {number}
+ */
 function quadraticAt(p0, p1, p2, t) {
   const u = 1 - t;
   return u * u * p0 + 2 * u * t * p1 + t * t * p2;
 }
 
+/**
+ * @param {KingdomDocument} doc
+ * @returns {Rect}
+ */
 export function contentBounds(doc) {
   let minX = Infinity;
   let minY = Infinity;
@@ -103,6 +170,10 @@ export function contentBounds(doc) {
   let maxY = -Infinity;
   let hasContent = false;
 
+  /**
+   * @param {number} x
+   * @param {number} y
+   */
   const include = (x, y) => {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     hasContent = true;
@@ -154,6 +225,20 @@ export function contentBounds(doc) {
   return { x, y, width: right - x, height: bottom - y };
 }
 
+/**
+ * @typedef {Object} FitResult
+ * @property {number} fitScale
+ * @property {number} x
+ * @property {number} y
+ * @property {number} k
+ */
+
+/**
+ * @param {KingdomDocument} doc
+ * @param {number} [viewW]
+ * @param {number} [viewH]
+ * @returns {FitResult}
+ */
 export function computeFit(doc, viewW = CANVAS_W, viewH = CANVAS_H) {
   const bounds = contentBounds(doc);
   const safeW = Math.max(1, bounds.width);
@@ -166,6 +251,12 @@ export function computeFit(doc, viewW = CANVAS_W, viewH = CANVAS_H) {
 
 /* ----------------------------- Drag helpers ------------------------------- */
 
+/**
+ * @param {Point} start
+ * @param {Point} current
+ * @param {number} [thresholdPx]
+ * @returns {boolean}
+ */
 export function exceedsDragThreshold(start, current, thresholdPx = 4) {
   return Math.hypot(current.x - start.x, current.y - start.y) > thresholdPx;
 }
