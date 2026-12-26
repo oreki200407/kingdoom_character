@@ -44,7 +44,8 @@ export const dom = {
     exportJson: /** @type {HTMLButtonElement} */ (byId("export-json")),
     search: /** @type {HTMLInputElement} */ (byId("search")),
     themeToggle: /** @type {HTMLButtonElement} */ (byId("theme-toggle")),
-    yearSelect: /** @type {HTMLSelectElement} */ (byId("year-select")),
+    yearLayer: byId("year-picker"),
+    yearTabs: byId("year-tabs"),
     managerDialog: /** @type {HTMLDialogElement} */ (byId("manager-dialog")),
     edgeManagerDialog: /** @type {HTMLDialogElement} */ (
         byId("edge-manager-dialog")

@@ -149,7 +149,7 @@
  * @typedef {Object} GraphState
  * @property {KingdomDocument | null} doc
  * @property {string | null} selectedId
- * @property {string} activeFilter
+ * @property {Set<string>} activeFilters
  * @property {string} search
  * @property {boolean} editMode
  * @property {boolean} dark

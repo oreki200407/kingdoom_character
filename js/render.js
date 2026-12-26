@@ -67,7 +67,7 @@ export function graphState() {
             ? viewDocument(state.doc, state.activeYearId)
             : null,
         selectedId: state.selectedId,
-        activeFilter: state.activeFilter,
+        activeFilters: state.activeFilters,
         search: state.search,
         editMode: state.editMode,
         dark: state.theme === "dark",
@@ -93,18 +93,27 @@ export function renderYearPicker() {
         years.find((year) => year.id === state.activeYearId)?.id ??
         years[0]?.id ??
         "";
-    dom.yearSelect.innerHTML = years
-        .map(
-            (year) =>
-                `<option value="${esc(year.id)}" title="${esc(yearLabelFull(year))}"${year.id === activeId ? " selected" : ""}>${esc(yearLabelShort(year))}</option>`,
-        )
-        .join("");
-    dom.yearSelect.value = activeId;
-    dom.yearSelect.disabled = years.length === 0;
-    const activeYear = years.find((year) => year.id === activeId);
-    dom.yearSelect.title = activeYear
-        ? `切換顯示年份圖層（目前：${yearLabelFull(activeYear)}）`
-        : "切換顯示年份圖層";
+    dom.yearTabs.innerHTML = years.length
+        ? years
+              .map((year) => {
+                  const active = year.id === activeId;
+                  const fullLabel = yearLabelFull(year);
+                  return `<button class="year-layer__tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-year-id="${esc(year.id)}">${esc(yearLabelShort(year))}</button>`;
+              })
+              .join("")
+        : '<span class="year-layer__empty">尚未設定年份</span>';
+    syncYearLayerHeight();
+}
+
+/** Keeps the map tray below the year layer when its size changes. */
+export function syncYearLayerHeight() {
+    const shell = dom.yearLayer.parentElement;
+    if (shell instanceof HTMLElement) {
+        shell.style.setProperty(
+            "--year-layer-height",
+            `${dom.yearLayer.offsetHeight}px`,
+        );
+    }
 }
 
 export function applyTheme() {
@@ -158,8 +167,8 @@ export function syncViewUi() {
 
 /**
  * Colour hints live in the filter row itself: each relation filter carries its
- * edge colour, and the race dots sit at the far right. Identity stays a valid
- * edge type but intentionally has no filter button.
+ * edge colour, and the race dots sit at the far right. Filters are multi-select
+ * toggles; identity stays a valid edge type but intentionally has no button.
  */
 export function renderLegend() {
     const doc = state.doc;
@@ -168,10 +177,11 @@ export function renderLegend() {
     document.querySelectorAll("[data-filter]").forEach((element) => {
         const button = /** @type {HTMLElement} */ (element);
         const type = button.dataset.filter;
-        if (!type || type === "all" || !isRelationType(type)) return;
+        if (!type || !isRelationType(type)) return;
         button.innerHTML = `<i class="filter-swatch" style="background:${esc(doc.relationColors[type])}"></i>${esc(RELATION_TYPE_LABELS[type])}`;
     });
-    const shown = new Set(["all", ...filterTypes]);
+    /** @type {Set<string>} */
+    const shown = new Set(filterTypes);
     document.querySelectorAll("[data-filter]").forEach((element) => {
         const button = /** @type {HTMLElement} */ (element);
         if (!shown.has(button.dataset.filter ?? "")) button.remove();
@@ -205,9 +215,8 @@ export function renderMapStatus() {
 export function syncFilterButtons() {
     document.querySelectorAll("[data-filter]").forEach((element) => {
         const button = /** @type {HTMLElement} */ (element);
-        button.classList.toggle(
-            "active",
-            button.dataset.filter === state.activeFilter,
-        );
+        const active = state.activeFilters.has(button.dataset.filter ?? "");
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
     });
 }

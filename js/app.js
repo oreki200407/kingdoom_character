@@ -21,6 +21,7 @@ import {
     showToast,
     syncFilterButtons,
     syncViewUi,
+    syncYearLayerHeight,
     updateEditUi,
 } from "./render.js";
 import {
@@ -190,7 +191,7 @@ async function boot() {
         }
         state.selectedId = null;
         state.search = "";
-        state.activeFilter = "all";
+        state.activeFilters.clear();
         state.activeYearId = (state.doc?.years ?? [])[0]?.id ?? null;
 
         if (!graph) initGraph();
@@ -268,11 +269,18 @@ document.addEventListener("pointerdown", (event) => {
 document.querySelectorAll("[data-filter]").forEach((element) => {
     const button = /** @type {HTMLElement} */ (element);
     button.addEventListener("click", () => {
-        state.activeFilter = button.dataset.filter ?? "all";
+        const type = button.dataset.filter;
+        if (!type) return;
+        if (state.activeFilters.has(type)) state.activeFilters.delete(type);
+        else state.activeFilters.add(type);
         syncFilterButtons();
         refreshGraphOnly();
     });
 });
+
+if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncYearLayerHeight).observe(dom.yearLayer);
+}
 
 dom.search.addEventListener("input", () => {
     state.search = dom.search.value;
@@ -356,8 +364,39 @@ dom.themeToggle.addEventListener("click", () => {
 
 dom.editToggle.addEventListener("click", toggleEditMode);
 dom.exportJson.addEventListener("click", exportJson);
-dom.yearSelect.addEventListener("change", () => {
-    setActiveYear(dom.yearSelect.value);
+dom.yearTabs.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const tab = /** @type {HTMLElement | null} */ (
+        event.target.closest("[data-year-id]")
+    );
+    if (tab?.dataset.yearId) setActiveYear(tab.dataset.yearId);
+});
+dom.yearTabs.addEventListener("keydown", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const tab = /** @type {HTMLElement | null} */ (
+        event.target.closest("[data-year-id]")
+    );
+    if (!tab) return;
+    const tabs = [...dom.yearTabs.querySelectorAll("[data-year-id]")];
+    const index = tabs.indexOf(tab);
+    if (index < 0) return;
+    let next = index;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+        next = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+        next = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+        next = 0;
+    } else if (event.key === "End") {
+        next = tabs.length - 1;
+    } else {
+        return;
+    }
+    event.preventDefault();
+    const target = /** @type {HTMLElement} */ (tabs[next]);
+    setActiveYear(target.dataset.yearId ?? "");
+    const active = dom.yearTabs.querySelector(".year-layer__tab.active");
+    if (active instanceof HTMLElement) active.focus();
 });
 dom.stateRetry.addEventListener("click", () => {
     void boot();

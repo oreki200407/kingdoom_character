@@ -215,22 +215,44 @@
                         autocomplete="off"
                         aria-label="搜尋人物"
                     />
-                    <button class="btn active" type="button" data-filter="all">
-                        全部關係
-                    </button>
-                    <button class="btn" type="button" data-filter="family">
+                    <button
+                        class="btn"
+                        type="button"
+                        data-filter="family"
+                        aria-pressed="false"
+                    >
                         家庭
                     </button>
-                    <button class="btn" type="button" data-filter="hierarchy">
+                    <button
+                        class="btn"
+                        type="button"
+                        data-filter="hierarchy"
+                        aria-pressed="false"
+                    >
                         組織／上下級
                     </button>
-                    <button class="btn" type="button" data-filter="bond">
+                    <button
+                        class="btn"
+                        type="button"
+                        data-filter="bond"
+                        aria-pressed="false"
+                    >
                         朋友／保護
                     </button>
-                    <button class="btn" type="button" data-filter="deal">
+                    <button
+                        class="btn"
+                        type="button"
+                        data-filter="deal"
+                        aria-pressed="false"
+                    >
                         合作／交易
                     </button>
-                    <button class="btn" type="button" data-filter="conflict">
+                    <button
+                        class="btn"
+                        type="button"
+                        data-filter="conflict"
+                        aria-pressed="false"
+                    >
                         敵對／衝突
                     </button>
                     <div class="spacer"></div>
@@ -281,18 +303,20 @@
                         role="group"
                         aria-label="年份圖層"
                     >
-                        <span
-                            class="year-layer__icon"
-                            data-icon="layers"
-                        ></span>
-                        <label class="year-layer__label" for="year-select">
-                            顯示年份
-                        </label>
-                        <select
-                            id="year-select"
+                        <div class="year-layer__head">
+                            <span
+                                class="year-layer__icon"
+                                data-icon="layers"
+                            ></span>
+                            <span class="year-layer__title">顯示年份</span>
+                        </div>
+                        <div
+                            class="year-layer__tabs"
+                            id="year-tabs"
+                            role="tablist"
+                            aria-orientation="vertical"
                             aria-label="顯示年份"
-                            title="切換顯示年份圖層"
-                        ></select>
+                        ></div>
                     </div>
                     <section
                         class="profile-card"
@@ -460,7 +484,7 @@
 
                     <h3>年份與時間線</h3>
                     <p>
-                        編輯模式可從「列表 → 年份」新增、編輯與刪除全域年份，每個年份由年號與年份數字組成（例如「聖曆1827年」），列表依年份排序，且至少要保留一個顯示年份。畫布左上角的年份選擇器只顯示精簡的年份數字（例如「1827」），角色資訊卡的年份分頁也顯示精簡年份（滑鼠停留可看完整年號），管理清單、確認與提示則顯示完整年號。角色資訊卡的年份分頁與畫布年份選擇器共用同一個目前年份：切換任一邊都會同步更新關係圖、世界地圖、角色資訊卡的大頭貼／身分／陣營／年齡／介紹／全身照／關係連線與連線管理，相當於不同年份的 profile；切到人物尚未出生、已故或未登場的年份時，資訊卡會保持開啟並顯示狀態訊息。姓名與種族不隨年份切換，種族徽章顯示在名字旁，劇情日後揭露不同種族時直接修改基本資料。人物編輯視窗分為可摺疊的「基本資料」（識別碼、姓名、種族）、「年份」與「關係圖」；「年份」內含可摺疊的「預設資料」、「預設照片」、「生命週期」、「年份變化」與「各年份預覽」。早於出生年視為尚未出生、卒年之後不再出現，年齡自動換算（也可在變更點手動覆寫）；「年份變化」以變更點記錄「自某年起」的陣營、身分、介紹、大頭貼、全身照與出現狀態，沒填的欄位沿用上一個變更點或年份預設值，座標不隨年份改變。連線編輯視窗可設定關係期間（起始／結束年份）與關係內容變更（描述、類型隨年改變）；新連線預設自目前選定年份起生效。刪除年份會移除該年份開始的變更點、調整連線期間，並刪除只屬於該年份的連線。
+                        編輯模式可從「列表 → 年份」新增、編輯與刪除全域年份，每個年份由年號與年份數字組成（例如「聖曆1827年」），列表依年份排序，且至少要保留一個顯示年份。畫布左上角的直列年份圖層分頁只顯示精簡的年份數字（例如「1827」，滑鼠停留可看完整年號，也可用方向鍵切換），角色資訊卡的年份分頁也顯示精簡年份（滑鼠停留可看完整年號），管理清單、確認與提示則顯示完整年號。角色資訊卡的年份分頁與畫布年份分頁共用同一個目前年份：切換任一邊都會同步更新關係圖、世界地圖、角色資訊卡的大頭貼／身分／陣營／年齡／介紹／全身照／關係連線與連線管理，相當於不同年份的 profile；切到人物尚未出生、已故或未登場的年份時，資訊卡會保持開啟並顯示狀態訊息。姓名與種族不隨年份切換，種族徽章顯示在名字旁，劇情日後揭露不同種族時直接修改基本資料。人物編輯視窗分為可摺疊的「基本資料」（識別碼、姓名、種族）、「年份」與「關係圖」；「年份」內含可摺疊的「預設資料」、「預設照片」、「生命週期」、「年份變化」與「各年份預覽」。早於出生年視為尚未出生、卒年之後不再出現，年齡自動換算（也可在變更點手動覆寫）；「年份變化」以變更點記錄「自某年起」的陣營、身分、介紹、大頭貼、全身照與出現狀態，沒填的欄位沿用上一個變更點或年份預設值，座標不隨年份改變。連線編輯視窗可設定關係期間（起始／結束年份）與關係內容變更（描述、類型隨年改變）；新連線預設自目前選定年份起生效。刪除年份會移除該年份開始的變更點、調整連線期間，並刪除只屬於該年份的連線。
                     </p>
 
                     <h3>未匯出的變更</h3>
