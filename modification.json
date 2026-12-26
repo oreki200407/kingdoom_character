@@ -83,8 +83,8 @@
       "y": 588.7,
       "background": "",
       "note": "故事主角。沃爾特之子、安娜的弟弟；先被派往西北部礦坑，後來與霍華德、弗雷迪、亞絲翠等人建立關係。目標是通過測試並加入精英騎士團。",
-      "image": "./public/character/avatar/tim.png",
-      "fullBodyImage": "./public/character/full_body/tim.png"
+      "image": "./public/character/avatar/tim.webp",
+      "fullBodyImage": "./public/character/full_body/tim.webp"
     },
     {
       "id": "KC",
@@ -145,8 +145,8 @@
       "y": 986.8,
       "background": "",
       "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他；與諾娃、斯圖爾、維克等人有過往關係。",
-      "image": "./public/character/avatar/howard.png",
-      "fullBodyImage": "./public/character/full_body/howard.png"
+      "image": "./public/character/avatar/howard.webp",
+      "fullBodyImage": "./public/character/full_body/howard.webp"
     },
     {
       "id": "LJ",
