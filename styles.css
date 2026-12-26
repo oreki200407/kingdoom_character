@@ -896,43 +896,10 @@ dialog.dialog--fullbody {
 .link-item__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   flex-wrap: wrap;
   min-width: 0;
-}
-
-.link-actions {
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
-  align-items: center;
-}
-
-.link-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3px 7px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.link-action:hover {
-  background: var(--group-fill);
-  border-color: var(--line-strong);
-}
-
-.link-action:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
 }
 
 /* ---------- SVG canvas content ---------- */
@@ -2005,11 +1972,6 @@ dialog.dialog--wide {
   width: min(760px, calc(100vw - 28px));
 }
 
-.link-item > .link-actions {
-  justify-content: flex-end;
-  margin-top: 6px;
-}
-
 .link-item__arrow {
   display: inline-flex;
   align-items: center;
@@ -2075,12 +2037,6 @@ body.edit-mode .node {
 
 body.edit-mode .graph-svg {
   cursor: grab;
-}
-
-@media (max-width: 650px) {
-  .link-item > .link-actions {
-    justify-content: flex-start;
-  }
 }
 
 /* ---------- Plain-JS static version additions ---------- */
@@ -2693,4 +2649,161 @@ body.edit-mode .panel-subtitle--edit {
   .map-tray__tip {
     display: none;
   }
+}
+
+/* ---------- Profile card collapsible relations & edge manager ---------- */
+.profile-card__section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.profile-card__relations-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: -3px 0 -3px -6px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.profile-card__relations-toggle:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.profile-card__relations-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.profile-card__relations-chevron {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.15s ease;
+}
+
+.profile-card__relations-chevron .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.profile-card__relations-toggle[aria-expanded="true"] .profile-card__relations-chevron {
+  transform: rotate(180deg);
+}
+
+.profile-card__edges-btn {
+  flex: none;
+  margin-left: auto;
+}
+
+.profile-card__relations {
+  margin-top: 8px;
+}
+
+/* ---------- Node editor sections ---------- */
+.form-section {
+  margin: 0 0 14px;
+  padding: 14px 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+
+.form-section:last-child {
+  margin-bottom: 0;
+}
+
+.form-section__title {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+.editor-section__action {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.editor-section__action .dialog__hint {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+/* ---------- Edge manager dialog ---------- */
+dialog.dialog--edge-manager {
+  width: min(600px, calc(100vw - 28px));
+}
+
+.edge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.edge-row__arrow {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  font-size: 14px;
+}
+
+.edge-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edge-row__other {
+  font-weight: 750;
+}
+
+.edge-row__sep {
+  margin: 0 6px;
+  color: var(--faint);
+}
+
+.edge-row__label {
+  color: var(--muted);
+}
+
+.edge-row__actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
 }

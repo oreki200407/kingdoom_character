@@ -26,6 +26,8 @@ import {
     selectField,
     textareaField,
 } from "./forms.js";
+import { icon } from "./icons.js";
+import { openEdgeManager } from "./managers.js";
 import * as model from "./model.js";
 import { showToast } from "./render.js";
 import { state } from "./state.js";
@@ -57,29 +59,52 @@ export function openNodeEditor(node, isNew) {
         node.fullBodyImage,
         FULL_BODY_IMAGE_BASE,
     );
+    const edgesHint = isNew
+        ? "儲存人物後即可新增或編輯這位人物的連線。"
+        : "開啟連線編輯視窗，可新增、編輯或刪除這位人物的連線。";
+    const edgesEntry = isNew
+        ? ""
+        : `<button class="btn" type="button" id="open-node-edges">${icon("edit")}編輯連線</button>`;
     const html = `
     <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
-    <div class="form-grid">
-      ${inputField("識別碼", "id", node.id)}
-      ${inputField("姓名", "name", node.name)}
-      ${inputField("身分／職稱", "role", node.role, { full: true })}
-      ${selectField("所屬陣營", "faction", node.faction, factions)}
-      ${selectField("種族", "race", node.race, races)}
-      ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
-      ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
-      ${inputField("全身照", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
-      <div class="form-field form-field--full node-image-preview-row">
-        <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
-        <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
+    <section class="form-section">
+      <h3 class="form-section__title">個人資料</h3>
+      <div class="form-grid">
+        ${inputField("識別碼", "id", node.id)}
+        ${inputField("姓名", "name", node.name)}
+        ${inputField("身分／職稱", "role", node.role, { full: true })}
+        ${selectField("所屬陣營", "faction", node.faction, factions)}
+        ${selectField("種族", "race", node.race, races)}
+        ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
       </div>
-      ${inputField("關係圖 X 座標", "x", node.x, { type: "number" })}
-      ${inputField("關係圖 Y 座標", "y", node.y, { type: "number" })}
-      ${inputField("地圖 X 座標", "mapX", node.mapX ?? "", { type: "number", min: 0, max: MAP_W })}
-      ${inputField("地圖 Y 座標", "mapY", node.mapY ?? "", { type: "number", min: 0, max: MAP_H })}
-      <div class="form-field form-field--full">
-        <span class="dialog__hint map-coord-hint">世界地圖座標以地圖左上角為原點（X 0–${MAP_W}、Y 0–${MAP_H}）。兩個欄位都留空表示不顯示在世界地圖；也可以在「世界地圖」編輯模式從未定位人物清單點選後點擊地圖放置，或直接拖曳已定位的標記微調。</span>
+    </section>
+    <section class="form-section">
+      <h3 class="form-section__title">照片</h3>
+      <div class="form-grid">
+        ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
+        ${inputField("全身照", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
+        <div class="form-field form-field--full node-image-preview-row">
+          <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
+          <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
+        </div>
       </div>
-    </div>`;
+    </section>
+    <section class="form-section">
+      <h3 class="form-section__title">關係圖</h3>
+      <div class="form-grid">
+        ${inputField("關係圖 X 座標", "x", node.x, { type: "number" })}
+        ${inputField("關係圖 Y 座標", "y", node.y, { type: "number" })}
+        ${inputField("地圖 X 座標", "mapX", node.mapX ?? "", { type: "number", min: 0, max: MAP_W })}
+        ${inputField("地圖 Y 座標", "mapY", node.mapY ?? "", { type: "number", min: 0, max: MAP_H })}
+        <div class="form-field form-field--full">
+          <span class="dialog__hint map-coord-hint">世界地圖座標以地圖左上角為原點（X 0–${MAP_W}、Y 0–${MAP_H}）。兩個欄位都留空表示不顯示在世界地圖；也可以在「世界地圖」編輯模式從未定位人物清單點選後點擊地圖放置，或直接拖曳已定位的標記微調。</span>
+        </div>
+        <div class="form-field form-field--full editor-section__action">
+          <span class="dialog__hint">${edgesHint}</span>
+          ${edgesEntry}
+        </div>
+      </div>
+    </section>`;
     openEditor({
         title: isNew ? "新增人物" : `編輯人物｜${node.name}`,
         formId: "node-editor-form",
@@ -109,6 +134,12 @@ export function openNodeEditor(node, isNew) {
                             FULL_BODY_IMAGE_BASE,
                         ),
                     });
+                },
+            );
+            form.querySelector("#open-node-edges")?.addEventListener(
+                "click",
+                () => {
+                    openEdgeManager(node.id);
                 },
             );
         },

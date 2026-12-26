@@ -4,7 +4,7 @@
  * UI re-renders that depend on the document, selection, or edit mode.
  */
 import { dom } from "./dom.js";
-import { renderManager } from "./managers.js";
+import { renderEdgeManager, renderManager } from "./managers.js";
 import { renderProfileCard } from "./profile-card.js";
 import {
     applyTheme,
@@ -55,6 +55,7 @@ export function applyDoc(next, options = {}) {
     if (!options.transient) {
         renderProfileCard();
         if (state.manager) renderManager();
+        if (state.edgeManagerNodeId) renderEdgeManager();
     }
 }
 
@@ -70,6 +71,7 @@ export function renderEverything() {
     updateEditUi();
     renderProfileCard();
     if (state.manager) renderManager();
+    if (state.edgeManagerNodeId) renderEdgeManager();
 }
 
 export function refreshGraphOnly() {

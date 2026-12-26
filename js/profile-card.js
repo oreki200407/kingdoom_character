@@ -2,18 +2,23 @@
  * Profile card: renders the selected character, dispatches card actions
  * (edit/add/delete/open), and supports dragging via the three-dot handle.
  */
-import { deleteEdgeWithConfirm, removeNodeFromMap } from "./actions.js";
+import { removeNodeFromMap } from "./actions.js";
 import { openFullbodyModal } from "./dialogs.js";
 import { dom } from "./dom.js";
-import { openEdgeEditor, openNewEdge, openNodeEditor } from "./editors.js";
+import { openNodeEditor } from "./editors.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
+import { openEdgeManager } from "./managers.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
 import { selectNode } from "./store.js";
 
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
+
+/** Nodes whose relation list the user has expanded; collapsed by default. */
+/** @type {Set<string>} */
+const expandedRelations = new Set();
 
 /**
  * @param {HTMLElement} container
@@ -81,40 +86,45 @@ export function renderProfileCard() {
     const actions = state.editMode
         ? `<div class="profile-card__actions">
          <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(node.id)}">${icon("edit")}編輯人物</button>
-         <button class="btn small primary" type="button" data-profile-action="add-edge" data-node-id="${esc(node.id)}">${icon("add")}新增連線</button>
          ${removeMapButton}
        </div>`
         : "";
 
-    const relationHtml = relations.length
-        ? `<div class="link-list">${relations
-              .map((edge) => {
-                  const outgoing = edge.from === node.id;
-                  const otherId = outgoing ? edge.to : edge.from;
-                  const other = nodeById[otherId];
-                  const arrowIcon = edge.both
-                      ? "swap_horiz"
-                      : outgoing
-                        ? "arrow_forward"
-                        : "arrow_back";
-                  const color = doc.relationColors[edge.type];
-                  const tools = state.editMode
-                      ? `<div class="link-actions">
-               <button class="link-action" type="button" data-profile-action="edit-edge" data-edge-id="${esc(edge.id)}">編輯</button>
-               <button class="link-action" type="button" data-profile-action="delete-edge" data-edge-id="${esc(edge.id)}">刪除</button>
-             </div>`
-                      : "";
-                  return `<div class="link-item">
+    const relationsExpanded = expandedRelations.has(node.id);
+    const relationRows = relations
+        .map((edge) => {
+            const outgoing = edge.from === node.id;
+            const otherId = outgoing ? edge.to : edge.from;
+            const other = nodeById[otherId];
+            const arrowIcon = edge.both
+                ? "swap_horiz"
+                : outgoing
+                  ? "arrow_forward"
+                  : "arrow_back";
+            const color = doc.relationColors[edge.type];
+            return `<div class="link-item">
             <div class="link-item__head">
               <span class="link-item__arrow" style="color:${esc(color)}">${icon(arrowIcon)}</span>
               <button class="link-item__name" type="button" data-profile-action="select-node" data-node-id="${esc(otherId)}">${esc(other?.name ?? "未知角色")}</button>
               <span class="link-item__type">${esc(edge.label)}</span>
             </div>
-            ${tools}
           </div>`;
-              })
-              .join("")}</div>`
+        })
+        .join("");
+    const relationHtml = relations.length
+        ? `<div class="link-list">${relationRows}</div>`
         : '<div class="profile-card__empty">目前沒有其他連線。</div>';
+    const relationsHead = `<div class="profile-card__section-head">
+      <button class="profile-card__relations-toggle" type="button" data-profile-action="toggle-relations" aria-expanded="${relationsExpanded}" aria-controls="profile-relations-list">
+        <span>關係連線 · ${relations.length}</span>
+        <span class="profile-card__relations-chevron" aria-hidden="true">${icon("arrow_drop_down")}</span>
+      </button>
+      ${
+          state.editMode
+              ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="manage-edges" data-node-id="${esc(node.id)}">${icon("edit")}編輯連線</button>`
+              : ""
+      }
+    </div>`;
 
     dom.profileCard.setAttribute("aria-label", `${node.name} 的角色資訊`);
     dom.profileCard.innerHTML = `
@@ -132,8 +142,10 @@ export function renderProfileCard() {
     </div>
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
     ${actions}
-    <h3 class="profile-card__section">關係連線 · ${relations.length}</h3>
-    ${relationHtml}`;
+    <section class="profile-card__section">
+      ${relationsHead}
+      <div class="profile-card__relations" id="profile-relations-list"${relationsExpanded ? "" : " hidden"}>${relationHtml}</div>
+    </section>`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
     if (node.fullBodyImage && !hasImageFailed(node.fullBodyImage)) {
@@ -180,10 +192,6 @@ dom.profileCard.addEventListener("click", (event) => {
         if (node) openNodeEditor(node, false);
         return;
     }
-    if (action === "add-edge") {
-        openNewEdge(button.dataset.nodeId);
-        return;
-    }
     if (action === "remove-map") {
         const node = doc.nodes.find(
             (item) => item.id === button.dataset.nodeId,
@@ -191,18 +199,20 @@ dom.profileCard.addEventListener("click", (event) => {
         if (node) removeNodeFromMap(node);
         return;
     }
-    if (action === "edit-edge") {
-        const edge = doc.edges.find(
-            (item) => item.id === button.dataset.edgeId,
-        );
-        if (edge) openEdgeEditor(edge, false);
+    if (action === "toggle-relations") {
+        const id = state.selectedId;
+        if (!id) return;
+        const expanded = !expandedRelations.has(id);
+        if (expanded) expandedRelations.add(id);
+        else expandedRelations.delete(id);
+        button.setAttribute("aria-expanded", String(expanded));
+        const list = dom.profileCard.querySelector("#profile-relations-list");
+        if (list instanceof HTMLElement) list.hidden = !expanded;
         return;
     }
-    if (action === "delete-edge") {
-        const edge = doc.edges.find(
-            (item) => item.id === button.dataset.edgeId,
-        );
-        if (edge) deleteEdgeWithConfirm(edge);
+    if (action === "manage-edges") {
+        const nodeId = button.dataset.nodeId ?? state.selectedId;
+        if (nodeId) openEdgeManager(nodeId);
     }
 });
 

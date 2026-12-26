@@ -24,6 +24,7 @@ export const THEME_STORAGE_KEY = "kingdom-theme";
  * @property {string} search
  * @property {string} activeFilter
  * @property {ManagerKind | null} manager
+ * @property {string | null} edgeManagerNodeId
  * @property {Theme} theme
  * @property {ViewKind} activeView
  */
@@ -39,6 +40,7 @@ export const state = {
     search: "",
     activeFilter: "all",
     manager: null,
+    edgeManagerNodeId: null,
     theme: initialTheme(),
     activeView: "graph",
 };

@@ -45,6 +45,9 @@ export const dom = {
     search: /** @type {HTMLInputElement} */ (byId("search")),
     themeToggle: /** @type {HTMLButtonElement} */ (byId("theme-toggle")),
     managerDialog: /** @type {HTMLDialogElement} */ (byId("manager-dialog")),
+    edgeManagerDialog: /** @type {HTMLDialogElement} */ (
+        byId("edge-manager-dialog")
+    ),
     editorDialog: /** @type {HTMLDialogElement} */ (byId("editor-dialog")),
     previewDialog: /** @type {HTMLDialogElement} */ (byId("preview-dialog")),
     previewStage: byId("preview-stage"),

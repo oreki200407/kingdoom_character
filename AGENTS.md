@@ -14,11 +14,11 @@
 - `js/render.js`: Theme and edit-mode UI chrome, view-tab/subtitle/toolbar sync, relation filter legend, race legends, map status, `showToast`, and graph/map state snapshots.
 - `js/session.js`: `localStorage` edit-session draft read/persist/schedule/flush/clear.
 - `js/store.js`: Document application and re-render orchestration: `applyDoc`, `renderEverything`, `selectNode`, `refreshGraphOnly`, `setActiveView`, `toggleEditMode`, `exportJson`.
-- `js/profile-card.js`: Profile card rendering, action click dispatch, and three-dot-handle dragging.
-- `js/dialogs.js`: Generic editor dialog shell, node image preview modal, full-body modal, and info dialog wiring.
+- `js/profile-card.js`: Profile card rendering, collapsible read-only relation list, action click dispatch, and three-dot-handle dragging.
+- `js/dialogs.js`: Generic editor dialog shell (supports stacked editor dialogs), node image preview modal, full-body modal, and info dialog wiring.
 - `js/forms.js`: Form field builders and validators.
 - `js/editors.js`: Node, edge, panel, faction, and race editors.
-- `js/managers.js`: Member/faction/race/panel list dialogs and manager actions.
+- `js/managers.js`: Member/faction/race/panel list dialogs, the per-character edge manager dialog, and manager actions.
 - `js/actions.js`: Add helpers (new node/panel) and delete-with-confirm helpers.
 - `js/html.js`: `esc()` HTML/SVG escape helper.
 - `js/images.js`: Shared image helpers: `imageSrc()` appends a cache-busting version query (keep data paths clean; bump `IMAGE_VERSION` when replacing files at the same path), and failed URLs are remembered for the session so prefilled-but-missing images are not requested repeatedly by graph/map/profile re-renders.
