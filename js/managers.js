@@ -134,7 +134,7 @@ function managerView(kind, doc) {
         return {
             title: `年份列表 · ${years.length}`,
             addLabel: "新增年份",
-            empty: "目前沒有任何年份。新增後可在工具列切換不同時間線檢視。",
+            empty: "目前沒有任何年份。新增後可在畫布左上角切換不同時間線檢視。",
             rows: years
                 .map((year) => {
                     const nodeCount = doc.nodes.filter(
@@ -148,7 +148,7 @@ function managerView(kind, doc) {
             <div class="manager-row__title">${esc(year.name)} <span class="manager-row__id">${esc(year.id)}</span></div>
             <div class="manager-row__meta">${nodeCount} 位人物有年份設定 · ${edgeCount} 條連線限定</div>
           </div>
-          ${actions(year.id, year.name)}
+          ${actions(year.id, year.name, { deletable: years.length > 1 })}
         </div>`;
                 })
                 .join(""),

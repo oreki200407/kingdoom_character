@@ -242,7 +242,7 @@ dom.addMenu.addEventListener("click", (event) => {
     );
     if (!item) return;
     setAddMenuOpen(false);
-    // The menu only carries data-manager="members" | "factions" | "races" | "panels".
+    // The menu carries data-manager="members" | "factions" | "races" | "panels" | "years".
     openManager(/** @type {import("./types.js").ManagerKind} */ (
         item.dataset.manager
     ));
@@ -352,7 +352,7 @@ dom.themeToggle.addEventListener("click", () => {
 dom.editToggle.addEventListener("click", toggleEditMode);
 dom.exportJson.addEventListener("click", exportJson);
 dom.yearSelect.addEventListener("change", () => {
-    setActiveYear(dom.yearSelect.value || null);
+    setActiveYear(dom.yearSelect.value);
 });
 dom.stateRetry.addEventListener("click", () => {
     void boot();

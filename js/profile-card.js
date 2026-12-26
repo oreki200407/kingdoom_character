@@ -77,14 +77,9 @@ export function renderProfileCard() {
         node.fullBodyImage && !hasImageFailed(node.fullBodyImage)
             ? `<button class="profile-card__image-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
             : "";
-    const threeViewPhoto =
-        node.threeViewImage && !hasImageFailed(node.threeViewImage)
-            ? `<button class="profile-card__image-btn" type="button" data-profile-action="show-threeview"><span>查看三視圖</span></button>`
-            : "";
-    const photoActions =
-        fullPhoto || threeViewPhoto
-            ? `<div class="profile-card__photo-actions">${fullPhoto}${threeViewPhoto}</div>`
-            : "";
+    const photoActions = fullPhoto
+        ? `<div class="profile-card__photo-actions">${fullPhoto}</div>`
+        : "";
     const activeYear = model.activeYearOf(rawDoc, state.activeYearId);
     const age = model
         .yearDataOf(rawNode, state.activeYearId)
@@ -172,10 +167,8 @@ export function renderProfileCard() {
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
     /** @type {[string | undefined, string][]} */
-    const imageChecks = [
-        [node.fullBodyImage, "show-fullphoto"],
-        [node.threeViewImage, "show-threeview"],
-    ];
+    /** @type {[string | undefined, string][]} */
+    const imageChecks = [[node.fullBodyImage, "show-fullphoto"]];
     for (const [url, action] of imageChecks) {
         if (!url || hasImageFailed(url)) continue;
         const probe = new Image();
@@ -213,7 +206,7 @@ dom.profileCard.addEventListener("click", (event) => {
         selectNode(button.dataset.nodeId ?? null);
         return;
     }
-    if (action === "show-fullphoto" || action === "show-threeview") {
+    if (action === "show-fullphoto") {
         const view = model.viewDocument(doc, state.activeYearId);
         const node = view.nodes.find((item) => item.id === state.selectedId);
         if (!node) return;
@@ -221,9 +214,8 @@ dom.profileCard.addEventListener("click", (event) => {
             {
                 avatar: node.image ?? "",
                 fullbody: node.fullBodyImage ?? "",
-                threeview: node.threeViewImage ?? "",
             },
-            action === "show-fullphoto" ? "fullbody" : "threeview",
+            "fullbody",
         );
         return;
     }

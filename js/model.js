@@ -125,7 +125,6 @@ const YEAR_DATA_STRING_FIELDS = [
   'faction',
   'image',
   'fullBodyImage',
-  'threeViewImage',
 ];
 
 /**
@@ -196,9 +195,6 @@ function assertNode(doc, node) {
   }
   if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
     throw new Error('全身照網址必須是文字');
-  }
-  if (node.threeViewImage !== undefined && typeof node.threeViewImage !== 'string') {
-    throw new Error('三視圖網址必須是文字');
   }
   if (!mapPositionValid(node)) {
     throw new Error(`地圖座標無效：X 需介於 0–${MAP_W}、Y 需介於 0–${MAP_H}，且需同時填寫`);
@@ -303,6 +299,7 @@ export function validateDocument(doc) {
 
   const years = doc.years === undefined ? [] : doc.years;
   if (!Array.isArray(years)) return '文件的 years 必須是陣列';
+  if (years.length === 0) return '文件至少需要指定一個顯示年份';
   const yearIds = new Set();
   const yearNames = new Set();
   for (const year of years) {
@@ -365,9 +362,6 @@ export function validateDocument(doc) {
     if (!finite(node.x) || !finite(node.y)) return `人物「${node.name}」的座標無效`;
     if (node.fullBodyImage !== undefined && typeof node.fullBodyImage !== 'string') {
       return `人物「${node.name}」的全身照網址必須是文字`;
-    }
-    if (node.threeViewImage !== undefined && typeof node.threeViewImage !== 'string') {
-      return `人物「${node.name}」的三視圖網址必須是文字`;
     }
     if (node.years !== undefined) {
       if (!isRecord(node.years)) return `人物「${node.name}」的年份設定格式錯誤`;
@@ -506,7 +500,6 @@ export function resolveNodeForYear(node, yearId) {
   if (data.note !== undefined) resolved.note = data.note;
   if (data.image !== undefined) resolved.image = data.image;
   if (data.fullBodyImage !== undefined) resolved.fullBodyImage = data.fullBodyImage;
-  if (data.threeViewImage !== undefined) resolved.threeViewImage = data.threeViewImage;
   return resolved;
 }
 
@@ -523,8 +516,8 @@ export function edgeAppliesToYear(edge, yearId) {
 }
 
 /**
- * Derived read-only document for the active year view. When no year is active
- * the raw document is returned (all years overview).
+ * Derived read-only document for the active year view. When `yearId` does not
+ * match a configured year the raw document is returned.
  * @param {KingdomDocument} doc
  * @param {string | null | undefined} yearId
  * @returns {KingdomDocument}
@@ -846,6 +839,9 @@ export function deleteYear(doc, yearId) {
   const list = doc.years ?? [];
   if (!list.some((item) => item.id === yearId)) {
     throw new Error('找不到要刪除的年份');
+  }
+  if (list.length <= 1) {
+    throw new Error('至少需要保留一個顯示年份');
   }
   const next = clone(doc);
   next.years = list.filter((item) => item.id !== yearId);
