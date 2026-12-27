@@ -392,9 +392,16 @@ h1 {
   fill: currentColor;
 }
 
+.top__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .top .top__link {
   flex: none;
-  margin-left: auto;
   background: #00d564;
   border-color: #00d564;
   color: #141b23;
@@ -405,14 +412,8 @@ h1 {
   display: none;
 }
 
-.top__link-open {
-  display: inline-flex;
-  align-items: center;
-}
-
 @media (max-width: 650px) {
   .top__link-full,
-  .top__link-open,
   .top__link-rest {
     display: none;
   }
@@ -2074,6 +2075,14 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
 
   h1 {
     font-size: 22px;
+  }
+
+  .top__logo {
+    height: 30px;
+  }
+
+  .top__title-suffix {
+    font-size: 19px;
   }
 
   .toolbar {
@@ -3948,6 +3957,28 @@ dialog.dialog--info {
 
 .top__title-row h1 {
   margin: 0;
+}
+
+.top__brand {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.top__logo {
+  display: block;
+  width: auto;
+  height: 40px;
+  max-width: 100%;
+}
+
+.top__title-suffix {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 
 .view-tabs {

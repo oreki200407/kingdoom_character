@@ -51,6 +51,7 @@
 - `favicon.svg`：網站圖示。
 - `public/character/`：人物圖片（`avatar/` 大頭貼、`full_body/` 全身照，也就是三視圖）；與網站一起由同一靜態主機提供，`modification.json` 以 `./public/...` 相對路徑參照，不需連到外部圖床。
 - `public/world_map.webp`：世界地圖底圖，原始尺寸 802×802 像素。
+- `public/kingdom_logo.png`：頁首的《亡國之戰》Logo。
 - `tests/model.test.js`：`model.js` 的單元測試（使用 Node 內建 `node:test`）。
 - `tests/forms.test.js`：圖片路徑輔助函式與 `optionalNumber()`（`forms.js`）的單元測試。
 - `tests/images.test.js`：圖片網址版本參數與載入失敗記錄（`images.js`）的單元測試。

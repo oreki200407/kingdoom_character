@@ -28,7 +28,17 @@
             <header class="top">
                 <div class="top__main">
                     <div class="top__title-row">
-                        <h1>《亡國之戰》．劇情圖表</h1>
+                        <h1 class="top__brand">
+                            <img
+                                class="top__logo"
+                                src="./public/kingdom_logo.png"
+                                alt="亡國之戰"
+                                width="6934"
+                                height="2367"
+                                decoding="async"
+                            />
+                            <span class="top__title-suffix">劇情圖表</span>
+                        </h1>
                         <nav
                             class="view-tabs"
                             id="view-tabs"
@@ -70,18 +80,30 @@
                         >
                     </p>
                 </div>
-                <a
-                    class="btn top__link"
-                    href="https://www.webtoons.com/zh-hant/canvas/%25E4%25BA%25A2%25E5%259C%258B%25E4%25B9%258B%25E6%2588%25B0/list?title_no=778434"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    ><span data-icon="menu_book"></span
-                    ><span class="top__link-full">在 WEBTOON</span
-                    ><span class="top__link-open"
-                        ><span data-icon="open_in_new"></span></span
-                    ><span class="top__link-rest">觀賞《亡國之戰》</span
-                    ><span class="top__link-mobile">WEBTOON《亡國之戰》</span></a
-                >
+                <div class="top__actions">
+                    <button
+                        class="btn"
+                        id="theme-toggle"
+                        type="button"
+                        aria-pressed="true"
+                    >
+                        <span data-icon="light_mode"></span>
+                        淺色模式
+                    </button>
+                    <a
+                        class="btn top__link"
+                        href="https://www.webtoons.com/zh-hant/canvas/%25E4%25BA%25A2%25E5%259C%258B%25E4%25B9%258B%25E6%2588%25B0/list?title_no=778434"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        ><span data-icon="menu_book"></span
+                        ><span data-icon="open_in_new"></span
+                        ><span class="top__link-full">在 WEBTOON</span
+                        ><span class="top__link-rest">觀賞《亡國之戰》</span
+                        ><span class="top__link-mobile"
+                            >WEBTOON《亡國之戰》</span
+                        ></a
+                    >
+                </div>
             </header>
 
             <nav class="toolbar" aria-label="圖表工具">
@@ -107,15 +129,6 @@
                     </button>
                     <button class="btn" id="reset-view" type="button">
                         重設視野
-                    </button>
-                    <button
-                        class="btn"
-                        id="theme-toggle"
-                        type="button"
-                        aria-pressed="true"
-                    >
-                        <span data-icon="light_mode"></span>
-                        淺色模式
                     </button>
                     <span
                         class="save-status saved"
