@@ -12,7 +12,7 @@ import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
 import { openEdgeManager } from "./managers.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
-import { selectNode, setActiveYear } from "./store.js";
+import { selectNode } from "./store.js";
 
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
 /** @typedef {import("./types.js").CharacterStatus} CharacterStatus */
@@ -63,21 +63,6 @@ function cardYearIdFor(rawDoc) {
 }
 
 /**
- * @param {string} yearId
- */
-function selectProfileYear(yearId) {
-    const doc = state.doc;
-    if (!doc) return;
-    if (!(doc.years ?? []).some((year) => year.id === yearId)) return;
-    if (state.activeYearId === yearId) return;
-    setActiveYear(yearId);
-    const activeTab = /** @type {HTMLElement | null} */ (
-        dom.profileCard.querySelector(".profile-card__year-tab.active")
-    );
-    activeTab?.focus({ preventScroll: true });
-}
-
-/**
  * @param {HTMLElement} container
  */
 function wireImageFallback(container) {
@@ -114,6 +99,7 @@ export function renderProfileCard() {
         return;
     }
     const doc = model.viewDocument(rawDoc, cardYearId);
+    const fullYearLabel = model.yearLabelFull(cardYear);
     const status = model.characterStatus(rawDoc, rawNode, cardYearId);
     const isPresent = status === "present";
     const resolved = model.resolveNodeForYear(rawDoc, rawNode, cardYearId);
@@ -123,7 +109,7 @@ export function renderProfileCard() {
         : undefined;
     const intro = isPresent
         ? resolved.note
-        : statusMessage(status, model.yearLabelFull(cardYear));
+        : statusMessage(status, fullYearLabel);
     const relations = isPresent
         ? model.relatedEdges(doc, rawNode.id)
         : [];
@@ -148,13 +134,7 @@ export function renderProfileCard() {
     const age = isPresent
         ? model.ageTextForYear(rawDoc, rawNode, cardYearId)
         : "";
-    const yearTabs = (rawDoc.years ?? [])
-        .map((year) => {
-            const active = year.id === cardYearId;
-            const fullLabel = model.yearLabelFull(year);
-            return `<button class="profile-card__year-tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-profile-action="select-profile-year" data-year-id="${esc(year.id)}">${esc(model.yearLabelShort(year))}</button>`;
-        })
-        .join("");
+    const yearLabel = `<span class="profile-card__year-label">${esc(fullYearLabel)}</span>`;
     const raceBadge = race
         ? `<span class="badge profile-card__race" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
         : "";
@@ -225,7 +205,7 @@ export function renderProfileCard() {
       </div>
       <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
       <div class="profile-card__year-row">
-        <div class="profile-card__year-tabs" role="tablist" aria-label="角色資訊年份">${yearTabs}</div>
+        ${yearLabel}
         ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
         ${factionBadge}
       </div>
@@ -278,10 +258,6 @@ dom.profileCard.addEventListener("click", (event) => {
         selectNode(button.dataset.nodeId ?? null);
         return;
     }
-    if (action === "select-profile-year") {
-        selectProfileYear(button.dataset.yearId ?? "");
-        return;
-    }
     if (action === "show-fullphoto") {
         const cardYearId = cardYearIdFor(doc);
         const rawNode = doc.nodes.find(
@@ -330,45 +306,6 @@ dom.profileCard.addEventListener("click", (event) => {
         const nodeId = button.dataset.nodeId ?? state.selectedId;
         if (nodeId) openEdgeManager(nodeId);
     }
-});
-
-dom.profileCard.addEventListener("keydown", (event) => {
-    if (
-        event.key !== "ArrowLeft" &&
-        event.key !== "ArrowRight" &&
-        event.key !== "Home" &&
-        event.key !== "End"
-    ) {
-        return;
-    }
-    if (!(event.target instanceof Element)) return;
-    const tab = event.target.closest(".profile-card__year-tab");
-    if (!(tab instanceof HTMLElement)) return;
-    const tabs = Array.from(
-        dom.profileCard.querySelectorAll(".profile-card__year-tab"),
-    );
-    if (!tabs.length) return;
-    const currentIndex = tabs.indexOf(tab);
-    let nextIndex = currentIndex < 0 ? 0 : currentIndex;
-    if (event.key === "ArrowRight") {
-        nextIndex = (nextIndex + 1) % tabs.length;
-    } else if (event.key === "ArrowLeft") {
-        nextIndex = (nextIndex - 1 + tabs.length) % tabs.length;
-    } else if (event.key === "Home") {
-        nextIndex = 0;
-    } else {
-        nextIndex = tabs.length - 1;
-    }
-    event.preventDefault();
-    const next = /** @type {HTMLElement} */ (tabs[nextIndex]);
-    const yearId = next.dataset.yearId ?? "";
-    const doc = state.doc;
-    if (!doc || !yearId) return;
-    if (state.activeYearId === yearId) {
-        next.focus();
-        return;
-    }
-    selectProfileYear(yearId);
 });
 
 /* --------------------------- Profile card drag ---------------------------- */
