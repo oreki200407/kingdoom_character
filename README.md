@@ -45,7 +45,8 @@
 
 想小幅手動修改文字或座標，直接編輯對應的 JSON 檔再重新整理就好。
 
-### 資料格式重點
+<details>
+<summary><strong>資料格式重點（欄位與代號）</strong></summary>
 
 - **人物（`nodes`）**：`id`、`name`、`role`（身分）、`faction`、`race`、關係圖座標 `x`／`y`、`note`（介紹）、`image`（大頭貼）、`fullBodyImage`（全身照／三視圖）。可選填 `mapX`／`mapY`（世界地圖座標，0–802，需成對出現）、`birthYear`／`deathYear`（故事年份），以及 `timeline` 變更點（從某年開始改身分、陣營、介紹、圖片、年齡或隱藏）。
 - **關係（`edges`）**：`id`、`from`／`to`（人物 ID）、`label`、`type`（`family`、`hierarchy`、`bond`、`deal`、`conflict`、`identity`）、`curve`、`both`，以及可選的自訂端點 `anchorFrom`／`anchorTo`。可選填 `fromYear`／`toYear` 限制關係存在的年份，並用 `timeline` 變更描述或類型。
@@ -56,12 +57,17 @@
 
 更完整的欄位定義見 `js/core/types.js` 的 JSDoc 型別，驗證規則在 `js/data/model.js`。
 
-### 人物圖片
+</details>
+
+<details>
+<summary><strong>人物圖片規則（檔名、路徑與缺圖處理）</strong></summary>
 
 - 大頭貼放在 `public/character/avatar/`，全身照／三視圖放在 `public/character/full_body/`。
 - `data/nodes.json` 存的是相對路徑（例如 `./public/character/avatar/tim.webp`）。在人物編輯視窗只要填檔名（例如 `tim.webp`），存檔時會自動補上目錄；外部圖片網址也可以直接使用。
 - 找不到圖片時會退回顯示名字首字。
 - 尚未出生的人物不會出現；已故人物仍留在關係圖（頭貼轉灰階、連線保留），但不會顯示在世界地圖上。姓名與種族不隨年份改變。
+
+</details>
 
 ## 本機預覽
 
@@ -89,7 +95,8 @@ npm test
 
 `node_modules/` 已列入 `.gitignore`，不需要也不應部署或提交。
 
-### 專案結構
+<details>
+<summary><strong>專案結構</strong></summary>
 
 ```
 index.html、styles.css   頁面骨架與全部樣式
@@ -106,13 +113,18 @@ tests/                   model／forms／images 的單元測試
 
 各模組的詳細職責見 `AGENTS.md`。
 
-### CI 與分支設定
+</details>
+
+<details>
+<summary><strong>CI 與分支設定（維護者）</strong></summary>
 
 - 對 `main` 開 pull request 時，`.github/workflows/check.yml` 會執行 `npm ci`、`npm run typecheck`、`npm test`（檢查名稱 `Type Check & Test`）。
 - 合併到 `main` 後，`.github/workflows/static.yml` 會自動部署到 GitHub Pages。
 - 建議 repo 擁有者在 GitHub 設定：
   - Settings → General → **Automatically delete head branches**：合併後自動刪除來源分支。
   - Rules → Rulesets：為 `main` 加上規則，要求透過 pull request 合併，並把 `Type Check & Test` 設為 required status check。
+
+</details>
 
 ## 部署
 
