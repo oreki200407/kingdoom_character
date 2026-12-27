@@ -27,8 +27,9 @@ export function isMobileViewport() {
  * @property {boolean} editMode
  * @property {boolean} editSessionActive
  * @property {string | null} selectedId
- * @property {string | null} activeYearId
- * @property {Record<string, string>} personalYearByNode Selected card-only personal year id per character
+ * @property {string | null} graphYearId Active global year of the relationship graph
+ * @property {string | null} mapYearId Active global year of the world map
+ * @property {Record<string, string>} cardYearByNode Selected graph-card custom year key per character
  * @property {string} search
  * @property {Set<string>} activeFilters
  * @property {ManagerKind | null} manager
@@ -44,14 +45,24 @@ export const state = {
     editMode: false,
     editSessionActive: false,
     selectedId: null,
-    activeYearId: null,
-    personalYearByNode: {},
+    graphYearId: null,
+    mapYearId: null,
+    cardYearByNode: {},
     search: "",
     activeFilters: new Set(),
     manager: null,
     theme: initialTheme(),
     activeView: "graph",
 };
+
+/**
+ * Active global year id for the given view (defaults to the current view).
+ * @param {ViewKind} [view]
+ * @returns {string | null}
+ */
+export function viewYearId(view = state.activeView) {
+    return view === "map" ? state.mapYearId : state.graphYearId;
+}
 
 /** @type {GraphView | null} */
 export let graph = null;

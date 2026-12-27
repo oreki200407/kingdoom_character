@@ -24,6 +24,9 @@ import { applyDoc } from "../data/store.js";
 export function openAddNode() {
     const doc = state.doc;
     if (!doc || !graph) return;
+    const activeYear =
+        model.activeYearOf(doc, state.graphYearId) ?? doc.years?.[0];
+    if (!activeYear) return;
     const center = graph.getViewportCenter();
     const id = model.uniqueId(
         "NEW",
@@ -41,14 +44,18 @@ export function openAddNode() {
         {
             id,
             name: "",
-            role: "",
-            faction,
             race,
             x: Math.round(center.x - NODE_W / 2),
             y: Math.round(center.y - NODE_H / 2),
-            note: "",
-            image: "",
-            fullBodyImage: "",
+            changes: [
+                {
+                    id: "c1",
+                    era: String(activeYear.era).trim(),
+                    year: activeYear.year,
+                    globalYearId: activeYear.id,
+                    faction,
+                },
+            ],
         },
         true,
     );
@@ -174,11 +181,11 @@ export function deleteFactionWithConfirm(faction) {
         showToast(`「${fallback}」是刪除時的預設歸屬，不能刪除`);
         return;
     }
-    const affected = doc.nodes.filter(
-        (node) => node.faction === faction.id,
+    const affected = doc.nodes.filter((node) =>
+        node.changes.some((entry) => entry.faction === faction.id),
     ).length;
     const note = affected
-        ? `\n\n目前有 ${affected} 位成員屬於這個陣營，刪除後會改歸「${fallback}」。`
+        ? `\n\n目前有 ${affected} 位成員的年份資料使用這個陣營，刪除後會改歸「${fallback}」。`
         : "\n\n目前沒有成員屬於這個陣營。";
     if (!window.confirm(`確定刪除陣營「${faction.name}」嗎？${note}`)) return;
     applyDoc(model.deleteFaction(doc, faction.id));
@@ -225,8 +232,12 @@ export function deleteYearWithConfirm(year) {
         return;
     }
     const label = model.yearLabelFull(year);
-    const nodeCount = doc.nodes.filter((node) =>
-        node.timeline?.some((change) => change.from === year.id),
+    const nodeCount = doc.nodes.filter(
+        (node) =>
+            node.changes.some((entry) => entry.globalYearId === year.id) ||
+            (node.images ?? []).some(
+                (entry) => entry.globalYearId === year.id,
+            ),
     ).length;
     const removedEdges = doc.edges.filter(
         (edge) => !next.edges.some((item) => item.id === edge.id),
@@ -242,7 +253,9 @@ export function deleteYearWithConfirm(year) {
     }).length;
     const details = [];
     if (nodeCount) {
-        details.push(`${nodeCount} 位人物在這個年份開始的變更點會一併移除。`);
+        details.push(
+            `${nodeCount} 位人物連結到這個年份的變更或圖片會改為自訂年份保留。`,
+        );
     }
     if (removedEdges) {
         details.push(`${removedEdges} 條只屬於這個年份的連線會被刪除。`);

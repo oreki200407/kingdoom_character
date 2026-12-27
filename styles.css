@@ -4209,8 +4209,9 @@ dialog.dialog--info {
   left: 12px;
   z-index: 7;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   max-width: calc(100% - 24px);
   padding: 7px 10px;
   border: 1px solid var(--line);
@@ -4224,9 +4225,59 @@ dialog.dialog--info {
   backdrop-filter: blur(6px);
 }
 
+.map-tray__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-tray__modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+}
+
+.map-tray__mode {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.map-tray__mode:hover {
+  color: var(--ink);
+}
+
+.map-tray__mode.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.map-tray__mode--danger.active {
+  background: var(--danger);
+  color: #fff;
+}
+
+.map-tray__mode:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
 .map-tray__tip {
   flex: none;
-  max-width: 230px;
+  max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4278,6 +4329,25 @@ dialog.dialog--info {
 .map-tray__item:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+.map-tray__item:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.map-tray__item:disabled:hover {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+.map-view--delete-mode .map-marker {
+  cursor: crosshair;
+}
+
+.map-view--delete-mode .map-marker:hover .map-marker__dot,
+.map-view--delete-mode .map-marker:hover .map-marker__avatar {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4.5px var(--danger), 0 4px 12px rgba(0, 0, 0, 0.42);
 }
 
 .map-empty {
@@ -4662,8 +4732,82 @@ dialog.dialog--info {
   background: var(--soft);
 }
 
-.personal-year-card {
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+.change-card.is-default,
+.image-card.is-default {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.timeline-card__custom-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timeline-card__custom-year[hidden] {
+  display: none;
+}
+
+.timeline-card__custom-year input {
+  height: 32px;
+  width: 84px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.timeline-card__custom-year input[data-year-number] {
+  width: 78px;
+}
+
+.timeline-card__custom-year input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  background: var(--input-bg-focus);
+}
+
+.timeline-card__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.timeline-card__badge[hidden] {
+  display: none;
+}
+
+.year-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.year-kind-badge.is-global {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
 }
 
 .timeline-card__head {

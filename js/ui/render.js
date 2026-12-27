@@ -18,7 +18,7 @@ import {
     yearLabelFull,
     yearLabelShort,
 } from "../data/model.js";
-import { isMobileViewport, state } from "../core/state.js";
+import { isMobileViewport, state, viewYearId } from "../core/state.js";
 
 /** @typedef {import("../core/types.js").GraphState} GraphState */
 /** @typedef {import("../core/types.js").MapState} MapState */
@@ -43,7 +43,7 @@ const CANVAS_HINTS = {
         browse: "拖曳空白處平移・滾輪縮放・點選人物查看資訊",
     },
     map: {
-        edit: "編輯模式：從左上角清單點選人物後點擊地圖放置；拖曳標記調整位置，點選標記可開啟資訊卡並從地圖移除",
+        edit: "編輯模式：左上角清單可切換放置／刪除模式；放置模式點選人物後點擊地圖放置，拖曳標記調整位置；刪除模式點擊標記從地圖移除",
         browse: "拖曳空白處平移・滾輪縮放・點選人物標記查看資訊卡",
     },
 };
@@ -67,7 +67,7 @@ export function showToast(message) {
  * @returns {Set<string>}
  */
 function deadNodeIds(doc) {
-    const yearId = state.activeYearId;
+    const yearId = state.graphYearId;
     return new Set(
         doc.nodes
             .filter(
@@ -81,7 +81,7 @@ function deadNodeIds(doc) {
 export function graphState() {
     const doc = state.doc;
     return {
-        doc: doc ? viewDocument(doc, state.activeYearId) : null,
+        doc: doc ? viewDocument(doc, state.graphYearId) : null,
         selectedId: state.selectedId,
         activeFilters: state.activeFilters,
         search: state.search,
@@ -94,9 +94,7 @@ export function graphState() {
 /** @returns {MapState} */
 export function mapState() {
     return {
-        doc: state.doc
-            ? mapDocument(state.doc, state.activeYearId)
-            : null,
+        doc: state.doc ? mapDocument(state.doc, state.mapYearId) : null,
         selectedId: state.selectedId,
         editMode: state.editMode,
         dark: state.theme === "dark",
@@ -106,8 +104,9 @@ export function mapState() {
 export function renderYearPicker() {
     const doc = state.doc;
     const years = doc?.years ?? [];
+    const currentId = viewYearId();
     const activeId =
-        years.find((year) => year.id === state.activeYearId)?.id ??
+        years.find((year) => year.id === currentId)?.id ??
         years[0]?.id ??
         "";
     dom.yearTabs.innerHTML = years.length
@@ -217,7 +216,7 @@ export function renderLegend() {
 /** Updates the map toolbar count; cheap enough to run while dragging. */
 export function renderMapStatus() {
     const doc = state.doc
-        ? mapDocument(state.doc, state.activeYearId)
+        ? mapDocument(state.doc, state.mapYearId)
         : null;
     if (!doc) return;
     const placed = doc.nodes.filter(hasMapPosition).length;

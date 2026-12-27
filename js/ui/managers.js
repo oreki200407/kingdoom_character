@@ -57,7 +57,7 @@ function managerView(kind, doc) {
     const swatch = (fill, stroke) =>
         `<span aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${esc(fill)};border:1.5px solid ${esc(stroke)};margin-right:8px;vertical-align:-2px"></span>`;
 
-    const viewNodes = model.viewDocument(doc, state.activeYearId).nodes;
+    const viewNodes = model.viewDocument(doc, state.graphYearId).nodes;
     if (kind === "members") {
         /**
          * @param {string} id
@@ -71,8 +71,8 @@ function managerView(kind, doc) {
             doc.races.find((item) => item.id === id)?.name ?? id;
         /** @param {CharacterNode} node */
         const statusSuffix = (node) => {
-            if (!model.activeYearOf(doc, state.activeYearId)) return "";
-            const status = model.characterStatus(doc, node, state.activeYearId);
+            if (!model.activeYearOf(doc, state.graphYearId)) return "";
+            const status = model.characterStatus(doc, node, state.graphYearId);
             if (status === "unborn") return "尚未出生";
             if (status === "dead") return "已故";
             if (status === "hidden") return "此年未登場";
@@ -87,11 +87,11 @@ function managerView(kind, doc) {
                     const resolved = model.resolveNodeForYear(
                         doc,
                         node,
-                        state.activeYearId,
+                        state.graphYearId,
                     );
                     const meta = [
                         resolved.role,
-                        factionName(resolved.faction),
+                        factionName(resolved.faction ?? ""),
                         raceName(resolved.race),
                         statusSuffix(node),
                     ]
@@ -152,10 +152,14 @@ function managerView(kind, doc) {
             empty: "目前沒有任何全局年份。新增後可在畫布左上角切換不同時間線檢視。",
             rows: years
                 .map((year) => {
-                    const nodeCount = doc.nodes.filter((node) =>
-                        node.timeline?.some(
-                            (change) => change.from === year.id,
-                        ),
+                    const nodeCount = doc.nodes.filter(
+                        (node) =>
+                            node.changes.some(
+                                (entry) => entry.globalYearId === year.id,
+                            ) ||
+                            (node.images ?? []).some(
+                                (entry) => entry.globalYearId === year.id,
+                            ),
                     ).length;
                     const edgeCount = doc.edges.filter(
                         (edge) =>
@@ -169,7 +173,7 @@ function managerView(kind, doc) {
                     return `<div class="manager-row">
           <div class="manager-row__main">
             <div class="manager-row__title">${esc(label)} <span class="manager-row__id">${esc(year.id)}</span></div>
-            <div class="manager-row__meta">${nodeCount} 位人物有全局年份變更點 · ${edgeCount} 條連線有期間或內容設定</div>
+            <div class="manager-row__meta">${nodeCount} 位人物連結到這個年份的變更或圖片 · ${edgeCount} 條連線有期間或內容設定</div>
           </div>
           ${actions(year.id, label, { deletable: years.length > 1 })}
         </div>`;

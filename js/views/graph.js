@@ -442,7 +442,7 @@ export class GraphView {
           <text class="node-avatar-initial" x="${AVATAR_X + AVATAR_SIZE / 2}" y="${AVATAR_Y + 46}" text-anchor="middle" fill="${esc(colors.stroke)}">${esc(avatarInitial(node.name))}</text>
           ${image}
           <text class="node-name" x="${NODE_TEXT_X}" y="40" fill="${esc(colors.text)}">${esc(node.name)}</text>
-          <text class="node-role" x="${NODE_TEXT_X}" y="64" fill="${esc(colors.text)}">${esc(truncateRole(node.role))}</text>
+          <text class="node-role" x="${NODE_TEXT_X}" y="64" fill="${esc(colors.text)}">${esc(truncateRole(node.role ?? ""))}</text>
         </g>`;
       })
       .join('');

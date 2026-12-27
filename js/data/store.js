@@ -19,6 +19,7 @@ import {
     updateEditUi,
 } from "../ui/render.js";
 import { flushEditSessionSave, scheduleEditSessionSave } from "./session.js";
+import * as model from "./model.js";
 import {
     graph,
     isMobileViewport,
@@ -33,7 +34,8 @@ import {
 /**
  * @typedef {Object} ApplyDocOptions
  * @property {string | null} [selectedId]
- * @property {string | null} [activeYearId]
+ * @property {string | null} [graphYearId]
+ * @property {string | null} [mapYearId]
  * @property {boolean} [transient]
  */
 
@@ -45,15 +47,17 @@ import {
  */
 export function applyDoc(next, options = {}) {
     state.doc = next;
-    if (options.activeYearId !== undefined) {
-        state.activeYearId = options.activeYearId;
+    if (options.graphYearId !== undefined) {
+        state.graphYearId = options.graphYearId;
     }
-    if (
-        !state.activeYearId ||
-        !(next.years ?? []).some((year) => year.id === state.activeYearId)
-    ) {
-        state.activeYearId = (next.years ?? [])[0]?.id ?? null;
+    if (options.mapYearId !== undefined) {
+        state.mapYearId = options.mapYearId;
     }
+    const firstYearId = (next.years ?? [])[0]?.id ?? null;
+    const hasYear = (/** @type {string | null} */ id) =>
+        Boolean(id) && (next.years ?? []).some((year) => year.id === id);
+    if (!hasYear(state.graphYearId)) state.graphYearId = firstYearId;
+    if (!hasYear(state.mapYearId)) state.mapYearId = firstYearId;
     if (options.selectedId !== undefined) {
         state.selectedId = options.selectedId;
     } else if (
@@ -62,14 +66,19 @@ export function applyDoc(next, options = {}) {
     ) {
         state.selectedId = null;
     }
-    for (const [nodeId, yearId] of Object.entries(state.personalYearByNode)) {
+    for (const [nodeId, yearKey] of Object.entries(state.cardYearByNode)) {
         const node = next.nodes.find((item) => item.id === nodeId);
         if (!node) {
-            delete state.personalYearByNode[nodeId];
+            delete state.cardYearByNode[nodeId];
             continue;
         }
-        if (yearId && !(node.personalYears ?? []).some((y) => y.id === yearId)) {
-            delete state.personalYearByNode[nodeId];
+        if (
+            yearKey &&
+            !model
+                .customYearsOf(next, node)
+                .some((year) => model.yearKeyOf(year) === yearKey)
+        ) {
+            delete state.cardYearByNode[nodeId];
         }
     }
     state.dirty = snapshotOf(next) !== state.baselineSnapshot;
@@ -107,8 +116,9 @@ export function refreshGraphOnly() {
 }
 
 /**
- * Switches the displayed timeline year layer. A year must always be shown, so
- * an unknown id falls back to the first year in the document.
+ * Switches the current view's global year layer. The graph and map years are
+ * independent; a year must always be shown, so an unknown id falls back to the
+ * first year in the document.
  * @param {string | null} yearId
  */
 export function setActiveYear(yearId) {
@@ -119,9 +129,15 @@ export function setActiveYear(yearId) {
         yearId && years.some((year) => year.id === yearId)
             ? yearId
             : (years[0]?.id ?? null);
-    if (state.activeYearId === nextId) return;
-    state.activeYearId = nextId;
-    mapView?.cancelPlacing();
+    const isMap = state.activeView === "map";
+    if (isMap) {
+        if (state.mapYearId === nextId) return;
+        state.mapYearId = nextId;
+        mapView?.cancelPlacing();
+    } else {
+        if (state.graphYearId === nextId) return;
+        state.graphYearId = nextId;
+    }
     // Keep the profile card open across year switches, including years where
     // the selected character is absent, so the card can show that status.
     renderEverything();
@@ -134,6 +150,7 @@ export function setActiveView(view) {
     if (state.activeView === view) return;
     state.activeView = view;
     syncViewUi();
+    renderYearPicker();
     renderProfileCard();
     if (view === "map") mapView?.show();
     const percent =
@@ -144,24 +161,25 @@ export function setActiveView(view) {
 }
 
 /**
- * Selects the card-only personal year for a character. Passing null returns
- * the card to following the active global year. This never changes the global
- * year, graph, or map.
+ * Selects a graph-card custom year for a character by year key. Passing null
+ * returns the card to following the graph's global year. This never changes
+ * the global year, graph, or map.
  * @param {string} nodeId
- * @param {string | null} personalYearId
+ * @param {string | null} yearKey
  */
-export function setPersonalYear(nodeId, personalYearId) {
+export function setCardYear(nodeId, yearKey) {
     const doc = state.doc;
     if (!doc || !nodeId) return;
     const node = doc.nodes.find((item) => item.id === nodeId);
     if (!node) return;
-    if (personalYearId) {
-        if (!(node.personalYears ?? []).some((y) => y.id === personalYearId)) {
-            return;
-        }
-        state.personalYearByNode[nodeId] = personalYearId;
+    if (yearKey) {
+        const valid = model
+            .customYearsOf(doc, node)
+            .some((year) => model.yearKeyOf(year) === yearKey);
+        if (!valid) return;
+        state.cardYearByNode[nodeId] = yearKey;
     } else {
-        delete state.personalYearByNode[nodeId];
+        delete state.cardYearByNode[nodeId];
     }
     renderProfileCard();
 }

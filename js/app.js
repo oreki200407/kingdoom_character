@@ -10,6 +10,7 @@ import { GraphView } from "./views/graph.js";
 import { hydrateIcons } from "./core/icons.js";
 import { openManager } from "./ui/managers.js";
 import { MapView } from "./views/map.js";
+import { removeNodeFromMap } from "./ui/actions.js";
 import * as model from "./data/model.js";
 import { renderProfileCard } from "./ui/profile-card.js";
 import {
@@ -133,6 +134,10 @@ function initMap() {
                 };
                 applyDoc(next, { transient: true });
             },
+            onNodeRemove(id) {
+                const node = state.doc?.nodes.find((item) => item.id === id);
+                if (node) removeNodeFromMap(node);
+            },
             onZoomChange(percent) {
                 if (state.activeView !== "map") return;
                 dom.zoomValue.textContent = `${percent}%`;
@@ -209,7 +214,10 @@ async function boot() {
         state.selectedId = null;
         state.search = "";
         state.activeFilters.clear();
-        state.activeYearId = (state.doc?.years ?? [])[0]?.id ?? null;
+        const firstYearId = (state.doc?.years ?? [])[0]?.id ?? null;
+        state.graphYearId = firstYearId;
+        state.mapYearId = firstYearId;
+        state.cardYearByNode = {};
 
         if (!graph) initGraph();
         if (!mapView) initMap();

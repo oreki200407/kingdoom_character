@@ -30,6 +30,7 @@ import { fallbackRaceOf, hasMapPosition } from "../data/model.js";
  * @typedef {Object} MapCallbacks
  * @property {(id: string | null) => void} onSelect
  * @property {(id: string, x: number, y: number) => void} onNodeMove
+ * @property {(id: string) => void} onNodeRemove
  * @property {(percent: number) => void} [onZoomChange]
  */
 
@@ -129,6 +130,8 @@ export class MapView {
         this.pinch = null;
         /** @type {string | null} */
         this.placingId = null;
+        /** @type {"place" | "delete"} */
+        this.trayMode = "place";
 
         this.container.innerHTML = `
       <div class="map-world" data-map-world style="width:${MAP_W}px;height:${MAP_H}px">
@@ -359,6 +362,10 @@ export class MapView {
     render() {
         const { doc, selectedId, editMode } = this.state;
         this.container.classList.toggle("is-editing", Boolean(editMode));
+        this.container.classList.toggle(
+            "map-view--delete-mode",
+            Boolean(editMode) && this.trayMode === "delete",
+        );
         if (!doc) {
             this.markers.innerHTML = "";
             this.tray.hidden = true;
@@ -423,38 +430,55 @@ export class MapView {
     }
 
     /**
-     * Edit-mode tray listing characters without a map position. Pick one, then
-     * click the map to place it.
+     * Edit-mode tray listing characters without a map position. In place mode
+     * pick one then click the map; in delete mode the list is locked and
+     * clicking a placed marker removes it from the map.
      * @param {import("../core/types.js").KingdomDocument} doc
      * @param {boolean} editMode
      */
     renderTray(doc, editMode) {
         if (!editMode) {
             this.placingId = null;
+            this.trayMode = "place";
             this.tray.hidden = true;
             this.tray.innerHTML = "";
             return;
         }
-        const unplaced = doc.nodes.filter((node) => !hasMapPosition(node));
-        const placing = this.placingId
-            ? unplaced.find((node) => node.id === this.placingId)
-            : undefined;
-        if (!placing) this.placingId = null;
-        this.tray.hidden = unplaced.length === 0;
-        if (!unplaced.length) {
+        if (!doc.nodes.length) {
+            this.tray.hidden = true;
             this.tray.innerHTML = "";
             return;
         }
-        const tip = placing
-            ? `點擊地圖放置「${esc(placing.name)}」`
-            : "未定位人物：點選後再點擊地圖放置";
-        this.tray.innerHTML = `<span class="map-tray__tip">${tip}</span>
-          <div class="map-tray__list">${unplaced
-              .map(
-                  (node) =>
-                      `<button class="map-tray__item${node.id === this.placingId ? " active" : ""}" type="button" data-map-place="${esc(node.id)}" aria-pressed="${node.id === this.placingId}">${esc(node.name)}</button>`,
-              )
-              .join("")}</div>`;
+        const deleteMode = this.trayMode === "delete";
+        const unplaced = doc.nodes.filter((node) => !hasMapPosition(node));
+        const placing = !deleteMode && this.placingId
+            ? unplaced.find((node) => node.id === this.placingId)
+            : undefined;
+        if (!placing) this.placingId = null;
+        this.tray.hidden = false;
+        const tip = deleteMode
+            ? "刪除模式：點擊地圖上的標記即可從地圖移除（角色與連線會保留）"
+            : placing
+              ? `點擊地圖放置「${esc(placing.name)}」`
+              : unplaced.length
+                ? "放置模式：點選人物後再點擊地圖放置"
+                : "所有人物都已放置在地圖上";
+        const list = unplaced.length
+            ? `<div class="map-tray__list"${deleteMode ? ' aria-disabled="true"' : ""}>${unplaced
+                  .map((node) =>
+                      deleteMode
+                          ? `<button class="map-tray__item" type="button" disabled>${esc(node.name)}</button>`
+                          : `<button class="map-tray__item${node.id === this.placingId ? " active" : ""}" type="button" data-map-place="${esc(node.id)}" aria-pressed="${node.id === this.placingId}">${esc(node.name)}</button>`,
+                  )
+                  .join("")}</div>`
+            : "";
+        this.tray.innerHTML = `<div class="map-tray__head">
+            <div class="map-tray__modes" role="group" aria-label="地圖編輯模式">
+              <button class="map-tray__mode${deleteMode ? "" : " active"}" type="button" data-map-mode="place" aria-pressed="${!deleteMode}">放置</button>
+              <button class="map-tray__mode map-tray__mode--danger${deleteMode ? " active" : ""}" type="button" data-map-mode="delete" aria-pressed="${deleteMode}">刪除</button>
+            </div>
+          </div>
+          <span class="map-tray__tip">${tip}</span>${list}`;
     }
 
     /* ------------------------ Coordinates & captures ------------------------ */
@@ -582,8 +606,20 @@ export class MapView {
      */
     onClick(event) {
         if (!(event.target instanceof Element)) return;
+        if (!this.state.editMode) return;
+        const modeButton = event.target.closest("[data-map-mode]");
+        if (modeButton instanceof HTMLElement) {
+            const mode =
+                modeButton.dataset.mapMode === "delete" ? "delete" : "place";
+            if (this.trayMode !== mode) {
+                this.trayMode = mode;
+                this.placingId = null;
+                this.render();
+            }
+            return;
+        }
         const item = event.target.closest("[data-map-place]");
-        if (!(item instanceof HTMLElement) || !this.state.editMode) return;
+        if (!(item instanceof HTMLElement) || this.trayMode === "delete") return;
         const id = item.dataset.mapPlace ?? null;
         if (!id) return;
         this.placingId = this.placingId === id ? null : id;
@@ -635,7 +671,12 @@ export class MapView {
             : undefined;
         const startClient = clientPoint(event);
 
-        if (this.state.editMode && node && hasMapPosition(node)) {
+        if (
+            this.state.editMode &&
+            this.trayMode !== "delete" &&
+            node &&
+            hasMapPosition(node)
+        ) {
             event.preventDefault();
             this.interaction = {
                 kind: "marker",
@@ -774,6 +815,19 @@ export class MapView {
             ) {
                 return;
             }
+            if (
+                this.state.editMode &&
+                this.trayMode === "delete" &&
+                interaction.pendingNodeId
+            ) {
+                const target = this.state.doc?.nodes.find(
+                    (node) => node.id === interaction.pendingNodeId,
+                );
+                if (target && hasMapPosition(target)) {
+                    this.callbacks.onNodeRemove(target.id);
+                    return;
+                }
+            }
             this.callbacks.onSelect(interaction.pendingNodeId);
         }
     }
@@ -838,6 +892,14 @@ export class MapView {
         const marker = event.target.closest("[data-map-node]");
         if (!(marker instanceof HTMLElement)) return;
         event.preventDefault();
-        this.callbacks.onSelect(marker.dataset.mapNode ?? null);
+        const id = marker.dataset.mapNode ?? null;
+        if (this.state.editMode && this.trayMode === "delete" && id) {
+            const node = this.state.doc?.nodes.find((item) => item.id === id);
+            if (node && hasMapPosition(node)) {
+                this.callbacks.onNodeRemove(id);
+                return;
+            }
+        }
+        this.callbacks.onSelect(id);
     }
 }
