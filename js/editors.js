@@ -504,17 +504,11 @@ export function openNodeEditor(node, isNew) {
     )}
     ${formSection(
         "預設資料",
-        `<p class="dialog__hint">身分、陣營與介紹的年份預設值；可於下方「年份變化」設定自某年起改變。</p>
+        `<p class="dialog__hint">身分、陣營、介紹與照片的年份預設值；可於下方「年份變化」設定自某年起改變。</p>
       <div class="form-grid">
         ${inputField("身分／職稱", "role", node.role, { full: true })}
         ${selectField("所屬陣營", "faction", node.faction, factions, true)}
         ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
-      </div>`,
-    )}
-    ${formSection(
-        "預設照片",
-        `<p class="dialog__hint">大頭貼與全身照（三視圖）的年份預設值；可於下方「年份變化」設定自某年起改變。</p>
-      <div class="form-grid">
         ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
         ${inputField("全身照（三視圖）", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
         <div class="form-field form-field--full node-image-preview-row">
@@ -537,7 +531,7 @@ export function openNodeEditor(node, isNew) {
       ${formSubsection(
           "年份變化",
           `<p class="dialog__hint">${TIMELINE_HINT}</p>
-          <p class="dialog__hint" id="timeline-empty">目前沒有變更點，所有年份都沿用預設資料與預設照片。</p>
+          <p class="dialog__hint" id="timeline-empty">目前沒有變更點，所有年份都沿用預設資料。</p>
           <div class="timeline-cards" id="node-timeline-cards">${cardsHtml}</div>
           <div class="form-field--full timeline-section__actions">
             <button class="btn" type="button" id="add-timeline-btn">${icon("add")}新增變更點</button>
