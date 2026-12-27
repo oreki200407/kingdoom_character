@@ -31,7 +31,6 @@ export function isMobileViewport() {
  * @property {string} search
  * @property {Set<string>} activeFilters
  * @property {ManagerKind | null} manager
- * @property {string | null} edgeManagerNodeId
  * @property {Theme} theme
  * @property {ViewKind} activeView
  */
@@ -48,7 +47,6 @@ export const state = {
     search: "",
     activeFilters: new Set(),
     manager: null,
-    edgeManagerNodeId: null,
     theme: initialTheme(),
     activeView: "graph",
 };

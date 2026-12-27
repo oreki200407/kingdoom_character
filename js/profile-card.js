@@ -2,14 +2,13 @@
  * Profile card: renders the selected character, dispatches card actions
  * (edit/add/delete/open), and supports dragging via the three-dot handle.
  */
-import { removeNodeFromMap } from "./actions.js";
+import { deleteEdgeWithConfirm, removeNodeFromMap } from "./actions.js";
 import { openImagePreview } from "./dialogs.js";
 import { dom } from "./dom.js";
-import { openNodeEditor } from "./editors.js";
+import { openEdgeEditor, openNewEdge, openNodeEditor } from "./editors.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
-import { openEdgeManager } from "./managers.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
 import { selectNode } from "./store.js";
@@ -171,22 +170,31 @@ export function renderProfileCard() {
               <button class="link-item__name" type="button" data-profile-action="select-node" data-node-id="${esc(otherId)}">${esc(other?.name ?? "未知角色")}</button>
               <span class="link-item__type">${esc(edge.label)}</span>
             </div>
+            ${
+                state.editMode
+                    ? `<div class="link-item__actions">
+              <button class="btn small" type="button" data-profile-action="edit-edge" data-edge-id="${esc(edge.id)}">編輯</button>
+              <button class="btn small danger" type="button" data-profile-action="delete-edge" data-edge-id="${esc(edge.id)}" aria-label="刪除與${esc(other?.name ?? "未知角色")}的連線">刪除</button>
+            </div>`
+                    : ""
+            }
           </div>`;
         })
         .join("");
     const relationHtml = relations.length
         ? `<div class="link-list">${relationRows}</div>`
         : `<div class="profile-card__empty">${isPresent ? "目前沒有其他連線。" : "此年份沒有可顯示的關係連線。"}</div>`;
+    const canAddEdge = doc.nodes.length >= 2;
+    const addEdgeButton =
+        state.editMode && isPresent
+            ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="add-edge" data-node-id="${esc(rawNode.id)}"${canAddEdge ? "" : " disabled"} title="新增連線自${esc(fullYearLabel)}起生效">${icon("add")}新增連線</button>`
+            : "";
     const relationsHead = `<div class="profile-card__section-head">
       <button class="profile-card__relations-toggle" type="button" data-profile-action="toggle-relations" aria-expanded="${relationsExpanded}" aria-controls="profile-relations-list">
         <span>關係連線 · ${relations.length}</span>
         <span class="profile-card__relations-chevron" aria-hidden="true">${icon("arrow_drop_down")}</span>
       </button>
-      ${
-          state.editMode && isPresent
-              ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="manage-edges" data-node-id="${esc(rawNode.id)}">${icon("edit")}編輯連線</button>`
-              : ""
-      }
+      ${addEdgeButton}
     </div>`;
 
     dom.profileCard.setAttribute("aria-label", `${rawNode.name} 的角色資訊`);
@@ -302,9 +310,18 @@ dom.profileCard.addEventListener("click", (event) => {
         if (list instanceof HTMLElement) list.hidden = !expanded;
         return;
     }
-    if (action === "manage-edges") {
+    if (action === "add-edge") {
         const nodeId = button.dataset.nodeId ?? state.selectedId;
-        if (nodeId) openEdgeManager(nodeId);
+        if (nodeId) openNewEdge(nodeId);
+        return;
+    }
+    if (action === "edit-edge" || action === "delete-edge") {
+        const edge = doc.edges.find(
+            (item) => item.id === button.dataset.edgeId,
+        );
+        if (!edge) return;
+        if (action === "edit-edge") openEdgeEditor(edge, false);
+        else deleteEdgeWithConfirm(edge);
     }
 });
 

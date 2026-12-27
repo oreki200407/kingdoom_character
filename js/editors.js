@@ -27,7 +27,6 @@ import {
 } from "./forms.js";
 import { esc } from "./html.js";
 import { icon } from "./icons.js";
-import { openEdgeManager } from "./managers.js";
 import * as model from "./model.js";
 import { showToast } from "./render.js";
 import { state } from "./state.js";
@@ -492,12 +491,6 @@ export function openNodeEditor(node, isNew) {
             ),
         )
         .join("");
-    const edgesHint = isNew
-        ? "儲存人物後即可新增或編輯這位人物的連線。"
-        : "開啟連線編輯視窗，可新增、編輯或刪除這位人物的連線。";
-    const edgesEntry = isNew
-        ? ""
-        : `<button class="btn" type="button" id="open-node-edges">${icon("edit")}編輯連線</button>`;
     const html = `
     <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
     ${formSection(
@@ -572,10 +565,6 @@ export function openNodeEditor(node, isNew) {
           ${inputField("地圖 Y 座標", "mapY", node.mapY ?? "", { type: "number", min: 0, max: MAP_H })}
           <div class="form-field form-field--full">
             <span class="dialog__hint map-coord-hint">世界地圖座標以地圖左上角為原點（X 0–${MAP_W}、Y 0–${MAP_H}）。兩個欄位都留空表示不顯示在世界地圖；也可以在「世界地圖」編輯模式從未定位人物清單點選後點擊地圖放置，或直接拖曳已定位的標記微調。</span>
-          </div>
-          <div class="form-field form-field--full editor-section__action">
-            <span class="dialog__hint">${edgesHint}</span>
-            ${edgesEntry}
           </div>
         </div>`,
         { open: false },
@@ -706,12 +695,6 @@ export function openNodeEditor(node, isNew) {
                             renderNodeYearPreview(form, node, updated);
                         },
                     );
-                },
-            );
-            form.querySelector("#open-node-edges")?.addEventListener(
-                "click",
-                () => {
-                    openEdgeManager(node.id);
                 },
             );
             rerender();

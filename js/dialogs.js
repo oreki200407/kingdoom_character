@@ -431,7 +431,7 @@ dom.previewDialog.addEventListener("close", () => {
 
 /* ---- Generic editor dialog ---- */
 
-/** Editors can stack (e.g. node editor -> edge manager -> edge editor). */
+/** Editors can stack (e.g. node editor -> year editor). */
 /** @type {HTMLDialogElement[]} */
 const editorStack = [];
 

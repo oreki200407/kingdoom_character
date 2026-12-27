@@ -47,9 +47,6 @@ export const dom = {
     yearLayer: byId("year-picker"),
     yearTabs: byId("year-tabs"),
     managerDialog: /** @type {HTMLDialogElement} */ (byId("manager-dialog")),
-    edgeManagerDialog: /** @type {HTMLDialogElement} */ (
-        byId("edge-manager-dialog")
-    ),
     editorDialog: /** @type {HTMLDialogElement} */ (byId("editor-dialog")),
     previewDialog: /** @type {HTMLDialogElement} */ (byId("preview-dialog")),
     previewStage: byId("preview-stage"),

@@ -2209,6 +2209,13 @@ dialog.dialog--wide {
   line-height: 1.5;
 }
 
+.link-item__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .manager-row__id {
   display: inline-block;
   margin-left: 5px;
@@ -2863,7 +2870,7 @@ body.edit-mode .panel-subtitle--edit {
   }
 }
 
-/* ---------- Profile card collapsible relations & edge manager ---------- */
+/* ---------- Profile card collapsible relations ---------- */
 .profile-card__section-head {
   display: flex;
   align-items: center;
@@ -3009,81 +3016,6 @@ body.edit-mode .panel-subtitle--edit {
 
 .form-subsection__body {
   padding: 0 12px 13px;
-}
-
-.editor-section__action {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 12px;
-  margin-top: 2px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line);
-}
-
-.editor-section__action .dialog__hint {
-  flex: 1 1 220px;
-  margin: 0;
-}
-
-/* ---------- Edge manager dialog ---------- */
-dialog.dialog--edge-manager {
-  width: min(600px, calc(100vw - 28px));
-}
-
-.edge-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.edge-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 6px 8px 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--soft);
-  color: var(--ink);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-.edge-row__arrow {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  font-size: 14px;
-}
-
-.edge-row__text {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.edge-row__other {
-  font-weight: 750;
-}
-
-.edge-row__sep {
-  margin: 0 6px;
-  color: var(--faint);
-}
-
-.edge-row__label {
-  color: var(--muted);
-}
-
-.edge-row__actions {
-  display: flex;
-  flex: none;
-  gap: 6px;
 }
 
 /* ---------- Timeline year layer tabs & per-year editor ---------- */
