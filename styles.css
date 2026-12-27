@@ -807,6 +807,10 @@ body.dark .race-swatch {
   outline-offset: 2px;
 }
 
+.profile-card__year-tab--global {
+  letter-spacing: 0.04em;
+}
+
 .profile-card__age {
   font-size: 11.5px;
   font-weight: 650;
@@ -4656,6 +4660,10 @@ dialog.dialog--info {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--soft);
+}
+
+.personal-year-card {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
 }
 
 .timeline-card__head {

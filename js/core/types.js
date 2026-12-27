@@ -45,8 +45,38 @@
  */
 
 /**
+ * A character-owned timeline entry for the profile card. Its year is
+ * independent from the document's global years; fields apply from that
+ * personal year onward until the next entry. When the personal year matches
+ * the active global year, fields rewritten by the global timeline win.
+ * @typedef {Object} PersonalYearChange
+ * @property {string} id Unique within the character
+ * @property {string} era Era name, e.g. "聖曆"
+ * @property {number} year Calendar year number, e.g. 1820
+ * @property {string} [age] Manual age text override (e.g. "約 30")
+ * @property {string} [role]
+ * @property {string} [note]
+ * @property {string} [faction]
+ * @property {string} [image]
+ * @property {string} [fullBodyImage] Full-body sheet (also used as the three-view)
+ */
+
+/**
  * Derived visibility status of a character in a given year.
  * @typedef {"unborn" | "dead" | "hidden" | "present"} CharacterStatus
+ */
+
+/**
+ * Profile card resolution for a character: the active global year plus an
+ * optional selected personal year. `computedFromPersonalYear` is true when a
+ * personal year drove the resolution; same-year global rewrites may still win
+ * individual fields.
+ * @typedef {Object} ProfileResolution
+ * @property {CharacterNode} node
+ * @property {CharacterStatus} status
+ * @property {string} age
+ * @property {boolean} computedFromPersonalYear
+ * @property {{ era: string, year: number } | null} personalYear
  */
 
 /**
@@ -65,7 +95,8 @@
  * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
  * @property {number} [birthYear] Story calendar year of birth
  * @property {number} [deathYear] Story calendar year of death (grayed out on the graph after it, hidden on the map)
- * @property {CharacterChange[]} [timeline] Change points in chronological order
+ * @property {CharacterChange[]} [timeline] Global-year change points in chronological order
+ * @property {PersonalYearChange[]} [personalYears] Card-only personal timeline entries sorted by year
  */
 
 /**

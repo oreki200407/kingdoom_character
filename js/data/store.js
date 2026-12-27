@@ -62,6 +62,16 @@ export function applyDoc(next, options = {}) {
     ) {
         state.selectedId = null;
     }
+    for (const [nodeId, yearId] of Object.entries(state.personalYearByNode)) {
+        const node = next.nodes.find((item) => item.id === nodeId);
+        if (!node) {
+            delete state.personalYearByNode[nodeId];
+            continue;
+        }
+        if (yearId && !(node.personalYears ?? []).some((y) => y.id === yearId)) {
+            delete state.personalYearByNode[nodeId];
+        }
+    }
     state.dirty = snapshotOf(next) !== state.baselineSnapshot;
     scheduleEditSessionSave();
     if (!options.transient) renderLegend();
@@ -131,6 +141,29 @@ export function setActiveView(view) {
             ? mapView?.getZoomPercent()
             : graph?.getZoomPercent();
     dom.zoomValue.textContent = `${percent ?? 100}%`;
+}
+
+/**
+ * Selects the card-only personal year for a character. Passing null returns
+ * the card to following the active global year. This never changes the global
+ * year, graph, or map.
+ * @param {string} nodeId
+ * @param {string | null} personalYearId
+ */
+export function setPersonalYear(nodeId, personalYearId) {
+    const doc = state.doc;
+    if (!doc || !nodeId) return;
+    const node = doc.nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+    if (personalYearId) {
+        if (!(node.personalYears ?? []).some((y) => y.id === personalYearId)) {
+            return;
+        }
+        state.personalYearByNode[nodeId] = personalYearId;
+    } else {
+        delete state.personalYearByNode[nodeId];
+    }
+    renderProfileCard();
 }
 
 /**

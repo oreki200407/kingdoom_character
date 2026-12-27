@@ -148,9 +148,9 @@ function managerView(kind, doc) {
     if (kind === "years") {
         const years = doc.years ?? [];
         return {
-            title: `年份列表 · ${years.length}`,
-            addLabel: "新增年份",
-            empty: "目前沒有任何年份。新增後可在畫布左上角切換不同時間線檢視。",
+            title: `全局年份列表 · ${years.length}`,
+            addLabel: "新增全局年份",
+            empty: "目前沒有任何全局年份。新增後可在畫布左上角切換不同時間線檢視。",
             rows: years
                 .map((year) => {
                     const nodeCount = doc.nodes.filter((node) =>
@@ -170,7 +170,7 @@ function managerView(kind, doc) {
                     return `<div class="manager-row">
           <div class="manager-row__main">
             <div class="manager-row__title">${esc(label)} <span class="manager-row__id">${esc(year.id)}</span></div>
-            <div class="manager-row__meta">${nodeCount} 位人物有變更點 · ${edgeCount} 條連線有期間或內容設定</div>
+            <div class="manager-row__meta">${nodeCount} 位人物有全局年份變更點 · ${edgeCount} 條連線有期間或內容設定</div>
           </div>
           ${actions(year.id, label, { deletable: years.length > 1 })}
         </div>`;

@@ -1895,3 +1895,306 @@ test("deleteFaction remaps both base and change-point faction ids", () => {
     assert.equal(result.nodes[2].timeline[0].faction, "neutral");
     assert.equal(model.validateDocument(result), null);
 });
+
+/* ----------------------------- Personal years ---------------------------- */
+
+function makePersonalYearDoc() {
+    const doc = makeYearDoc();
+    doc.nodes[0].personalYears = [
+        {
+            id: "py1",
+            era: "聖曆",
+            year: 1000,
+            age: "8",
+            role: "個人見習生",
+            note: "個人年幼",
+            image: "./public/character/avatar/a-p1.webp",
+        },
+        {
+            id: "py2",
+            era: "聖曆",
+            year: 1010,
+            role: "個人青年",
+            fullBodyImage: "./public/character/full_body/a-p2.webp",
+        },
+    ];
+    return doc;
+}
+
+test("validateDocument accepts and validates personal years independently from global years", () => {
+    const doc = makePersonalYearDoc();
+    assert.equal(model.validateDocument(doc), null);
+
+    const outsideGlobalYears = makePersonalYearDoc();
+    outsideGlobalYears.nodes[0].personalYears.push({
+        id: "py9",
+        era: "新曆",
+        year: 9999,
+        role: "未來",
+    });
+    assert.equal(model.validateDocument(outsideGlobalYears), null);
+
+    const badShape = makePersonalYearDoc();
+    badShape.nodes[0].personalYears = {};
+    assert.match(
+        model.validateDocument(badShape),
+        /人物「甲」的個人年份設定必須是陣列/,
+    );
+
+    const badEntry = makePersonalYearDoc();
+    badEntry.nodes[0].personalYears[0] = { id: "py1", era: " ", year: 1000 };
+    assert.match(model.validateDocument(badEntry), /個人年份資料格式錯誤/);
+
+    const badId = makePersonalYearDoc();
+    badId.nodes[0].personalYears[0].id = "bad id!";
+    assert.match(model.validateDocument(badId), /個人年份資料格式錯誤/);
+
+    const fractional = makePersonalYearDoc();
+    fractional.nodes[0].personalYears[0].year = 1000.5;
+    assert.match(model.validateDocument(fractional), /個人年份資料格式錯誤/);
+
+    const dupId = makePersonalYearDoc();
+    dupId.nodes[0].personalYears[1].id = "py1";
+    assert.match(model.validateDocument(dupId), /個人年份識別碼重複：py1/);
+
+    const dupLabel = makePersonalYearDoc();
+    dupLabel.nodes[0].personalYears[1] = {
+        id: "py2",
+        era: "聖曆",
+        year: 1000,
+        role: "重複",
+    };
+    assert.match(model.validateDocument(dupLabel), /個人年份重複：聖曆1000年/);
+
+    const dupNumber = makePersonalYearDoc();
+    dupNumber.nodes[0].personalYears[1] = {
+        id: "py2",
+        era: "新曆",
+        year: 1000,
+        role: "重複",
+    };
+    assert.match(model.validateDocument(dupNumber), /個人年份數字重複：1000/);
+
+    const unordered = makePersonalYearDoc();
+    unordered.nodes[0].personalYears.reverse();
+    assert.match(
+        model.validateDocument(unordered),
+        /個人年份必須依時間先後排列：聖曆1000年/,
+    );
+
+    const badField = makePersonalYearDoc();
+    // @ts-ignore runtime validation check
+    badField.nodes[0].personalYears[0].role = 3;
+    assert.match(model.validateDocument(badField), /個人年份欄位 role 必須是文字/);
+
+    const badFaction = makePersonalYearDoc();
+    badFaction.nodes[0].personalYears[0].faction = "missing";
+    assert.match(
+        model.validateDocument(badFaction),
+        /個人年份指向不存在的陣營：missing/,
+    );
+});
+
+test("personal years stay independent from global year changes and normalize on save", () => {
+    const doc = makePersonalYearDoc();
+    const before = snapshot(doc);
+    const deleted = model.deleteYear(doc, "y1");
+    assert.equal(snapshot(doc), before);
+    assert.deepEqual(
+        deleted.nodes[0].personalYears,
+        doc.nodes[0].personalYears,
+    );
+    assert.equal(model.validateDocument(deleted), null);
+
+    const replacedYear = model.replaceYear(doc, "y1", {
+        id: "y1",
+        era: "新曆",
+        year: 1001,
+    });
+    assert.equal(snapshot(doc), before);
+    assert.deepEqual(
+        replacedYear.nodes[0].personalYears,
+        doc.nodes[0].personalYears,
+    );
+
+    const node = {
+        id: "d",
+        name: "丁",
+        role: "路人",
+        faction: "neutral",
+        race: "unknown",
+        x: 10,
+        y: 20,
+        note: "",
+        personalYears: [
+            { id: "py2", era: "聖曆", year: 1050, role: "後期" },
+            { id: "py1", era: "聖曆", year: 1030, role: "前期" },
+        ],
+    };
+    const added = model.addNode(doc, node);
+    assert.equal(snapshot(doc), before);
+    assert.deepEqual(
+        added.nodes.find((item) => item.id === "d").personalYears.map(
+            (entry) => entry.id,
+        ),
+        ["py1", "py2"],
+    );
+    assert.equal(model.validateDocument(added), null);
+
+    const replaced = model.replaceNode(doc, "a", {
+        ...doc.nodes[0],
+        personalYears: [...doc.nodes[0].personalYears].reverse(),
+    });
+    assert.deepEqual(
+        replaced.nodes[0].personalYears.map((entry) => entry.id),
+        ["py1", "py2"],
+    );
+    const emptied = model.replaceNode(doc, "a", {
+        ...doc.nodes[0],
+        personalYears: [],
+    });
+    assert.equal("personalYears" in emptied.nodes[0], false);
+
+    const withFaction = makePersonalYearDoc();
+    withFaction.nodes[0].personalYears[0].faction = "f1";
+    const remapped = model.deleteFaction(withFaction, "f1");
+    assert.equal(remapped.nodes[0].personalYears[0].faction, "neutral");
+    assert.equal(model.validateDocument(remapped), null);
+
+    assert.throws(
+        () =>
+            model.addNode(doc, {
+                ...node,
+                personalYears: [{ id: "bad id!", era: "聖曆", year: 1000 }],
+            }),
+        /個人年份資料格式錯誤/,
+    );
+});
+
+test("personal year resolution follows personal timeline and lifecycle", () => {
+    const doc = makePersonalYearDoc();
+    const node = doc.nodes[0];
+    assert.equal(model.personalYearOf(node, "missing"), undefined);
+    assert.equal(model.personalYearOf(node, "py1").year, 1000);
+
+    const p1 = model.resolveNodeForPersonalYear(node, "py1");
+    assert.equal(p1.role, "個人見習生");
+    assert.equal(p1.note, "個人年幼");
+    assert.equal(p1.image, "./public/character/avatar/a-p1.webp");
+    assert.equal(model.ageTextForPersonalYear(node, "py1"), "8");
+
+    const p2 = model.resolveNodeForPersonalYear(node, "py2");
+    assert.equal(p2.role, "個人青年");
+    assert.equal(p2.note, "個人年幼");
+    assert.equal(p2.image, "./public/character/avatar/a-p1.webp");
+    assert.equal(
+        p2.fullBodyImage,
+        "./public/character/full_body/a-p2.webp",
+    );
+    assert.equal(model.ageTextForPersonalYear(node, "py2"), "8");
+    const derivedAge = makePersonalYearDoc();
+    delete derivedAge.nodes[0].personalYears[0].age;
+    assert.equal(
+        model.ageTextForPersonalYear(derivedAge.nodes[0], "py1"),
+        "8",
+    );
+    assert.equal(
+        model.ageTextForPersonalYear(derivedAge.nodes[0], "py2"),
+        "18",
+    );
+
+    const lifecycle = makePersonalYearDoc();
+    lifecycle.nodes[0].birthYear = 1005;
+    lifecycle.nodes[0].deathYear = 1015;
+    assert.equal(model.personalYearStatus(lifecycle.nodes[0], "py1"), "unborn");
+    lifecycle.nodes[0].personalYears.push({
+        id: "py3",
+        era: "聖曆",
+        year: 1020,
+        role: "死後",
+    });
+    assert.equal(model.personalYearStatus(lifecycle.nodes[0], "py3"), "dead");
+    assert.equal(
+        model.personalYearStatus(lifecycle.nodes[0], "py2"),
+        "present",
+    );
+    assert.equal(model.personalYearStatus(lifecycle.nodes[0], "missing"), "present");
+});
+
+test("resolveProfileNode prefers global rewrites only when the years match", () => {
+    const doc = makePersonalYearDoc();
+    const node = doc.nodes[0];
+
+    const globalOnly = model.resolveProfileNode(doc, node, "y2", null);
+    assert.equal(globalOnly.computedFromPersonalYear, false);
+    assert.equal(globalOnly.personalYear, null);
+    assert.equal(globalOnly.node.role, "主角");
+    assert.equal(globalOnly.age, "約 18");
+    assert.equal(globalOnly.status, "present");
+
+    const sameYear = model.resolveProfileNode(doc, node, "y2", "py2");
+    assert.equal(sameYear.computedFromPersonalYear, true);
+    assert.deepEqual(sameYear.personalYear, { era: "聖曆", year: 1010 });
+    assert.equal(sameYear.node.role, "主角");
+    assert.equal(sameYear.age, "約 18");
+    assert.equal(
+        sameYear.node.image,
+        "./public/character/avatar/a-child.webp",
+    );
+    assert.equal(
+        sameYear.node.fullBodyImage,
+        "./public/character/full_body/a-child.webp",
+    );
+
+    const differentYear = model.resolveProfileNode(doc, node, "y2", "py1");
+    assert.equal(differentYear.computedFromPersonalYear, true);
+    assert.equal(differentYear.node.role, "個人見習生");
+    assert.equal(differentYear.node.note, "個人年幼");
+    assert.equal(
+        differentYear.node.image,
+        "./public/character/avatar/a-p1.webp",
+    );
+    assert.equal(differentYear.age, "8");
+
+    const plain = makePersonalYearDoc();
+    plain.nodes[0].timeline = undefined;
+    const personalWins = model.resolveProfileNode(
+        plain,
+        plain.nodes[0],
+        "y1",
+        "py1",
+    );
+    assert.equal(personalWins.node.role, "個人見習生");
+    assert.equal(personalWins.node.note, "個人年幼");
+    assert.equal(
+        personalWins.node.image,
+        "./public/character/avatar/a-p1.webp",
+    );
+
+    const otherEra = makePersonalYearDoc();
+    otherEra.nodes[0].personalYears[0].era = "新曆";
+    const differentEra = model.resolveProfileNode(
+        otherEra,
+        otherEra.nodes[0],
+        "y1",
+        "py1",
+    );
+    assert.equal(differentEra.node.role, "個人見習生");
+    assert.equal(
+        differentEra.node.image,
+        "./public/character/avatar/a-p1.webp",
+    );
+
+    const hiddenNode = doc.nodes[1];
+    hiddenNode.personalYears = [
+        { id: "py1", era: "聖曆", year: 1000, role: "個人狀態" },
+    ];
+    assert.equal(
+        model.resolveProfileNode(doc, hiddenNode, "y1", "py1").status,
+        "hidden",
+    );
+    assert.equal(
+        model.resolveProfileNode(doc, hiddenNode, "y3", "py1").status,
+        "present",
+    );
+});

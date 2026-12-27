@@ -23,6 +23,8 @@ import {
 /** @typedef {import('../core/types.js').Faction} Faction */
 /** @typedef {import('../core/types.js').KingdomDocument} KingdomDocument */
 /** @typedef {import('../core/types.js').Panel} Panel */
+/** @typedef {import('../core/types.js').PersonalYearChange} PersonalYearChange */
+/** @typedef {import('../core/types.js').ProfileResolution} ProfileResolution */
 /** @typedef {import('../core/types.js').Race} Race */
 /** @typedef {import('../core/types.js').RelationEdge} RelationEdge */
 /** @typedef {import('../core/types.js').StoryYear} StoryYear */
@@ -79,7 +81,7 @@ function integer(value, min = -100000, max = 100000) {
 
 /**
  * Full display label, e.g. "聖曆1827年".
- * @param {StoryYear} year
+ * @param {{ era: string, year: number }} year
  * @returns {string}
  */
 export function yearLabelFull(year) {
@@ -88,7 +90,7 @@ export function yearLabelFull(year) {
 
 /**
  * Compact display label for selectors and checklists, e.g. "1827".
- * @param {StoryYear} year
+ * @param {{ era: string, year: number }} year
  * @returns {string}
  */
 export function yearLabelShort(year) {
@@ -244,6 +246,65 @@ function nodeTimelineProblem(timeline, doc, owner, factionIds) {
 }
 
 /**
+ * @param {unknown} personalYears
+ * @param {string} owner
+ * @param {Set<string>} factionIds
+ * @returns {string | null}
+ */
+function personalYearsProblem(personalYears, owner, factionIds) {
+  if (!Array.isArray(personalYears)) {
+    return `人物「${owner}」的個人年份設定必須是陣列`;
+  }
+  const ids = new Set();
+  const labels = new Set();
+  /** @type {number | null} */
+  let previousYear = null;
+  for (const entry of personalYears) {
+    if (
+      !isRecord(entry) ||
+      typeof entry.id !== 'string' ||
+      !ID_PATTERN.test(entry.id) ||
+      entry.id.length > 64 ||
+      !text(entry.era) ||
+      !integer(entry.year)
+    ) {
+      return `人物「${owner}」的個人年份資料格式錯誤：需要有效的 id、年號與年份數字`;
+    }
+    if (ids.has(entry.id)) {
+      return `人物「${owner}」的個人年份識別碼重複：${entry.id}`;
+    }
+    const label = yearLabelFull(/** @type {StoryYear} */ (entry));
+    if (labels.has(label)) {
+      return `人物「${owner}」的個人年份重複：${label}`;
+    }
+    if (previousYear !== null) {
+      if (entry.year === previousYear) {
+        return `人物「${owner}」的個人年份數字重複：${entry.year}`;
+      }
+      if (entry.year < previousYear) {
+        return `人物「${owner}」的個人年份必須依時間先後排列：${label}`;
+      }
+    }
+    for (const field of NODE_CHANGE_STRING_FIELDS) {
+      if (entry[field] !== undefined && typeof entry[field] !== 'string') {
+        return `人物「${owner}」的個人年份欄位 ${field} 必須是文字`;
+      }
+    }
+    if (
+      typeof entry.faction === 'string' &&
+      entry.faction !== '' &&
+      !factionIds.has(entry.faction)
+    ) {
+      return `人物「${owner}」的個人年份指向不存在的陣營：${entry.faction}`;
+    }
+    ids.add(entry.id);
+    labels.add(label);
+    previousYear = entry.year;
+  }
+  return null;
+}
+
+/**
  * @param {KingdomDocument} doc
  * @param {RelationEdge} edge
  * @param {string} owner
@@ -336,6 +397,15 @@ function assertNode(doc, node) {
     const factionIds = new Set(doc.factions.map((item) => item.id));
     const timeline = nodeTimelineProblem(node.timeline, doc, node.name, factionIds);
     if (timeline) throw new Error(timeline);
+  }
+  if (node.personalYears !== undefined) {
+    const factionIds = new Set(doc.factions.map((item) => item.id));
+    const personal = personalYearsProblem(
+      node.personalYears,
+      node.name,
+      factionIds,
+    );
+    if (personal) throw new Error(personal);
   }
 }
 
@@ -559,6 +629,14 @@ export function validateDocument(doc) {
       );
       if (timeline) return timeline;
     }
+    if (node.personalYears !== undefined) {
+      const personal = personalYearsProblem(
+        node.personalYears,
+        node.name,
+        factionIds,
+      );
+      if (personal) return personal;
+    }
     if (!mapPositionValid(node)) {
       return `人物「${node.name}」的地圖座標無效（X 與 Y 需同時填寫，範圍 0–${MAP_W}／0–${MAP_H}）`;
     }
@@ -753,6 +831,182 @@ export function resolveNodeForYear(doc, node, yearId) {
   return resolved;
 }
 
+/* ------------------------- Personal year helpers -------------------------- */
+
+/**
+ * @param {CharacterNode} node
+ * @param {string | null | undefined} personalYearId
+ * @returns {PersonalYearChange | undefined}
+ */
+export function personalYearOf(node, personalYearId) {
+  if (!personalYearId) return undefined;
+  return (node.personalYears ?? []).find(
+    (entry) => entry.id === personalYearId,
+  );
+}
+
+/**
+ * Returns the node as it appears at a personal year: base fields overlaid with
+ * every personal entry up to and including that year.
+ * @param {CharacterNode} node
+ * @param {string | null | undefined} personalYearId
+ * @returns {CharacterNode}
+ */
+export function resolveNodeForPersonalYear(node, personalYearId) {
+  const entries = node.personalYears ?? [];
+  const activeIndex = entries.findIndex(
+    (entry) => entry.id === personalYearId,
+  );
+  if (activeIndex < 0) return node;
+  /** @type {CharacterNode} */
+  const resolved = { ...node };
+  for (const change of entries.slice(0, activeIndex + 1)) {
+    if (change.role !== undefined) resolved.role = change.role;
+    if (change.faction !== undefined && change.faction !== '') {
+      resolved.faction = change.faction;
+    }
+    if (change.note !== undefined) resolved.note = change.note;
+    if (change.image !== undefined) resolved.image = change.image;
+    if (change.fullBodyImage !== undefined) {
+      resolved.fullBodyImage = change.fullBodyImage;
+    }
+  }
+  return resolved;
+}
+
+/**
+ * Age text for a personal year: a manual `age` override from that entry or an
+ * earlier one wins; otherwise the age is derived from `birthYear`.
+ * @param {CharacterNode} node
+ * @param {string | null | undefined} personalYearId
+ * @returns {string}
+ */
+export function ageTextForPersonalYear(node, personalYearId) {
+  const entries = node.personalYears ?? [];
+  const activeIndex = entries.findIndex(
+    (entry) => entry.id === personalYearId,
+  );
+  if (activeIndex < 0) return '';
+  const entry = entries[activeIndex];
+  for (let index = activeIndex; index >= 0; index -= 1) {
+    const manual = entries[index].age?.trim();
+    if (manual) return manual;
+  }
+  if (node.birthYear !== undefined && entry.year >= node.birthYear) {
+    return String(entry.year - node.birthYear);
+  }
+  return '';
+}
+
+/**
+ * @param {CharacterNode} node
+ * @param {string | null | undefined} personalYearId
+ * @returns {CharacterStatus}
+ */
+export function personalYearStatus(node, personalYearId) {
+  const entry = personalYearOf(node, personalYearId);
+  if (!entry) return 'present';
+  if (node.birthYear !== undefined && entry.year < node.birthYear) {
+    return 'unborn';
+  }
+  if (node.deathYear !== undefined && entry.year > node.deathYear) {
+    return 'dead';
+  }
+  return 'present';
+}
+
+/**
+ * @param {{ era: string, year: number }} a
+ * @param {{ era: string, year: number }} b
+ * @returns {boolean}
+ */
+function sameStoryYear(a, b) {
+  return (
+    String(a.era).trim() === String(b.era).trim() && a.year === b.year
+  );
+}
+
+/**
+ * Resolves the profile card for a character. Without a personal year the
+ * active global year drives everything. With one, the personal timeline drives
+ * the card; if the personal year is the same calendar year as the active
+ * global year, fields rewritten by the global timeline up to that year win.
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ * @param {string | null | undefined} globalYearId
+ * @param {string | null | undefined} personalYearId
+ * @returns {ProfileResolution}
+ */
+export function resolveProfileNode(doc, node, globalYearId, personalYearId) {
+  const personalEntry = personalYearOf(node, personalYearId);
+  if (!personalEntry) {
+    return {
+      node: resolveNodeForYear(doc, node, globalYearId),
+      status: characterStatus(doc, node, globalYearId),
+      age: ageTextForYear(doc, node, globalYearId),
+      computedFromPersonalYear: false,
+      personalYear: null,
+    };
+  }
+  const resolved = { ...resolveNodeForPersonalYear(node, personalEntry.id) };
+  const globalYear = activeYearOf(doc, globalYearId);
+  const sameYear = Boolean(
+    globalYear && sameStoryYear(personalEntry, globalYear),
+  );
+  let status = personalYearStatus(node, personalEntry.id);
+  let age = ageTextForPersonalYear(node, personalEntry.id);
+  if (sameYear) {
+    const globalResolved = resolveNodeForYear(doc, node, globalYearId);
+    if (
+      latestCharacterChange(doc, node.timeline, globalYearId, 'role')
+    ) {
+      resolved.role = globalResolved.role;
+    }
+    const factionChange = latestCharacterChange(
+      doc,
+      node.timeline,
+      globalYearId,
+      'faction',
+    );
+    if (factionChange?.faction) resolved.faction = globalResolved.faction;
+    if (
+      latestCharacterChange(doc, node.timeline, globalYearId, 'note')
+    ) {
+      resolved.note = globalResolved.note;
+    }
+    if (
+      latestCharacterChange(doc, node.timeline, globalYearId, 'image')
+    ) {
+      resolved.image = globalResolved.image;
+    }
+    if (
+      latestCharacterChange(
+        doc,
+        node.timeline,
+        globalYearId,
+        'fullBodyImage',
+      )
+    ) {
+      resolved.fullBodyImage = globalResolved.fullBodyImage;
+    }
+    const globalAge = latestCharacterChange(
+      doc,
+      node.timeline,
+      globalYearId,
+      'age',
+    );
+    if (globalAge?.age?.trim()) age = globalAge.age.trim();
+    status = characterStatus(doc, node, globalYearId);
+  }
+  return {
+    node: resolved,
+    status,
+    age,
+    computedFromPersonalYear: true,
+    personalYear: { era: personalEntry.era, year: personalEntry.year },
+  };
+}
+
 /**
  * Whether the edge exists in `yearId`; omitted bounds are unbounded.
  * @param {KingdomDocument} doc
@@ -892,6 +1146,19 @@ function normalizeNodeTimeline(doc, node) {
 }
 
 /**
+ * @param {CharacterNode} node
+ */
+function normalizeNodePersonalYears(node) {
+  if (!Array.isArray(node.personalYears) || node.personalYears.length === 0) {
+    delete node.personalYears;
+    return;
+  }
+  node.personalYears = [...node.personalYears].sort(
+    (a, b) => a.year - b.year,
+  );
+}
+
+/**
  * @param {KingdomDocument} doc
  * @param {RelationEdge} edge
  */
@@ -919,6 +1186,7 @@ export function addNode(doc, node) {
   const next = clone(doc);
   const copy = clone(node);
   normalizeNodeTimeline(next, copy);
+  normalizeNodePersonalYears(copy);
   assertNode(next, copy);
   next.nodes.push(copy);
   return next;
@@ -939,6 +1207,7 @@ export function replaceNode(doc, originalId, nextNode) {
   const next = clone(doc);
   const copy = clone(nextNode);
   normalizeNodeTimeline(next, copy);
+  normalizeNodePersonalYears(copy);
   assertNode(next, copy);
   next.nodes[index] = copy;
   if (nextNode.id !== originalId) {
@@ -1067,6 +1336,13 @@ export function deleteFaction(doc, factionId) {
         change.faction === factionId
           ? { ...change, faction: FALLBACK_FACTION }
           : change,
+      );
+    }
+    if (copy.personalYears) {
+      copy.personalYears = copy.personalYears.map((entry) =>
+        entry.faction === factionId
+          ? { ...entry, faction: FALLBACK_FACTION }
+          : entry,
       );
     }
     return copy;
