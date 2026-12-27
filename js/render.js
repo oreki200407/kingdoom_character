@@ -89,13 +89,11 @@ export function mapState() {
 export function renderYearPicker() {
     const doc = state.doc;
     const years = doc?.years ?? [];
-    const showPicker = years.length > 1;
-    dom.yearLayer.hidden = !showPicker;
     const activeId =
         years.find((year) => year.id === state.activeYearId)?.id ??
         years[0]?.id ??
         "";
-    dom.yearTabs.innerHTML = showPicker
+    dom.yearTabs.innerHTML = years.length
         ? years
               .map((year) => {
                   const active = year.id === activeId;
@@ -103,7 +101,7 @@ export function renderYearPicker() {
                   return `<button class="year-layer__tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-year-id="${esc(year.id)}">${esc(yearLabelShort(year))}</button>`;
               })
               .join("")
-        : "";
+        : '<span class="year-layer__empty">尚未設定年份</span>';
     syncYearLayerHeight();
 }
 
@@ -113,7 +111,7 @@ export function syncYearLayerHeight() {
     if (shell instanceof HTMLElement) {
         shell.style.setProperty(
             "--year-layer-height",
-            dom.yearLayer.hidden ? "0px" : `${dom.yearLayer.offsetHeight}px`,
+            `${dom.yearLayer.offsetHeight}px`,
         );
     }
 }
