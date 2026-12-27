@@ -144,14 +144,15 @@ export function renderProfileCard() {
         ? `<span class="badge" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span>`
         : "";
 
-    const removeMapButton =
-        state.editMode && model.hasMapPosition(rawNode)
-            ? `<button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(rawNode.id)}">${icon("delete")}從地圖移除</button>`
-            : "";
     const editActions = state.editMode
-        ? `<div class="profile-card__name-actions">
+        ? state.activeView === "map"
+            ? model.hasMapPosition(rawNode)
+                ? `<div class="profile-card__name-actions">
+         <button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(rawNode.id)}">${icon("delete")}從地圖移除</button>
+       </div>`
+                : ""
+            : `<div class="profile-card__name-actions">
          <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(rawNode.id)}">${icon("edit")}編輯人物</button>
-         ${removeMapButton}
        </div>`
         : "";
 
