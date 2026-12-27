@@ -12,6 +12,7 @@ import {
     round1,
 } from "./geometry.js";
 import { esc } from "../core/html.js";
+import { icon } from "../core/icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
 import { fallbackRaceOf, hasMapPosition } from "../data/model.js";
 
@@ -431,7 +432,7 @@ export class MapView {
 
     /**
      * Edit-mode tray listing characters without a map position. In place mode
-     * pick one then click the map; in delete mode the list is locked and
+     * pick one then click the map; in delete mode the list is hidden and
      * clicking a placed marker removes it from the map.
      * @param {import("../core/types.js").KingdomDocument} doc
      * @param {boolean} editMode
@@ -457,27 +458,26 @@ export class MapView {
         if (!placing) this.placingId = null;
         this.tray.hidden = false;
         const tip = deleteMode
-            ? "刪除模式：點擊地圖上的標記即可從地圖移除（角色與連線會保留）"
+            ? "點擊標記移出地圖，人物與連線會保留"
             : placing
               ? `點擊地圖放置「${esc(placing.name)}」`
               : unplaced.length
-                ? "放置模式：點選人物後再點擊地圖放置"
-                : "所有人物都已放置在地圖上";
-        const list = unplaced.length
-            ? `<div class="map-tray__list"${deleteMode ? ' aria-disabled="true"' : ""}>${unplaced
-                  .map((node) =>
-                      deleteMode
-                          ? `<button class="map-tray__item" type="button" disabled>${esc(node.name)}</button>`
-                          : `<button class="map-tray__item${node.id === this.placingId ? " active" : ""}" type="button" data-map-place="${esc(node.id)}" aria-pressed="${node.id === this.placingId}">${esc(node.name)}</button>`,
-                  )
-                  .join("")}</div>`
-            : "";
-        this.tray.innerHTML = `<div class="map-tray__head">
-            <div class="map-tray__modes" role="group" aria-label="地圖編輯模式">
-              <button class="map-tray__mode${deleteMode ? "" : " active"}" type="button" data-map-mode="place" aria-pressed="${!deleteMode}">放置</button>
-              <button class="map-tray__mode map-tray__mode--danger${deleteMode ? " active" : ""}" type="button" data-map-mode="delete" aria-pressed="${deleteMode}">刪除</button>
-            </div>
-          </div>
+                ? "點選人物後點擊地圖放置"
+                : "所有人物都已定位";
+        const list =
+            !deleteMode && unplaced.length
+                ? `<div class="map-tray__list">${unplaced
+                      .map(
+                          (node) =>
+                              `<button class="map-tray__item${node.id === this.placingId ? " active" : ""}" type="button" data-map-place="${esc(node.id)}" aria-pressed="${node.id === this.placingId}">${esc(node.name)}</button>`,
+                      )
+                      .join("")}</div>`
+                : "";
+        this.tray.innerHTML = `<button class="map-tray__switch${deleteMode ? " is-delete" : ""}" type="button" data-map-mode-toggle role="switch" aria-checked="${deleteMode}" aria-label="刪除模式" title="${deleteMode ? "切換為放置模式" : "切換為刪除模式"}">
+              <span class="map-tray__thumb" aria-hidden="true"></span>
+              <span class="map-tray__option map-tray__option--place" aria-hidden="true">${icon("location_on")}</span>
+              <span class="map-tray__option map-tray__option--delete" aria-hidden="true">${icon("delete")}</span>
+            </button>
           <span class="map-tray__tip">${tip}</span>${list}`;
     }
 
@@ -607,15 +607,11 @@ export class MapView {
     onClick(event) {
         if (!(event.target instanceof Element)) return;
         if (!this.state.editMode) return;
-        const modeButton = event.target.closest("[data-map-mode]");
-        if (modeButton instanceof HTMLElement) {
-            const mode =
-                modeButton.dataset.mapMode === "delete" ? "delete" : "place";
-            if (this.trayMode !== mode) {
-                this.trayMode = mode;
-                this.placingId = null;
-                this.render();
-            }
+        const modeSwitch = event.target.closest("[data-map-mode-toggle]");
+        if (modeSwitch instanceof HTMLElement) {
+            this.trayMode = this.trayMode === "delete" ? "place" : "delete";
+            this.placingId = null;
+            this.render();
             return;
         }
         const item = event.target.closest("[data-map-place]");
