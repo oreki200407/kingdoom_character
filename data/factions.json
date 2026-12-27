@@ -19,20 +19,11 @@
   },
   {
     "id": "mine",
-    "name": "礦坑",
+    "name": "西北部礦坑",
     "colors": {
       "fill": "#f2ece4",
       "stroke": "#99774a",
       "text": "#4b3822"
-    }
-  },
-  {
-    "id": "krieger",
-    "name": "克里格人",
-    "colors": {
-      "fill": "#e6f6fc",
-      "stroke": "#2499bd",
-      "text": "#12495b"
     }
   },
   {
@@ -46,7 +37,7 @@
   },
   {
     "id": "test",
-    "name": "測試／騎士團",
+    "name": "測試",
     "colors": {
       "fill": "#fff9dc",
       "stroke": "#c4a322",
@@ -73,7 +64,7 @@
   },
   {
     "id": "market",
-    "name": "黑市",
+    "name": "鼠窩",
     "colors": {
       "fill": "#f2eafa",
       "stroke": "#8960b2",
@@ -82,7 +73,7 @@
   },
   {
     "id": "SG",
-    "name": "西格爾軍方",
+    "name": "西格爾",
     "colors": {
       "fill": "#e6f6fc",
       "stroke": "#2499bd",
