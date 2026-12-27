@@ -133,7 +133,10 @@ export function renderProfileCard() {
     const age = isPresent
         ? model.ageTextForYear(rawDoc, rawNode, cardYearId)
         : "";
-    const yearLabel = `<span class="profile-card__year-label">${esc(fullYearLabel)}</span>`;
+    const yearLabel =
+        (rawDoc.years ?? []).length > 1
+            ? `<span class="profile-card__year-label">${esc(fullYearLabel)}</span>`
+            : "";
     const raceBadge = race
         ? `<span class="badge profile-card__race" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
         : "";

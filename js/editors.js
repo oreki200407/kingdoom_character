@@ -491,39 +491,26 @@ export function openNodeEditor(node, isNew) {
             ),
         )
         .join("");
-    const html = `
-    <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
-    ${formSection(
-        "基本資料",
-        `<p class="dialog__hint">姓名與種族屬於永久設定，不隨年份切換；若劇情日後揭露不同種族，直接修改種族即可。</p>
-      <div class="form-grid">
-        ${inputField("識別碼", "id", node.id, { full: true })}
-        ${inputField("姓名", "name", node.name)}
-        ${selectField("種族", "race", node.race, races)}
-      </div>`,
-    )}
-    ${formSection(
-        "年份",
-        `<p class="dialog__hint">身分、陣營、介紹、照片與年齡會依年份切換；關係連線則依各連線設定的期間與內容變更切換。</p>
-      ${formSubsection(
-          "預設資料",
-          `<div class="form-grid">
+    const multiYear = (doc.years ?? []).length > 1;
+    const defaultDataFields = `<div class="form-grid">
             ${inputField("身分／職稱", "role", node.role, { full: true })}
             ${selectField("所屬陣營", "faction", node.faction, factions, true)}
             ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
-          </div>`,
-      )}
-      ${formSubsection(
-          "預設照片",
-          `<div class="form-grid">
+          </div>`;
+    const photoFields = `<div class="form-grid">
             ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
             ${inputField("全身照（三視圖）", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
             <div class="form-field form-field--full node-image-preview-row">
               <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照（三視圖）補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
               <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
             </div>
-          </div>`,
-      )}
+          </div>`;
+    const yearFields = multiYear
+        ? formSection(
+              "年份",
+              `<p class="dialog__hint">身分、陣營、介紹、照片與年齡會依年份切換；關係連線則依各連線設定的期間與內容變更切換。</p>
+      ${formSubsection("預設資料", defaultDataFields)}
+      ${formSubsection("預設照片", photoFields)}
       ${formSubsection(
           "生命週期",
           `<p class="dialog__hint" id="node-life-hint"></p>
@@ -555,7 +542,25 @@ export function openNodeEditor(node, isNew) {
           </div>`,
           { open: false },
       )}`,
+          )
+        : `${formSection("人物資料", defaultDataFields)}
+    ${formSection("照片", photoFields)}`;
+    const html = `
+    <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
+    ${formSection(
+        "基本資料",
+        `${
+            multiYear
+                ? `<p class="dialog__hint">姓名與種族屬於永久設定，不隨年份切換；若劇情日後揭露不同種族，直接修改種族即可。</p>`
+                : ""
+        }
+      <div class="form-grid">
+        ${inputField("識別碼", "id", node.id, { full: true })}
+        ${inputField("姓名", "name", node.name)}
+        ${selectField("種族", "race", node.race, races)}
+      </div>`,
     )}
+    ${yearFields}
     ${formSection(
         "關係圖",
         `<div class="form-grid">
@@ -700,6 +705,7 @@ export function openNodeEditor(node, isNew) {
             rerender();
         },
         onApply(fd, form) {
+            const multiYear = (state.doc?.years ?? []).length > 1;
             const id = requiredText(fd, "id", "識別碼");
             const name = requiredText(fd, "name", "姓名");
             const mapX = optionalNumber(fd, "mapX", "地圖 X 座標");
@@ -759,8 +765,13 @@ export function openNodeEditor(node, isNew) {
                 next.mapX = mapX;
                 next.mapY = mapY;
             }
-            if (birthYear !== undefined) next.birthYear = birthYear;
-            if (deathYear !== undefined) next.deathYear = deathYear;
+            if (multiYear) {
+                if (birthYear !== undefined) next.birthYear = birthYear;
+                if (deathYear !== undefined) next.deathYear = deathYear;
+            } else if (!isNew) {
+                if (node.birthYear !== undefined) next.birthYear = node.birthYear;
+                if (node.deathYear !== undefined) next.deathYear = node.deathYear;
+            }
             const current = state.doc;
             if (!current) return;
             /** @type {CharacterChange[]} */
@@ -809,7 +820,10 @@ export function openNodeEditor(node, isNew) {
                 else if (hidden === "shown") change.hidden = false;
                 if (Object.keys(change).length > 1) timeline.push(change);
             });
-            if (timeline.length > 0) next.timeline = timeline;
+            if (multiYear && timeline.length > 0) next.timeline = timeline;
+            else if (!multiYear && !isNew && node.timeline) {
+                next.timeline = node.timeline;
+            }
             let updated;
             /** @type {string | undefined} */
             let selectedId;
@@ -895,7 +909,10 @@ export function openNewEdge(sourceId) {
         curve: 0,
         both: false,
     };
-    if (model.activeYearOf(doc, state.activeYearId)) {
+    if (
+        (doc.years ?? []).length > 1 &&
+        model.activeYearOf(doc, state.activeYearId)
+    ) {
         draft.fromYear = /** @type {string} */ (state.activeYearId);
     }
     openEdgeEditor(draft, true);
@@ -933,6 +950,26 @@ export function openEdgeEditor(edge, isNew) {
             edgeTimelineCardHtml(nextCardId(), doc, change, typeOptions),
         )
         .join("");
+    const timelineFields =
+        docYears.length > 1
+            ? `${formSection(
+                  "關係期間",
+                  `<div class="form-grid">
+          ${selectField("起始年份", "fromYear", edge.fromYear ?? "", fromYearOptions)}
+          ${selectField("結束年份", "toYear", edge.toYear ?? "", toYearOptions)}
+        </div>
+        <p class="dialog__hint">起始與結束年份都包含在內；留空表示不限制。新連線會預設自目前顯示年份起生效。</p>`,
+              )}
+    ${formSection(
+        "關係內容變更",
+        `<p class="dialog__hint">可讓關係描述或類型隨年份改變（例如自 1830 年起由上司／部下改為敵人）；沒填的欄位沿用上一個變更點或上方的基本設定。</p>
+        <p class="dialog__hint" id="timeline-empty">目前沒有內容變更，關係期間內都沿用上方的基本設定。</p>
+        <div class="timeline-cards" id="edge-timeline-cards">${cardsHtml}</div>
+        <div class="form-field--full timeline-section__actions">
+          <button class="btn" type="button" id="add-timeline-btn">${icon("add")}新增內容變更</button>
+        </div>`,
+    )}`
+            : "";
     const html = `
     <p class="dialog__hint">設定關係描述、類型、方向與曲線。雙向關係會在兩端都顯示箭頭；連線位置也可在編輯模式直接拖曳控制點微調。</p>
     <div class="form-grid">
@@ -945,23 +982,7 @@ export function openEdgeEditor(edge, isNew) {
         <label class="form-check"><input type="checkbox" name="both"${edge.both ? " checked" : ""}> 雙向關係（顯示起點箭頭）</label>
       </div>
     </div>
-    ${formSection(
-        "關係期間",
-        `<div class="form-grid">
-          ${selectField("起始年份", "fromYear", edge.fromYear ?? "", fromYearOptions)}
-          ${selectField("結束年份", "toYear", edge.toYear ?? "", toYearOptions)}
-        </div>
-        <p class="dialog__hint">起始與結束年份都包含在內；留空表示不限制。新連線會預設自目前顯示年份起生效。</p>`,
-    )}
-    ${formSection(
-        "關係內容變更",
-        `<p class="dialog__hint">可讓關係描述或類型隨年份改變（例如自 1830 年起由上司／部下改為敵人）；沒填的欄位沿用上一個變更點或上方的基本設定。</p>
-        <p class="dialog__hint" id="timeline-empty">目前沒有內容變更，關係期間內都沿用上方的基本設定。</p>
-        <div class="timeline-cards" id="edge-timeline-cards">${cardsHtml}</div>
-        <div class="form-field--full timeline-section__actions">
-          <button class="btn" type="button" id="add-timeline-btn">${icon("add")}新增內容變更</button>
-        </div>`,
-    )}`;
+    ${timelineFields}`;
     openEditor({
         title: isNew ? "新增人物連線" : `編輯人物連線｜${edge.label}`,
         formId: "edge-editor-form",
@@ -1033,46 +1054,56 @@ export function openEdgeEditor(edge, isNew) {
                 curve: requiredNumber(fd, "curve", "曲線弧度"),
                 both: fd.get("both") === "on",
             };
-            const fromYear = String(fd.get("fromYear") ?? "");
-            const toYear = String(fd.get("toYear") ?? "");
-            if (fromYear) next.fromYear = fromYear;
-            else delete next.fromYear;
-            if (toYear) next.toYear = toYear;
-            else delete next.toYear;
             const current = state.doc;
-            /** @type {EdgeChange[]} */
-            const timeline = [];
-            const seenYears = new Set();
-            form.querySelectorAll("[data-timeline-card]").forEach((card) => {
-                if (!(card instanceof HTMLElement)) return;
-                const cardId = card.dataset.cardId ?? "";
-                /** @param {string} fieldName */
-                const field = (fieldName) =>
-                    timelineFieldName(cardId, fieldName);
-                const from = String(fd.get(field("from")) ?? "");
-                if (!from) return;
-                const year =
-                    current && model.activeYearOf(current, from);
-                const label = year ? model.yearLabelFull(year) : from;
-                if (seenYears.has(from)) {
-                    throw new Error(`年份「${label}」只能設定一個內容變更`);
-                }
-                seenYears.add(from);
-                /** @type {EdgeChange} */
-                const change = { from };
-                const changeLabel = String(fd.get(field("label")) ?? "").trim();
-                if (changeLabel) change.label = changeLabel;
-                const changeType = String(fd.get(field("type")) ?? "");
-                if (changeType) {
-                    if (!isRelationType(changeType)) {
-                        throw new Error("關係類型無效");
-                    }
-                    change.type = changeType;
-                }
-                if (Object.keys(change).length > 1) timeline.push(change);
-            });
-            if (timeline.length > 0) next.timeline = timeline;
-            else delete next.timeline;
+            if ((current?.years ?? []).length > 1) {
+                const fromYear = String(fd.get("fromYear") ?? "");
+                const toYear = String(fd.get("toYear") ?? "");
+                if (fromYear) next.fromYear = fromYear;
+                else delete next.fromYear;
+                if (toYear) next.toYear = toYear;
+                else delete next.toYear;
+                /** @type {EdgeChange[]} */
+                const timeline = [];
+                const seenYears = new Set();
+                form.querySelectorAll("[data-timeline-card]").forEach(
+                    (card) => {
+                        if (!(card instanceof HTMLElement)) return;
+                        const cardId = card.dataset.cardId ?? "";
+                        /** @param {string} fieldName */
+                        const field = (fieldName) =>
+                            timelineFieldName(cardId, fieldName);
+                        const from = String(fd.get(field("from")) ?? "");
+                        if (!from) return;
+                        const year =
+                            current && model.activeYearOf(current, from);
+                        const label = year ? model.yearLabelFull(year) : from;
+                        if (seenYears.has(from)) {
+                            throw new Error(
+                                `年份「${label}」只能設定一個內容變更`,
+                            );
+                        }
+                        seenYears.add(from);
+                        /** @type {EdgeChange} */
+                        const change = { from };
+                        const changeLabel = String(
+                            fd.get(field("label")) ?? "",
+                        ).trim();
+                        if (changeLabel) change.label = changeLabel;
+                        const changeType = String(fd.get(field("type")) ?? "");
+                        if (changeType) {
+                            if (!isRelationType(changeType)) {
+                                throw new Error("關係類型無效");
+                            }
+                            change.type = changeType;
+                        }
+                        if (Object.keys(change).length > 1) {
+                            timeline.push(change);
+                        }
+                    },
+                );
+                if (timeline.length > 0) next.timeline = timeline;
+                else delete next.timeline;
+            }
             const updated = isNew
                 ? model.addEdge(doc, next)
                 : model.replaceEdge(doc, next);
@@ -1219,7 +1250,7 @@ export function openRaceEditor(race, isNew) {
  */
 export function openYearEditor(year, isNew, onCreated) {
     const html = `
-    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份圖層分頁後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個顯示年份。</p>
+    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份圖層分頁後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個顯示年份。只有一個年份時，畫布年份圖層與人物／連線的年份設定會先隱藏，新增第二個年份後自動顯示。</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
       ${inputField("年號", "era", year.era, { placeholder: "例如：聖曆" })}
