@@ -37,7 +37,7 @@ const STATUS_LABELS = {
 function statusMessage(status, yearLabel) {
     if (status === "unborn") return `這位人物在${yearLabel}尚未出生。`;
     if (status === "dead") {
-        return `這位人物在${yearLabel}已故，因此不在這個年份登場。`;
+        return `這位人物在${yearLabel}已故，仍會留在關係圖，但不會出現在世界地圖。`;
     }
     if (status === "hidden") {
         return `這位人物已設定為在${yearLabel}未登場。`;
@@ -116,15 +116,17 @@ export function renderProfileCard() {
     const fullYearLabel = model.yearLabelFull(cardYear);
     const status = model.characterStatus(rawDoc, rawNode, cardYearId);
     const isPresent = status === "present";
+    const isDead = status === "dead";
+    const showsCharacter = isPresent || isDead;
     const resolved = model.resolveNodeForYear(rawDoc, rawNode, cardYearId);
     const race = rawDoc.races.find((item) => item.id === rawNode.race);
-    const faction = isPresent
+    const faction = showsCharacter
         ? doc.factions.find((item) => item.id === resolved.faction)
         : undefined;
     const intro = isPresent
         ? resolved.note
         : statusMessage(status, fullYearLabel);
-    const relations = isPresent
+    const relations = showsCharacter
         ? model.relatedEdges(doc, rawNode.id)
         : [];
     /** @type {Record<string, CharacterNode | undefined>} */
@@ -133,8 +135,10 @@ export function renderProfileCard() {
     );
 
     const photo =
-        isPresent && resolved.image && !hasImageFailed(resolved.image)
-            ? `<img class="profile-card__photo" data-image-url="${esc(resolved.image)}" src="${esc(imageSrc(resolved.image))}" alt="${esc(rawNode.name)}">`
+        showsCharacter &&
+        resolved.image &&
+        !hasImageFailed(resolved.image)
+            ? `<img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(resolved.image)}" src="${esc(imageSrc(resolved.image))}" alt="${esc(rawNode.name)}">`
             : "";
     const fullPhoto =
         isPresent &&
@@ -205,10 +209,10 @@ export function renderProfileCard() {
         .join("");
     const relationHtml = relations.length
         ? `<div class="link-list">${relationRows}</div>`
-        : `<div class="profile-card__empty">${isPresent ? "目前沒有其他連線。" : "此年份沒有可顯示的關係連線。"}</div>`;
+        : `<div class="profile-card__empty">${showsCharacter ? "目前沒有其他連線。" : "此年份沒有可顯示的關係連線。"}</div>`;
     const canAddEdge = doc.nodes.length >= 2;
     const addEdgeButton =
-        state.editMode && isPresent
+        state.editMode && showsCharacter
             ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="add-edge" data-node-id="${esc(rawNode.id)}"${canAddEdge ? "" : " disabled"} title="新增連線自${esc(fullYearLabel)}起生效">${icon("add")}新增連線</button>`
             : "";
     const relationsHead = `<div class="profile-card__section-head">
@@ -230,8 +234,8 @@ export function renderProfileCard() {
         <div class="profile-card__name-group">
           <h2 class="profile-card__name">${esc(rawNode.name)}</h2>
           ${raceBadge}
+          ${editActions}
         </div>
-        ${editActions}
       </div>
       <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
       <div class="profile-card__year-row">

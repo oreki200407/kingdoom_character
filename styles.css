@@ -706,10 +706,13 @@ body.dark .race-swatch {
   flex: none;
 }
 
+.profile-card__photo--dead {
+  filter: grayscale(1);
+}
+
 .profile-card__name-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
   min-width: 0;
@@ -1173,6 +1176,15 @@ body.edit-mode .node {
   pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
+}
+
+.node--dead .node-image {
+  filter: grayscale(1);
+}
+
+.node--dead .node-avatar-bg,
+.node--dead .node-avatar-initial {
+  fill: #8a95a1;
 }
 
 .node-name {

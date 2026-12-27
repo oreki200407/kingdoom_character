@@ -737,8 +737,11 @@ export function resolveEdgeForYear(doc, edge, yearId) {
 }
 
 /**
- * Derived read-only document for the active year view. When `yearId` does not
- * match a configured year the raw document is returned.
+ * Derived read-only document for the active year view used by the
+ * relationship graph and profile card. Unborn and hidden characters are
+ * omitted, but deceased characters stay visible so their relationships remain
+ * on the graph. When `yearId` does not match a configured year the raw
+ * document is returned.
  * @param {KingdomDocument} doc
  * @param {string | null | undefined} yearId
  * @returns {KingdomDocument}
@@ -750,7 +753,8 @@ export function viewDocument(doc, yearId) {
   const nodes = [];
   const visibleIds = new Set();
   for (const node of doc.nodes) {
-    if (characterStatus(doc, node, activeId) !== 'present') continue;
+    const status = characterStatus(doc, node, activeId);
+    if (status !== 'present' && status !== 'dead') continue;
     nodes.push(resolveNodeForYear(doc, node, activeId));
     visibleIds.add(node.id);
   }
@@ -763,6 +767,27 @@ export function viewDocument(doc, yearId) {
     )
     .map((edge) => resolveEdgeForYear(doc, edge, activeId));
   return { ...doc, nodes, edges };
+}
+
+/**
+ * Derived document for the world map: like viewDocument(), but deceased
+ * characters are omitted because they are no longer in the world.
+ * @param {KingdomDocument} doc
+ * @param {string | null | undefined} yearId
+ * @returns {KingdomDocument}
+ */
+export function mapDocument(doc, yearId) {
+  const view = viewDocument(doc, yearId);
+  if (!activeYearOf(doc, yearId)) return view;
+  const activeId = /** @type {string} */ (yearId);
+  const nodes = view.nodes.filter(
+    (node) => characterStatus(doc, node, activeId) !== 'dead',
+  );
+  const visibleIds = new Set(nodes.map((node) => node.id));
+  const edges = view.edges.filter(
+    (edge) => visibleIds.has(edge.from) && visibleIds.has(edge.to),
+  );
+  return { ...view, nodes, edges };
 }
 
 /**

@@ -184,6 +184,7 @@ export class GraphView {
       search: '',
       editMode: false,
       dark: true,
+      deadIds: new Set(),
     };
     /** @type {Viewport} */
     this.view = { x: 0, y: 0, k: 1 };
@@ -292,7 +293,7 @@ export class GraphView {
   /* ----------------------------- Rendering ------------------------------ */
 
   render() {
-    const { doc, selectedId, activeFilters, search, editMode, dark } = this.state;
+    const { doc, selectedId, activeFilters, search, editMode, dark, deadIds } = this.state;
     if (!doc) return;
     const query = search.trim().toLowerCase();
     const positions = nodePositionMap(doc);
@@ -427,12 +428,13 @@ export class GraphView {
         const fill = colors.fill;
         const dim = nodeIsDim(node);
         const active = Boolean(focus) && linkedNodes.has(node.id);
-        const className = `node${dim ? ' node--dim' : ''}${active ? ' node--active' : ''}`;
+        const dead = deadIds.has(node.id);
+        const className = `node${dead ? ' node--dead' : ''}${dim ? ' node--dim' : ''}${active ? ' node--active' : ''}`;
         const image = node.image && !hasImageFailed(node.image)
           ? `<image class="node-image" data-image-url="${esc(node.image)}" x="${AVATAR_X}" y="${AVATAR_Y}" width="${AVATAR_SIZE}" height="${AVATAR_SIZE}" href="${esc(imageSrc(node.image))}" preserveAspectRatio="xMidYMid slice" clip-path="url(#node-clip-${safeDomId(node.id)})"/>`
           : '';
-        return `<g class="${className}" data-node-id="${esc(node.id)}" transform="translate(${node.x},${node.y})" tabindex="0" role="button" aria-label="${esc(node.name)}，${esc(node.role)}" aria-pressed="${selectedId === node.id}" style="--node-text:${esc(colors.text)};--node-stroke:${esc(colors.stroke)}">
-          <title>${esc(node.name)}${node.role ? ` — ${esc(node.role)}` : ''}</title>
+        return `<g class="${className}" data-node-id="${esc(node.id)}" transform="translate(${node.x},${node.y})" tabindex="0" role="button" aria-label="${esc(node.name)}，${esc(node.role)}${dead ? '，已故' : ''}" aria-pressed="${selectedId === node.id}" style="--node-text:${esc(colors.text)};--node-stroke:${esc(colors.stroke)}">
+          <title>${esc(node.name)}${node.role ? ` — ${esc(node.role)}` : ''}${dead ? '（已故）' : ''}</title>
           <rect class="node-card" x="0" y="0" width="${NODE_W}" height="${NODE_H}" rx="15" fill="${esc(fill)}" stroke="${esc(colors.stroke)}"/>
           <rect class="node-avatar-bg" x="${AVATAR_X}" y="${AVATAR_Y}" width="${AVATAR_SIZE}" height="${AVATAR_SIZE}" rx="${AVATAR_RX}" fill="${esc(colors.stroke)}" opacity="0.16"/>
           <text class="node-avatar-initial" x="${AVATAR_X + AVATAR_SIZE / 2}" y="${AVATAR_Y + 46}" text-anchor="middle" fill="${esc(colors.stroke)}">${esc(avatarInitial(node.name))}</text>
