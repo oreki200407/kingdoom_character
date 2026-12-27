@@ -1,7 +1,7 @@
 /**
  * Form field template builders and value validators shared by edit dialogs.
  */
-import { esc } from "./html.js";
+import { esc } from "../core/html.js";
 
 /**
  * @typedef {Object} InputFieldOptions

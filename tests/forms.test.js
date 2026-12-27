@@ -3,13 +3,13 @@ import { test } from "node:test";
 import {
     AVATAR_IMAGE_BASE,
     FULL_BODY_IMAGE_BASE,
-} from "../js/constants.js";
+} from "../js/core/constants.js";
 import {
     imageFieldValue,
     optionalNumber,
     requiredImageUrl,
     resolveImageUrl,
-} from "../js/forms.js";
+} from "../js/ui/forms.js";
 
 /**
  * @param {string} name

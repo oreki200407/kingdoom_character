@@ -1,0 +1,47 @@
+[
+  {
+    "id": "blitz",
+    "name": "布利茲",
+    "colors": {
+      "fill": "#fff1c9",
+      "stroke": "#d5a329",
+      "text": "#59420c"
+    }
+  },
+  {
+    "id": "krieger",
+    "name": "克里格",
+    "colors": {
+      "fill": "#dceeff",
+      "stroke": "#3979c8",
+      "text": "#173e70"
+    }
+  },
+  {
+    "id": "siegel",
+    "name": "西格爾",
+    "colors": {
+      "fill": "#eee3ff",
+      "stroke": "#8a5bc5",
+      "text": "#49266f"
+    }
+  },
+  {
+    "id": "mixed",
+    "name": "混種人",
+    "colors": {
+      "fill": "#d1d1d1",
+      "stroke": "#707070",
+      "text": "#404040"
+    }
+  },
+  {
+    "id": "unknown",
+    "name": "未知",
+    "colors": {
+      "fill": "#8a8a8a",
+      "stroke": "#616161",
+      "text": "#212121"
+    }
+  }
+]

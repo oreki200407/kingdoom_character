@@ -5,7 +5,8 @@
     "description": "《亡國之戰》通用圖表 — dev-time type checking and tests only; the site itself has no build step.",
     "scripts": {
         "typecheck": "tsc --noEmit",
-        "test": "node --test"
+        "test": "node --test",
+        "split": "node tools/split-data.mjs"
     },
     "devDependencies": {
         "typescript": "^7.1.2"

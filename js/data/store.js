@@ -3,9 +3,9 @@
  * document, tracks the dirty flag and localStorage draft, and triggers the
  * UI re-renders that depend on the document, selection, or edit mode.
  */
-import { dom } from "./dom.js";
-import { renderManager } from "./managers.js";
-import { renderProfileCard } from "./profile-card.js";
+import { dom } from "../core/dom.js";
+import { renderManager } from "../ui/managers.js";
+import { renderProfileCard } from "../ui/profile-card.js";
 import {
     applyTheme,
     graphState,
@@ -17,7 +17,7 @@ import {
     syncFilterButtons,
     syncViewUi,
     updateEditUi,
-} from "./render.js";
+} from "../ui/render.js";
 import { flushEditSessionSave, scheduleEditSessionSave } from "./session.js";
 import {
     graph,
@@ -25,10 +25,10 @@ import {
     mapView,
     snapshotOf,
     state,
-} from "./state.js";
+} from "../core/state.js";
 
-/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
-/** @typedef {import("./types.js").ViewKind} ViewKind */
+/** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").ViewKind} ViewKind */
 
 /**
  * @typedef {Object} ApplyDocOptions
@@ -184,5 +184,5 @@ export function exportJson() {
     state.dirty = false;
     if (state.editSessionActive) flushEditSessionSave();
     updateEditUi();
-    showToast("已匯出 JSON 檔");
+    showToast("已匯出 JSON 檔（可用 npm run split 寫回 data/）");
 }

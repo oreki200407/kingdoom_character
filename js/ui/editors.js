@@ -11,7 +11,7 @@ import {
     RELATION_TYPES,
     RELATION_TYPE_LABELS,
     isRelationType,
-} from "./constants.js";
+} from "../core/constants.js";
 import { openEditor, closeEditor, openImagePreview } from "./dialogs.js";
 import {
     imageFieldValue,
@@ -25,24 +25,24 @@ import {
     selectField,
     textareaField,
 } from "./forms.js";
-import { esc } from "./html.js";
-import { icon } from "./icons.js";
-import * as model from "./model.js";
+import { esc } from "../core/html.js";
+import { icon } from "../core/icons.js";
+import * as model from "../data/model.js";
 import { showToast } from "./render.js";
-import { state } from "./state.js";
-import { applyDoc } from "./store.js";
+import { state } from "../core/state.js";
+import { applyDoc } from "../data/store.js";
 import { deleteNodeWithConfirm } from "./actions.js";
 
-/** @typedef {import("./types.js").CharacterChange} CharacterChange */
-/** @typedef {import("./types.js").CharacterNode} CharacterNode */
-/** @typedef {import("./types.js").CharacterStatus} CharacterStatus */
-/** @typedef {import("./types.js").EdgeChange} EdgeChange */
-/** @typedef {import("./types.js").Faction} Faction */
-/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
-/** @typedef {import("./types.js").Panel} Panel */
-/** @typedef {import("./types.js").Race} Race */
-/** @typedef {import("./types.js").RelationEdge} RelationEdge */
-/** @typedef {import("./types.js").StoryYear} StoryYear */
+/** @typedef {import("../core/types.js").CharacterChange} CharacterChange */
+/** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
+/** @typedef {import("../core/types.js").CharacterStatus} CharacterStatus */
+/** @typedef {import("../core/types.js").EdgeChange} EdgeChange */
+/** @typedef {import("../core/types.js").Faction} Faction */
+/** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").Panel} Panel */
+/** @typedef {import("../core/types.js").Race} Race */
+/** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
+/** @typedef {import("../core/types.js").StoryYear} StoryYear */
 
 /* --------------------------- Year timeline helpers ------------------------- */
 

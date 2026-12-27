@@ -1,17 +1,17 @@
 /**
- * App entry point: boots the graph view, loads modification.json, and wires
+ * App entry point: boots the graph view, loads the data/*.json files, and wires
  * the static toolbar, search, keyboard, and page-lifecycle events.
  * Dialogs, the profile card, managers, and the graph canvas each own their
  * own DOM listeners in their feature modules.
  */
-import { dom } from "./dom.js";
-import { openPanelEditor } from "./editors.js";
-import { GraphView } from "./graph.js";
-import { hydrateIcons } from "./icons.js";
-import { openManager } from "./managers.js";
-import { MapView } from "./map.js";
-import * as model from "./model.js";
-import { renderProfileCard } from "./profile-card.js";
+import { dom } from "./core/dom.js";
+import { openPanelEditor } from "./ui/editors.js";
+import { GraphView } from "./views/graph.js";
+import { hydrateIcons } from "./core/icons.js";
+import { openManager } from "./ui/managers.js";
+import { MapView } from "./views/map.js";
+import * as model from "./data/model.js";
+import { renderProfileCard } from "./ui/profile-card.js";
 import {
     applyTheme,
     graphState,
@@ -23,12 +23,12 @@ import {
     syncViewUi,
     syncYearLayerHeight,
     updateEditUi,
-} from "./render.js";
+} from "./ui/render.js";
 import {
     clearEditSession,
     flushEditSessionSave,
     readEditSession,
-} from "./session.js";
+} from "./data/session.js";
 import {
     MOBILE_VIEWPORT_QUERY,
     THEME_STORAGE_KEY,
@@ -39,7 +39,7 @@ import {
     setMapView,
     snapshotOf,
     state,
-} from "./state.js";
+} from "./core/state.js";
 import {
     applyDoc,
     exportJson,
@@ -48,9 +48,9 @@ import {
     setActiveView,
     setActiveYear,
     toggleEditMode,
-} from "./store.js";
+} from "./data/store.js";
 
-/** @typedef {import("./types.js").ViewKind} ViewKind */
+/** @typedef {import("./core/types.js").ViewKind} ViewKind */
 
 /* --------------------------------- Boot ---------------------------------- */
 
@@ -141,6 +141,45 @@ function initMap() {
     );
 }
 
+/** @returns {Promise<import("./core/types.js").KingdomDocument>} */
+async function loadPublishedDocument() {
+    /** @type {import("./core/types.js").DocumentParts} */
+    const parts = {};
+    await Promise.all(
+        model.DOCUMENT_DATA_FILES.map(async ({ key, file, array }) => {
+            let response;
+            try {
+                response = await fetch(`./data/${file}`, {
+                    cache: "no-store",
+                });
+            } catch {
+                throw new Error(
+                    `無法讀取 data/${file}。請透過 HTTP 伺服器開啟這個資料夾，不要直接雙擊 index.html。`,
+                );
+            }
+            if (!response.ok) {
+                throw new Error(
+                    `無法讀取 data/${file}（HTTP ${response.status}）。`,
+                );
+            }
+            let content;
+            try {
+                content = JSON.parse(await response.text());
+            } catch {
+                throw new Error(`data/${file} 不是有效的 JSON。`);
+            }
+            if (array && !Array.isArray(content)) {
+                throw new Error(`data/${file} 必須是 JSON 陣列。`);
+            }
+            parts[key] = content;
+        }),
+    );
+    const doc = model.combineDocument(parts);
+    const problem = model.validateDocument(doc);
+    if (problem) throw new Error(`資料檔格式不符：${problem}`);
+    return doc;
+}
+
 async function boot() {
     dom.stateTitle.textContent = "正在載入劇情圖表…";
     dom.stateMessage.hidden = true;
@@ -148,29 +187,7 @@ async function boot() {
     dom.stateScreen.hidden = false;
     dom.app.hidden = true;
     try {
-        let response;
-        try {
-            response = await fetch("./modification.json", {
-                cache: "no-store",
-            });
-        } catch {
-            throw new Error(
-                "無法讀取 modification.json。請透過 HTTP 伺服器開啟這個資料夾，不要直接雙擊 index.html。",
-            );
-        }
-        if (!response.ok) {
-            throw new Error(
-                `無法讀取 modification.json（HTTP ${response.status}）。`,
-            );
-        }
-        let parsed;
-        try {
-            parsed = JSON.parse(await response.text());
-        } catch {
-            throw new Error("modification.json 不是有效的 JSON。");
-        }
-        const problem = model.validateDocument(parsed);
-        if (problem) throw new Error(`modification.json 格式不符：${problem}`);
+        const parsed = await loadPublishedDocument();
 
         const savedSession = readEditSession();
         const publishedSnapshot = snapshotOf(parsed);
@@ -249,7 +266,7 @@ dom.addMenu.addEventListener("click", (event) => {
     if (!item) return;
     setAddMenuOpen(false);
     // The menu carries data-manager="members" | "factions" | "races" | "panels" | "years".
-    openManager(/** @type {import("./types.js").ManagerKind} */ (
+    openManager(/** @type {import("./core/types.js").ManagerKind} */ (
         item.dataset.manager
     ));
 });

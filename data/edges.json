@@ -1,0 +1,348 @@
+[
+  {
+    "id": "e001",
+    "from": "MR",
+    "to": "WT",
+    "label": "隨從",
+    "type": "hierarchy",
+    "curve": -35,
+    "both": false
+  },
+  {
+    "id": "e002",
+    "from": "WT",
+    "to": "TM",
+    "label": "父子",
+    "type": "family",
+    "curve": -24.781832581176023,
+    "both": true
+  },
+  {
+    "id": "e003",
+    "from": "WT",
+    "to": "AN",
+    "label": "父女",
+    "type": "family",
+    "curve": -0.004389299446310169,
+    "both": false
+  },
+  {
+    "id": "e004",
+    "from": "AN",
+    "to": "TM",
+    "label": "姐弟",
+    "type": "family",
+    "curve": 30,
+    "both": true
+  },
+  {
+    "id": "e007",
+    "from": "OL",
+    "to": "WT",
+    "label": "部下",
+    "type": "hierarchy",
+    "curve": -2.8318953626447576,
+    "both": false
+  },
+  {
+    "id": "e008",
+    "from": "RM",
+    "to": "WT",
+    "label": "部下",
+    "type": "hierarchy",
+    "curve": 8.666622371047753,
+    "both": false
+  },
+  {
+    "id": "e009",
+    "from": "RM",
+    "to": "OL",
+    "label": "兒時玩伴",
+    "type": "bond",
+    "curve": -28,
+    "both": true
+  },
+  {
+    "id": "e010",
+    "from": "RM",
+    "to": "GS",
+    "label": "團長",
+    "type": "hierarchy",
+    "curve": 22,
+    "both": false
+  },
+  {
+    "id": "e011",
+    "from": "RM",
+    "to": "GL",
+    "label": "招攬合作",
+    "type": "deal",
+    "curve": 228.8826458990239,
+    "both": false,
+    "anchorFrom": {
+      "x": 50.61813015407989,
+      "y": 88
+    }
+  },
+  {
+    "id": "e012",
+    "from": "GL",
+    "to": "MN",
+    "label": "兄妹",
+    "type": "family",
+    "curve": 0,
+    "both": true
+  },
+  {
+    "id": "e013",
+    "from": "KC",
+    "to": "TM",
+    "label": "管理／派任工作",
+    "type": "hierarchy",
+    "curve": -31.670317046949677,
+    "both": false
+  },
+  {
+    "id": "e014",
+    "from": "AB",
+    "to": "TM",
+    "label": "同事",
+    "type": "bond",
+    "curve": 7.391237345786909,
+    "both": true
+  },
+  {
+    "id": "e015",
+    "from": "LJ",
+    "to": "TM",
+    "label": "第一場測試對手",
+    "type": "conflict",
+    "curve": -5.262254282115813,
+    "both": true
+  },
+  {
+    "id": "e016",
+    "from": "AC",
+    "to": "TM",
+    "label": "第二場測試對手",
+    "type": "conflict",
+    "curve": 29.74089218046419,
+    "both": true
+  },
+  {
+    "id": "e017",
+    "from": "HW",
+    "to": "TM",
+    "label": "指導劍術／保護者",
+    "type": "bond",
+    "curve": -17.988527121747826,
+    "both": false
+  },
+  {
+    "id": "e018",
+    "from": "AS",
+    "to": "TM",
+    "label": "朋友",
+    "type": "bond",
+    "curve": 4.174861089130988,
+    "both": true
+  },
+  {
+    "id": "e019",
+    "from": "FR",
+    "to": "TM",
+    "label": "同事",
+    "type": "bond",
+    "curve": 4.911384552603224,
+    "both": true
+  },
+  {
+    "id": "e020",
+    "from": "HW",
+    "to": "AS",
+    "label": "照顧者／保護者",
+    "type": "bond",
+    "curve": -38.6,
+    "both": false
+  },
+  {
+    "id": "e021",
+    "from": "FR",
+    "to": "AS",
+    "label": "義兄妹",
+    "type": "bond",
+    "curve": 5.9376176363794455,
+    "both": true
+  },
+  {
+    "id": "e022",
+    "from": "HW",
+    "to": "ST",
+    "label": "舊識",
+    "type": "bond",
+    "curve": -32.75534327448085,
+    "both": true
+  },
+  {
+    "id": "e023",
+    "from": "VK",
+    "to": "ST",
+    "label": "承諾帶他離開",
+    "type": "deal",
+    "curve": -15,
+    "both": false
+  },
+  {
+    "id": "e024",
+    "from": "NV",
+    "to": "HW",
+    "label": "舊識",
+    "type": "bond",
+    "curve": 63.9,
+    "both": true
+  },
+  {
+    "id": "e025",
+    "from": "NV",
+    "to": "VK",
+    "label": "共同計畫",
+    "type": "deal",
+    "curve": -2.5208897653307965,
+    "both": true
+  },
+  {
+    "id": "e026",
+    "from": "NV",
+    "to": "LS",
+    "label": "團長",
+    "type": "hierarchy",
+    "curve": -25,
+    "both": false
+  },
+  {
+    "id": "e027",
+    "from": "NV",
+    "to": "XB",
+    "label": "團長",
+    "type": "hierarchy",
+    "curve": 15,
+    "both": false
+  },
+  {
+    "id": "e028",
+    "from": "NV",
+    "to": "YY",
+    "label": "團長",
+    "type": "hierarchy",
+    "curve": 55,
+    "both": false
+  },
+  {
+    "id": "e029",
+    "from": "RM",
+    "to": "HW",
+    "label": "逮捕／追查",
+    "type": "conflict",
+    "curve": 16.128673945514564,
+    "both": false
+  },
+  {
+    "id": "e030",
+    "from": "MA",
+    "to": "RL",
+    "label": "隊長",
+    "type": "hierarchy",
+    "curve": -8.333729600782414,
+    "both": false
+  },
+  {
+    "id": "e031",
+    "from": "MA",
+    "to": "KT",
+    "label": "隊長",
+    "type": "hierarchy",
+    "curve": 1.6,
+    "both": false
+  },
+  {
+    "id": "e032",
+    "from": "MA",
+    "to": "NV",
+    "label": "互相利用",
+    "type": "deal",
+    "curve": -60.69092519446727,
+    "both": true
+  },
+  {
+    "id": "e033",
+    "from": "MA",
+    "to": "TM",
+    "label": "企圖利用",
+    "type": "conflict",
+    "curve": 36.7,
+    "both": false
+  },
+  {
+    "id": "e034",
+    "from": "MA",
+    "to": "WT",
+    "label": "企圖扳倒",
+    "type": "conflict",
+    "curve": 101.5,
+    "both": false
+  },
+  {
+    "id": "e035",
+    "from": "HW",
+    "to": "RL",
+    "label": "斬斷右手",
+    "type": "conflict",
+    "curve": -201.2,
+    "both": false
+  },
+  {
+    "id": "e037",
+    "from": "YL",
+    "to": "XV",
+    "label": "合作",
+    "type": "deal",
+    "curve": 0,
+    "both": true
+  },
+  {
+    "id": "e038",
+    "from": "XV",
+    "to": "HW",
+    "label": "偷走寶石",
+    "type": "conflict",
+    "curve": 0,
+    "both": false
+  },
+  {
+    "id": "e039",
+    "from": "TM",
+    "to": "GL",
+    "label": "搶走綠隱石",
+    "type": "conflict",
+    "curve": 75.8,
+    "both": false
+  },
+  {
+    "id": "e040",
+    "from": "VK",
+    "to": "OL",
+    "label": "刺殺",
+    "type": "conflict",
+    "curve": -30.9,
+    "both": false
+  },
+  {
+    "id": "e041",
+    "from": "GL",
+    "to": "VK",
+    "label": "轉交鳳凰霧",
+    "type": "deal",
+    "curve": -196.4,
+    "both": false
+  }
+]

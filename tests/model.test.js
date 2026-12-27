@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import * as model from "../js/model.js";
+import * as model from "../js/data/model.js";
 
 const COLORS = {
     fill: "#eef5fc",
@@ -123,13 +123,26 @@ function withFixture(mutate) {
 
 /* --------------------------- validateDocument ---------------------------- */
 
-test("real modification.json parses and validates", () => {
-    const raw = readFileSync(
-        new URL("../modification.json", import.meta.url),
-        "utf8",
+test("published data files combine into a valid document", () => {
+    /** @type {Record<string, unknown>} */
+    const parts = {};
+    for (const { key, file } of model.DOCUMENT_DATA_FILES) {
+        const raw = readFileSync(
+            new URL(`../data/${file}`, import.meta.url),
+            "utf8",
+        );
+        parts[key] = JSON.parse(raw);
+    }
+    const doc = model.combineDocument(parts);
+    assert.equal(model.validateDocument(doc), null);
+});
+
+test("splitDocument and combineDocument round-trip a document", () => {
+    const doc = makeDoc();
+    assert.deepEqual(
+        model.combineDocument(model.splitDocument(doc)),
+        doc,
     );
-    const parsed = JSON.parse(raw);
-    assert.equal(model.validateDocument(parsed), null);
 });
 
 test("validateDocument accepts the fixture document", () => {

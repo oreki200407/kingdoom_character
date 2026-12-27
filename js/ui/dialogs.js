@@ -4,10 +4,10 @@
  * via its header close button or its cancel/close buttons, never via Escape or
  * a backdrop click.
  */
-import { dom } from "./dom.js";
-import { esc } from "./html.js";
-import { icon } from "./icons.js";
-import { imageSrc } from "./images.js";
+import { dom } from "../core/dom.js";
+import { esc } from "../core/html.js";
+import { icon } from "../core/icons.js";
+import { imageSrc } from "../core/images.js";
 
 /**
  * @typedef {Object} EditorOptions

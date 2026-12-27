@@ -6,6 +6,9 @@ test-artifacts/
 Thumbs.db
 *.log
 
+# single-file export dropped in the repo root before `npm run split`
+/modification.json
+
 # dev tooling (type checking only; the site itself has no dependencies)
 node_modules/
 

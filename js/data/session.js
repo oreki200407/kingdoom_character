@@ -8,10 +8,10 @@
  * warning when needed).
  */
 import * as model from "./model.js";
-import { showToast } from "./render.js";
-import { snapshotOf, state } from "./state.js";
+import { showToast } from "../ui/render.js";
+import { snapshotOf, state } from "../core/state.js";
 
-/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
 
 const EDIT_SESSION_KEY = "kingdom-edit-session-v1";
 const EDIT_SESSION_VERSION = 1;
@@ -52,7 +52,7 @@ export function readEditSession() {
                 baselineSnapshot = snapshotOf(baselineDoc);
             }
         } catch {
-            // Fall back to the published modification.json baseline.
+            // Fall back to the published data/*.json baseline.
         }
     }
     return { doc: parsed.doc, baselineSnapshot };

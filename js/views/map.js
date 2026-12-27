@@ -4,20 +4,20 @@
  * zoom, marker selection, and edit-mode marker dragging. Document mutations
  * are reported through callbacks, never applied here.
  */
-import { MAP_H, MAP_IMAGE_URL, MAP_W } from "./constants.js";
+import { MAP_H, MAP_IMAGE_URL, MAP_W } from "../core/constants.js";
 import {
     avatarInitial,
     clientPoint,
     exceedsDragThreshold,
     round1,
 } from "./geometry.js";
-import { esc } from "./html.js";
-import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
-import { hasMapPosition } from "./model.js";
+import { esc } from "../core/html.js";
+import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
+import { hasMapPosition } from "../data/model.js";
 
-/** @typedef {import("./types.js").MapState} MapState */
-/** @typedef {import("./types.js").Point} Point */
-/** @typedef {import("./types.js").Race} Race */
+/** @typedef {import("../core/types.js").MapState} MapState */
+/** @typedef {import("../core/types.js").Point} Point */
+/** @typedef {import("../core/types.js").Race} Race */
 
 /**
  * @typedef {Object} MapViewport
@@ -424,7 +424,7 @@ export class MapView {
     /**
      * Edit-mode tray listing characters without a map position. Pick one, then
      * click the map to place it.
-     * @param {import("./types.js").KingdomDocument} doc
+     * @param {import("../core/types.js").KingdomDocument} doc
      * @param {boolean} editMode
      */
     renderTray(doc, editMode) {
