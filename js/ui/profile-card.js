@@ -11,11 +11,12 @@ import { icon } from "../core/icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
 import * as model from "../data/model.js";
 import { state } from "../core/state.js";
-import { selectNode, setActiveYear } from "../data/store.js";
+import { selectNode, setPersonalYear } from "../data/store.js";
 
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").CharacterStatus} CharacterStatus */
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").ProfileResolution} ProfileResolution */
 
 /** Nodes whose relation list the user has expanded; collapsed by default. */
 /** @type {Set<string>} */
@@ -46,7 +47,8 @@ function statusMessage(status, yearLabel) {
 }
 
 /**
- * Year displayed by the profile card, shared with the canvas year selector.
+ * Year displayed by the profile card when following the global timeline,
+ * shared with the canvas year selector.
  * @param {KingdomDocument} rawDoc
  * @returns {string | null}
  */
@@ -62,14 +64,44 @@ function cardYearIdFor(rawDoc) {
 }
 
 /**
- * @param {string} yearId
+ * Selected personal year id for a character, or null when following the
+ * global year.
+ * @param {CharacterNode} node
+ * @returns {string | null}
  */
-function selectProfileYear(yearId) {
+function personalYearIdFor(node) {
+    const yearId = state.personalYearByNode[node.id];
+    if (!yearId) return null;
+    return model.personalYearOf(node, yearId) ? yearId : null;
+}
+
+/**
+ * @param {KingdomDocument} rawDoc
+ * @param {CharacterNode} rawNode
+ * @param {string} globalYearId
+ * @returns {ProfileResolution}
+ */
+function cardProfileFor(rawDoc, rawNode, globalYearId) {
+    return model.resolveProfileNode(
+        rawDoc,
+        rawNode,
+        globalYearId,
+        personalYearIdFor(rawNode),
+    );
+}
+
+/**
+ * @param {string} nodeId
+ * @param {string | null} personalYearId
+ */
+function selectPersonalYear(nodeId, personalYearId) {
     const doc = state.doc;
     if (!doc) return;
-    if (!(doc.years ?? []).some((year) => year.id === yearId)) return;
-    if (state.activeYearId === yearId) return;
-    setActiveYear(yearId);
+    const node = doc.nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+    if (personalYearId && !model.personalYearOf(node, personalYearId)) return;
+    if ((personalYearIdFor(node) ?? null) === (personalYearId || null)) return;
+    setPersonalYear(nodeId, personalYearId || null);
     const activeTab = /** @type {HTMLElement | null} */ (
         dom.profileCard.querySelector(".profile-card__year-tab.active")
     );
@@ -113,15 +145,18 @@ export function renderProfileCard() {
         return;
     }
     const doc = model.viewDocument(rawDoc, cardYearId);
-    const fullYearLabel = model.yearLabelFull(cardYear);
-    const status = model.characterStatus(rawDoc, rawNode, cardYearId);
+    const profile = cardProfileFor(rawDoc, rawNode, cardYearId);
+    const selectedPersonalYearId = personalYearIdFor(rawNode);
+    const resolved = profile.node;
+    const status = profile.status;
     const isPresent = status === "present";
     const isDead = status === "dead";
     const showsCharacter = isPresent || isDead;
-    const resolved = model.resolveNodeForYear(rawDoc, rawNode, cardYearId);
+    const displayedYear = profile.personalYear ?? cardYear;
+    const fullYearLabel = model.yearLabelFull(displayedYear);
     const race = rawDoc.races.find((item) => item.id === rawNode.race);
     const faction = showsCharacter
-        ? doc.factions.find((item) => item.id === resolved.faction)
+        ? rawDoc.factions.find((item) => item.id === resolved.faction)
         : undefined;
     const intro = isPresent
         ? resolved.note
@@ -149,16 +184,17 @@ export function renderProfileCard() {
     const photoActions = fullPhoto
         ? `<div class="profile-card__photo-actions">${fullPhoto}</div>`
         : "";
-    const age = isPresent
-        ? model.ageTextForYear(rawDoc, rawNode, cardYearId)
-        : "";
-    const yearTabs = (rawDoc.years ?? [])
-        .map((year) => {
-            const active = year.id === cardYearId;
-            const fullLabel = model.yearLabelFull(year);
-            return `<button class="profile-card__year-tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-profile-action="select-profile-year" data-year-id="${esc(year.id)}">${esc(model.yearLabelShort(year))}</button>`;
-        })
-        .join("");
+    const age = isPresent ? profile.age : "";
+    const globalTabTitle = `跟隨全局年份：${model.yearLabelFull(cardYear)}`;
+    const globalTabActive = selectedPersonalYearId === null;
+    const yearTabs = [
+        `<button class="profile-card__year-tab profile-card__year-tab--global${globalTabActive ? " active" : ""}" type="button" role="tab" aria-selected="${globalTabActive}" tabindex="${globalTabActive ? "0" : "-1"}" title="${esc(globalTabTitle)}" aria-label="${esc(globalTabTitle)}" data-profile-action="select-personal-year" data-personal-year-id="">全局</button>`,
+        ...(rawNode.personalYears ?? []).map((entry) => {
+            const active = entry.id === selectedPersonalYearId;
+            const fullLabel = `個人年份：${model.yearLabelFull(entry)}`;
+            return `<button class="profile-card__year-tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-profile-action="select-personal-year" data-personal-year-id="${esc(entry.id)}">${esc(model.yearLabelShort(entry))}</button>`;
+        }),
+    ].join("");
     const raceBadge = race
         ? `<span class="badge profile-card__race" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
         : "";
@@ -213,7 +249,7 @@ export function renderProfileCard() {
     const canAddEdge = doc.nodes.length >= 2;
     const addEdgeButton =
         state.editMode && showsCharacter
-            ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="add-edge" data-node-id="${esc(rawNode.id)}"${canAddEdge ? "" : " disabled"} title="新增連線自${esc(fullYearLabel)}起生效">${icon("add")}新增連線</button>`
+            ? `<button class="btn small profile-card__edges-btn" type="button" data-profile-action="add-edge" data-node-id="${esc(rawNode.id)}"${canAddEdge ? "" : " disabled"} title="新增連線自${esc(model.yearLabelFull(cardYear))}起生效">${icon("add")}新增連線</button>`
             : "";
     const relationsHead = `<div class="profile-card__section-head">
       <button class="profile-card__relations-toggle" type="button" data-profile-action="toggle-relations" aria-expanded="${relationsExpanded}" aria-controls="profile-relations-list">
@@ -239,7 +275,7 @@ export function renderProfileCard() {
       </div>
       <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
       <div class="profile-card__year-row">
-        <div class="profile-card__year-tabs" role="tablist" aria-label="角色資訊年份">${yearTabs}</div>
+        <div class="profile-card__year-tabs" role="tablist" aria-label="角色個人年份">${yearTabs}</div>
         ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
         ${factionBadge}
       </div>
@@ -292,8 +328,13 @@ dom.profileCard.addEventListener("click", (event) => {
         selectNode(button.dataset.nodeId ?? null);
         return;
     }
-    if (action === "select-profile-year") {
-        selectProfileYear(button.dataset.yearId ?? "");
+    if (action === "select-personal-year") {
+        if (state.selectedId) {
+            selectPersonalYear(
+                state.selectedId,
+                button.dataset.personalYearId || null,
+            );
+        }
         return;
     }
     if (action === "show-fullphoto") {
@@ -302,14 +343,12 @@ dom.profileCard.addEventListener("click", (event) => {
             (item) => item.id === state.selectedId,
         );
         if (!rawNode || !cardYearId) return;
-        if (model.characterStatus(doc, rawNode, cardYearId) !== "present") {
-            return;
-        }
-        const node = model.resolveNodeForYear(doc, rawNode, cardYearId);
+        const profile = cardProfileFor(doc, rawNode, cardYearId);
+        if (profile.status !== "present") return;
         openImagePreview(
             {
-                avatar: node.image ?? "",
-                fullbody: node.fullBodyImage ?? "",
+                avatar: profile.node.image ?? "",
+                fullbody: profile.node.fullBodyImage ?? "",
             },
             "fullbody",
         );
@@ -384,14 +423,17 @@ dom.profileCard.addEventListener("keydown", (event) => {
     }
     event.preventDefault();
     const next = /** @type {HTMLElement} */ (tabs[nextIndex]);
-    const yearId = next.dataset.yearId ?? "";
+    const personalYearId = next.dataset.personalYearId ?? "";
     const doc = state.doc;
-    if (!doc || !yearId) return;
-    if (state.activeYearId === yearId) {
+    const nodeId = state.selectedId;
+    if (!doc || !nodeId) return;
+    const node = doc.nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+    if ((personalYearIdFor(node) ?? "") === personalYearId) {
         next.focus();
         return;
     }
-    selectProfileYear(yearId);
+    selectPersonalYear(nodeId, personalYearId || null);
 });
 
 /* --------------------------- Profile card drag ---------------------------- */

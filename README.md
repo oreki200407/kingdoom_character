@@ -6,9 +6,9 @@
 
 - **角色關係圖**：拖曳平移、滾輪或雙指縮放。點人物會在右下角開啟資訊卡，查看介紹與關係連線；再點同一個人物、點空白處或按 Esc 即可取消選取。
 - **世界地圖**：以 `public/world_map.webp` 為底圖，標出人物所在位置。縮放至 160% 以上會從種族色點變成圓形頭貼；點標記同樣會開啟資訊卡。
-- **年份與時間線**：畫布左上角可切換年份（例如「聖曆1827年」），人物在該年的身分、陣營、介紹、頭像、關係與生死狀態都會跟著改變。資訊卡上方也有年份分頁，兩邊保持同步。
-- **編輯模式**（限桌機，寬度超過 650px）：不用登入，直接新增、修改、刪除人物、連線、陣營方框、陣營、種族與年份。手機版為唯讀。
-- **資料管理**：右上角「資料管理」可開啟成員／陣營／種族／方框／年份清單。預覽時唯讀，編輯模式可操作。
+- **年份與時間線**：畫布左上角可切換全局年份（例如「聖曆1827年」），人物在該年的身分、陣營、介紹、頭像、關係與生死狀態都會跟著改變。角色資訊卡上方另有獨立的「個人年份」分頁（「全局」與該角色自訂的個人年份），只影響資訊卡內的角色資料，不會新增全局年份，也不改變關係圖或世界地圖；若個人年份與目前全局年份同一年，全局年份已改寫的欄位優先。
+- **編輯模式**（限桌機，寬度超過 650px）：不用登入，直接新增、修改、刪除人物、連線、陣營方框、陣營、種族與全局年份。手機版為唯讀。
+- **資料管理**：右上角「資料管理」可開啟成員／陣營／種族／方框／全局年份清單。預覽時唯讀，編輯模式可操作。
 - **圖片預覽**：資訊卡可看大頭貼與全身照（全身照欄位同時用來放三視圖），全身照支援縮放與拖曳。
 - **使用說明**：工具列「匯出 JSON」旁的資訊圖示會開啟多頁圖解說明。
 
@@ -31,28 +31,29 @@
 
 ## 資料放在哪裡
 
-資料都在 `data/`，全部是純文字 JSON，沒有二進位格式。網站啟動時會把這七個檔案合併成一份文件（`KingdomDocument`，也就是以前 `modification.json` 的內容）。
+資料都在 `data/`，全部是純文字 JSON，沒有二進位格式。網站啟動時會把這八個檔案合併成一份文件（`KingdomDocument`，也就是以前 `modification.json` 的內容）。
 
-| 檔案                  | 內容                                          |
-| --------------------- | --------------------------------------------- |
-| `data/document.json`  | 文件版本（`schemaVersion`）與關係類型顏色     |
-| `data/nodes.json`     | 人物                                          |
-| `data/edges.json`     | 人物之間的關係連線                            |
-| `data/years.json`     | 年份                                          |
-| `data/panels.json`    | 陣營方框                                      |
-| `data/factions.json`  | 陣營                                          |
-| `data/races.json`     | 種族                                          |
+| 檔案                   | 內容                                          |
+| ---------------------- | --------------------------------------------- |
+| `data/document.json`   | 文件版本（`schemaVersion`）與關係類型顏色     |
+| `data/fallbacks.json`  | 刪除時改歸的 fallback 陣營／種族識別碼        |
+| `data/nodes.json`      | 人物                                          |
+| `data/edges.json`      | 人物之間的關係連線                            |
+| `data/years.json`      | 全局年份                                      |
+| `data/panels.json`     | 陣營方框                                      |
+| `data/factions.json`   | 陣營                                          |
+| `data/races.json`      | 種族                                          |
 
 想小幅手動修改文字或座標，直接編輯對應的 JSON 檔再重新整理就好。
 
 <details>
 <summary><strong>資料格式重點（欄位與代號）</strong></summary>
 
-- **人物（`nodes`）**：`id`、`name`、`role`（身分）、`faction`、`race`、關係圖座標 `x`／`y`、`note`（介紹）、`image`（大頭貼）、`fullBodyImage`（全身照／三視圖）。可選填 `mapX`／`mapY`（世界地圖座標，0–802，需成對出現）、`birthYear`／`deathYear`（故事年份），以及 `timeline` 變更點（從某年開始改身分、陣營、介紹、圖片、年齡或隱藏）。
+- **人物（`nodes`）**：`id`、`name`、`role`（身分）、`faction`、`race`、關係圖座標 `x`／`y`、`note`（介紹）、`image`（大頭貼）、`fullBodyImage`（全身照／三視圖）。可選填 `mapX`／`mapY`（世界地圖座標，0–802，需成對出現）、`birthYear`／`deathYear`（故事年份）、`timeline` 全局年份變更點（從某年開始改身分、陣營、介紹、圖片、年齡或隱藏），以及 `personalYears` 個人年份（只作用於角色資訊卡的獨立時間線，每筆 `{ id, era, year, ... }`）。
 - **關係（`edges`）**：`id`、`from`／`to`（人物 ID）、`label`、`type`（`family`、`hierarchy`、`bond`、`deal`、`conflict`、`identity`）、`curve`、`both`，以及可選的自訂端點 `anchorFrom`／`anchorTo`。可選填 `fromYear`／`toYear` 限制關係存在的年份，並用 `timeline` 變更描述或類型。
-- **年份（`years`）**：`{ id, era, year }`，依年份由早到晚排列且不可重複，至少要有一個年份。
+- **年份（`years`）**：全局年份 `{ id, era, year }`，依年份由早到晚排列且不可重複，至少要有一個年份。個人年份則存在各人物的 `personalYears` 中，與全局年份完全獨立。
 - **方框（`panels`）**：標題、副標、位置、大小與配色。
-- **陣營／種族（`factions`、`races`）**：`id`、`name`、`colors`（`fill`、`stroke`、`text`）；人物的 `faction`／`race` 參照這些 ID。`neutral`（中立）與 `unknown`（未知）為預設項，不可刪除。
+- **陣營／種族（`factions`、`races`）**：`id`、`name`、`colors`（`fill`、`stroke`、`text`）；人物的 `faction`／`race` 參照這些 ID。刪除時改歸的 fallback 陣營／種族識別碼由 `fallbacks.json` 設定（`{ faction, race }`，預設為 `neutral` 與 `unknown`），對應的項目不可刪除。
 - **`relationColors`**：六種關係類型的線條顏色（`#RRGGBB`）。
 
 更完整的欄位定義見 `js/core/types.js` 的 JSDoc 型別，驗證規則在 `js/data/model.js`。
@@ -105,7 +106,7 @@ js/core/                 共用基礎：常數、型別、狀態、DOM 參照、
 js/data/                 資料模型、localStorage 草稿、store
 js/views/                關係圖、世界地圖與繪圖計算
 js/ui/                   畫面繪製、資訊卡、對話框、表單、編輯器、列表、刪除確認
-data/                    網站資料（七個 JSON 檔）
+data/                    網站資料（八個 JSON 檔）
 public/                  世界地圖底圖、Logo 與人物圖片
 tools/split-data.mjs     npm run split 的指令碼
 tests/                   model／forms／images 的單元測試

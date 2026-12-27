@@ -43,11 +43,6 @@ export const MAP_W = 802;
 export const MAP_H = 802;
 export const MAP_IMAGE_URL = './public/world_map.webp';
 
-/* ----------------------------- Fallback values ---------------------------- */
-
-export const FALLBACK_FACTION = 'neutral';
-export const FALLBACK_RACE = 'unknown';
-
 /* --------------------------- Character image paths ------------------------ */
 
 export const AVATAR_IMAGE_BASE = './public/character/avatar/';

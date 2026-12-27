@@ -145,7 +145,7 @@
                             type="button"
                             aria-haspopup="menu"
                             aria-expanded="false"
-                            title="成員、陣營、種族、方框與年份"
+                            title="成員、陣營、種族、方框與全局年份"
                         >
                             資料管理
                             <span data-icon="arrow_drop_down"></span>
@@ -194,7 +194,7 @@
                                 role="menuitem"
                                 data-manager="years"
                             >
-                                年份
+                                全局年份
                             </button>
                         </div>
                     </div>
@@ -315,21 +315,21 @@
                         class="year-layer"
                         id="year-picker"
                         role="group"
-                        aria-label="年份圖層"
+                        aria-label="全局年份"
                     >
                         <div class="year-layer__head">
                             <span
                                 class="year-layer__icon"
                                 data-icon="layers"
                             ></span>
-                            <span class="year-layer__title">顯示年份</span>
+                            <span class="year-layer__title">全局年份</span>
                         </div>
                         <div
                             class="year-layer__tabs"
                             id="year-tabs"
                             role="tablist"
                             aria-orientation="vertical"
-                            aria-label="顯示年份"
+                            aria-label="全局年份"
                         ></div>
                     </div>
                     <section
@@ -518,10 +518,10 @@
                             </div>
                         </div>
                         <ul class="info-points">
-                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>左上角年份分層：切換整個年份</li>
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>左上角全局年份：切換全局時間線</li>
                             <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：修改資料、位置與連線</li>
                             <li><span class="info-points__icon"><span data-icon="share"></span></span>匯出 JSON：下載 modification.json</li>
-                            <li><span class="info-points__icon"><span data-icon="list"></span></span>資料管理：成員／陣營／種族／方框／年份</li>
+                            <li><span class="info-points__icon"><span data-icon="list"></span></span>資料管理：成員／陣營／種族／方框／全局年份</li>
                         </ul>
                     </section>
 
@@ -564,7 +564,8 @@
                                         <div>
                                             <div class="ig-profile__name">霍華德 <span class="ig-badge">克里格</span></div>
                                             <div class="ig-chip-row">
-                                                <span class="ig-chip is-active">1827</span>
+                                                <span class="ig-chip is-active">全局</span>
+                                                <span class="ig-chip">1820</span>
                                                 <span class="ig-chip">1830</span>
                                                 <span class="ig-soft">年齡 28</span>
                                             </div>
@@ -598,7 +599,7 @@
                         <ul class="info-points">
                             <li><span class="info-points__icon"><span data-icon="info"></span></span>點人物開啟資訊卡；再點一次關閉</li>
                             <li><span class="info-points__icon"><span data-icon="arrow_forward"></span></span>點關係列的人物名稱可跳到對方</li>
-                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>資訊卡年份分頁與畫布年份分層同步</li>
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>資訊卡上方是個人年份分頁，獨立於全局年份</li>
                             <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：鉛筆改連線、垃圾桶刪除</li>
                         </ul>
                     </section>
@@ -677,7 +678,7 @@
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="map"></span></span>
                             <div class="info-slide__text">
                                 <h3 class="info-slide__title" id="info-title-4">世界地圖</h3>
-                                <p class="info-slide__lead">與關係圖共用角色資訊卡與目前年份。</p>
+                                <p class="info-slide__lead">與關係圖共用角色資訊卡與全局年份。</p>
                             </div>
                         </header>
                         <div class="info-figure" aria-hidden="true">
@@ -739,23 +740,23 @@
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="history"></span></span>
                             <div class="info-slide__text">
                                 <h3 class="info-slide__title" id="info-title-5">年份與時間線</h3>
-                                <p class="info-slide__lead">切換年份，關係圖、地圖與資訊卡一起更新。</p>
+                                <p class="info-slide__lead">全局年份切換整個關係圖；個人年份只在角色資訊卡內切換。</p>
                             </div>
                         </header>
                         <div class="info-figure" aria-hidden="true">
                             <div class="ig-years-sync">
                                 <div class="ig-sync-group">
-                                    <span class="ig-sync-label">畫布左上角</span>
+                                    <span class="ig-sync-label">畫布左上角（全局年份）</span>
                                     <span class="ig-chip">1827</span>
                                     <span class="ig-chip is-active">1830</span>
                                     <span class="ig-chip">1840</span>
                                 </div>
                                 <span class="ig-sync-link"><span data-icon="swap_horiz"></span></span>
                                 <div class="ig-sync-group">
-                                    <span class="ig-sync-label">角色資訊卡</span>
-                                    <span class="ig-chip">1827</span>
-                                    <span class="ig-chip is-active">1830</span>
-                                    <span class="ig-chip">1840</span>
+                                    <span class="ig-sync-label">角色資訊卡（個人年份）</span>
+                                    <span class="ig-chip is-active">全局</span>
+                                    <span class="ig-chip">1820</span>
+                                    <span class="ig-chip">1835</span>
                                 </div>
                             </div>
                             <div class="ig-tl">
@@ -810,14 +811,14 @@
                             <div class="ig-hint-row">
                                 <span class="ig-tag">姓名・種族・座標不變</span>
                                 <span class="ig-tag">連線可設生效期間與內容變更</span>
-                                <span class="ig-tag ig-tag--accent">新增年份：資料管理 → 年份</span>
+                                <span class="ig-tag ig-tag--accent">新增全局年份：資料管理 → 全局年份</span>
                             </div>
                         </div>
                         <ul class="info-points">
-                            <li><span class="info-points__icon"><span data-icon="swap_horiz"></span></span>畫布與資訊卡的年份分頁共用目前年份</li>
-                            <li><span class="info-points__icon"><span data-icon="info"></span></span>姓名、種族、座標不隨年份改變</li>
-                            <li><span class="info-points__icon"><span data-icon="history"></span></span>出生年前未出生；卒年後留在關係圖（灰階頭貼），但不進世界地圖</li>
-                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>年份變化自某年起改身分／陣營／介紹／照片，未填沿用預設</li>
+                            <li><span class="info-points__icon"><span data-icon="swap_horiz"></span></span>全局年份在左上角切換；個人年份在資訊卡上方選擇</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>個人年份只改資訊卡，不會新增全局年份或影響圖面</li>
+                            <li><span class="info-points__icon"><span data-icon="history"></span></span>同年時，全局年份已改寫的欄位優先於個人年份</li>
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>全局年份變化自某年起改身分／陣營／介紹／照片，未填沿用預設</li>
                         </ul>
                     </section>
 

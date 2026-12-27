@@ -189,7 +189,7 @@ async function boot() {
     try {
         const parsed = await loadPublishedDocument();
 
-        const savedSession = readEditSession();
+        const savedSession = readEditSession(parsed);
         const publishedSnapshot = snapshotOf(parsed);
         const mobileViewport = isMobileViewport();
         if (savedSession) {

@@ -40,6 +40,7 @@ import { deleteNodeWithConfirm } from "./actions.js";
 /** @typedef {import("../core/types.js").Faction} Faction */
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("../core/types.js").Panel} Panel */
+/** @typedef {import("../core/types.js").PersonalYearChange} PersonalYearChange */
 /** @typedef {import("../core/types.js").Race} Race */
 /** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
 /** @typedef {import("../core/types.js").StoryYear} StoryYear */
@@ -170,6 +171,58 @@ function syncTimelineChrome(form, doc) {
 }
 
 /**
+ * @param {string} cardId
+ * @param {string} field
+ * @returns {string}
+ */
+function personalFieldName(cardId, field) {
+    return `py_${cardId}_${field}`;
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @returns {string[]}
+ */
+function usedPersonalIds(form) {
+    return Array.from(form.querySelectorAll("[data-personal-card]"))
+        .map((card) =>
+            card instanceof HTMLElement ? (card.dataset.personalId ?? "") : "",
+        )
+        .filter(Boolean);
+}
+
+/**
+ * @param {HTMLFormElement} form
+ */
+function sortPersonalCards(form) {
+    const container = form.querySelector("#node-personal-cards");
+    if (!(container instanceof HTMLElement)) return;
+    const cards = Array.from(
+        container.querySelectorAll("[data-personal-card]"),
+    );
+    /** @param {Element} card */
+    const yearOf = (card) => {
+        const input = card.querySelector("[data-personal-year]");
+        const raw = input instanceof HTMLInputElement ? input.value.trim() : "";
+        const value = Number(raw);
+        return raw !== "" && Number.isInteger(value)
+            ? value
+            : Number.MAX_SAFE_INTEGER;
+    };
+    cards.sort((a, b) => yearOf(a) - yearOf(b));
+    for (const card of cards) container.appendChild(card);
+}
+
+/**
+ * @param {HTMLFormElement} form
+ */
+function syncPersonalChrome(form) {
+    const count = form.querySelectorAll("[data-personal-card]").length;
+    const empty = form.querySelector("#personal-year-empty");
+    if (empty instanceof HTMLElement) empty.hidden = count > 0;
+}
+
+/**
  * @param {HTMLFormElement} form
  * @param {string} name
  * @returns {{ value: number | undefined, invalid: boolean }}
@@ -225,7 +278,7 @@ function formSubsection(title, body, options = {}) {
 /* ------------------------------- Node editor ------------------------------ */
 
 const TIMELINE_HINT =
-    "只記錄有改變的年份：每個變更點自該年份起生效，沒填的欄位沿用上一個變更點或年份預設值。種族、姓名與座標不隨年份改變。";
+    "只記錄有改變的全局年份：每個變更點自該年份起生效，沒填的欄位沿用上一個變更點或年份預設值。種族、姓名與座標不隨年份改變。";
 
 /**
  * @param {string} cardId
@@ -283,6 +336,45 @@ function timelineCardHtml(cardId, doc, data, factions, baseFactionName) {
         </div>
         <div class="form-field timeline-card__actions">
           <button class="btn small" type="button" data-preview-timeline="${esc(cardId)}">預覽此變更點照片</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/**
+ * @param {string} cardId
+ * @param {PersonalYearChange} data
+ * @param {[string, string][]} factions
+ * @param {string} baseFactionName
+ * @returns {string}
+ */
+function personalYearCardHtml(cardId, data, factions, baseFactionName) {
+    /** @param {string} name */
+    const field = (name) => personalFieldName(cardId, name);
+    /** @type {[string, string][]} */
+    const factionOptions = [
+        [
+            "",
+            `沿用上一個設定${baseFactionName ? `（預設：${baseFactionName}）` : ""}`,
+        ],
+        ...factions,
+    ];
+    return `<div class="timeline-card personal-year-card" data-personal-card data-card-id="${esc(cardId)}" data-personal-id="${esc(data.id)}">
+      <div class="timeline-card__head">
+        <span class="timeline-card__from">個人年份</span>
+        <button class="btn small danger" type="button" data-remove-personal>移除</button>
+      </div>
+      <div class="form-grid">
+        ${inputField("年號", field("era"), data.era, { placeholder: "例如：聖曆" })}
+        ${inputField("年份", field("year"), data.year, { type: "number", step: 1, placeholder: "例如：1820", attrs: "data-personal-year" })}
+        ${inputField("年齡覆寫（選填）", field("age"), data.age ?? "", { placeholder: "留空改用出生年自動換算" })}
+        ${inputField("身分／職稱", field("role"), data.role ?? "", { placeholder: "留空沿用上一個設定" })}
+        ${selectField("所屬陣營", field("faction"), data.faction ?? "", factionOptions)}
+        ${textareaField("人物介紹", field("note"), data.note ?? "", { full: true, rows: 3 })}
+        ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個大頭貼" })}
+        ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個全身照" })}
+        <div class="form-field timeline-card__actions">
+          <button class="btn small" type="button" data-preview-personal="${esc(cardId)}">預覽此個人年份照片</button>
         </div>
       </div>
     </div>`;
@@ -379,6 +471,48 @@ function previewNodeFromForm(form, rawNode, doc) {
         );
         node.timeline = timeline;
     }
+    /** @type {PersonalYearChange[]} */
+    const personalYears = [];
+    const seenPersonalIds = new Set();
+    form.querySelectorAll("[data-personal-card]").forEach((card) => {
+        if (!(card instanceof HTMLElement)) return;
+        const cardId = card.dataset.cardId ?? "";
+        const id = card.dataset.personalId || cardId;
+        if (!id || seenPersonalIds.has(id)) return;
+        /** @param {string} fieldName */
+        const cardValue = (fieldName) =>
+            value(personalFieldName(cardId, fieldName));
+        const era = cardValue("era");
+        const yearRaw = cardValue("year");
+        const yearNumber = Number(yearRaw);
+        if (!era || yearRaw === "" || !Number.isInteger(yearNumber)) return;
+        /** @type {PersonalYearChange} */
+        const entry = { id, era, year: yearNumber };
+        const age = cardValue("age");
+        if (age) entry.age = age;
+        const role = cardValue("role");
+        if (role) entry.role = role;
+        const faction = cardValue("faction");
+        if (faction) entry.faction = faction;
+        const note = cardValue("note");
+        if (note) entry.note = note;
+        const image = cardValue("imageUrl");
+        if (image) entry.image = resolveImageUrl(image, AVATAR_IMAGE_BASE);
+        const fullBody = cardValue("fullBodyUrl");
+        if (fullBody) {
+            entry.fullBodyImage = resolveImageUrl(
+                fullBody,
+                FULL_BODY_IMAGE_BASE,
+            );
+        }
+        if (Object.keys(entry).length <= 3) return;
+        seenPersonalIds.add(id);
+        personalYears.push(entry);
+    });
+    if (personalYears.length > 0) {
+        personalYears.sort((a, b) => a.year - b.year);
+        node.personalYears = personalYears;
+    }
     return { node, error: null };
 }
 
@@ -435,10 +569,40 @@ function renderNodeYearPreview(form, rawNode, doc) {
             );
             const age = model.ageTextForYear(doc, previewNode, activeYear.id);
             const showsAge = status === "present" || status === "hidden";
-            hint.textContent = `目前顯示年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[status]}${showsAge && age ? ` · 年齡 ${age}` : ""}。未填出生年不會自動換算年齡或隱藏人物。`;
+            hint.textContent = `目前全局年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[status]}${showsAge && age ? ` · 年齡 ${age}` : ""}。未填出生年不會自動換算年齡或隱藏人物。`;
         }
     }
     syncTimelineChrome(form, doc);
+    syncPersonalChrome(form);
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {HTMLElement} card
+ * @param {CharacterNode | null} rawNode
+ * @param {KingdomDocument} doc
+ */
+function previewPersonalImages(form, card, rawNode, doc) {
+    const parsed = previewNodeFromForm(form, rawNode, doc);
+    if (!parsed.node) {
+        showToast(parsed.error ?? "無法預覽照片");
+        return;
+    }
+    const id = card.dataset.personalId ?? "";
+    if (!model.personalYearOf(parsed.node, id)) {
+        showToast("請先填寫個人年份的年號與年份");
+        return;
+    }
+    const profile = model.resolveProfileNode(
+        doc,
+        parsed.node,
+        state.activeYearId,
+        id,
+    );
+    openImagePreview({
+        avatar: profile.node.image ?? "",
+        fullbody: profile.node.fullBodyImage ?? "",
+    });
 }
 
 /**
@@ -491,6 +655,16 @@ export function openNodeEditor(node, isNew) {
             ),
         )
         .join("");
+    const personalCardsHtml = (node.personalYears ?? [])
+        .map((entry) =>
+            personalYearCardHtml(
+                nextCardId(),
+                entry,
+                factions,
+                baseFaction?.name ?? "",
+            ),
+        )
+        .join("");
     const html = `
     <p class="dialog__hint">修改會立即反映在圖面上。若修改識別碼，既有連線也會同步更新。</p>
     ${formSection(
@@ -519,7 +693,7 @@ export function openNodeEditor(node, isNew) {
     )}
     ${formSection(
         "年份",
-        `<p class="dialog__hint">與年份時間線相關的設定：生命週期、年份變化與各年份預覽。</p>
+        `<p class="dialog__hint">與年份時間線相關的設定：生命週期、全局年份變化、個人年份與全局年份預覽。</p>
       ${formSubsection(
           "生命週期",
           `<p class="dialog__hint" id="node-life-hint"></p>
@@ -529,18 +703,27 @@ export function openNodeEditor(node, isNew) {
           </div>`,
       )}
       ${formSubsection(
-          "年份變化",
+          "全局年份變化",
           `<p class="dialog__hint">${TIMELINE_HINT}</p>
           <p class="dialog__hint" id="timeline-empty">目前沒有變更點，所有年份都沿用預設資料。</p>
           <div class="timeline-cards" id="node-timeline-cards">${cardsHtml}</div>
           <div class="form-field--full timeline-section__actions">
             <button class="btn" type="button" id="add-timeline-btn">${icon("add")}新增變更點</button>
-            <button class="btn" type="button" id="open-add-year">${icon("add")}新增年份</button>
+            <button class="btn" type="button" id="open-add-year">${icon("add")}新增全局年份</button>
           </div>`,
       )}
       ${formSubsection(
-          "各年份預覽",
-          `<p class="dialog__hint">依上方設定即時推算每個年份的狀態，僅供預覽。</p>
+          "個人年份",
+          `<p class="dialog__hint">個人年份只用於角色資訊卡，不會新增全局年份，也不影響關係圖、世界地圖與連線。每筆自該年份起生效，沒填的欄位沿用上一筆或預設資料；若與目前全局年份同一年，全局年份變化已改寫的欄位優先採用全局版本。</p>
+          <p class="dialog__hint" id="personal-year-empty">目前沒有個人年份，角色資訊卡會跟隨全局年份。</p>
+          <div class="timeline-cards personal-year-cards" id="node-personal-cards">${personalCardsHtml}</div>
+          <div class="form-field--full timeline-section__actions">
+            <button class="btn" type="button" id="add-personal-year-btn">${icon("add")}新增個人年份</button>
+          </div>`,
+      )}
+      ${formSubsection(
+          "全局年份預覽",
+          `<p class="dialog__hint">依上方全局年份設定即時推算每個全局年份的狀態，僅供預覽。</p>
           <div class="year-preview-wrap">
             <table class="year-preview-table">
               <thead>
@@ -609,6 +792,12 @@ export function openNodeEditor(node, isNew) {
                     const current = state.doc;
                     if (current) sortTimelineCards(form, current);
                 }
+                if (
+                    event.target instanceof HTMLInputElement &&
+                    event.target.matches("[data-personal-year]")
+                ) {
+                    sortPersonalCards(form);
+                }
                 rerender();
             });
             form.addEventListener("click", (event) => {
@@ -630,6 +819,30 @@ export function openNodeEditor(node, isNew) {
                     const current = state.doc;
                     if (card instanceof HTMLElement && current) {
                         previewTimelineImages(form, card, node, current);
+                    }
+                    return;
+                }
+                const removePersonal = event.target.closest(
+                    "[data-remove-personal]",
+                );
+                if (removePersonal) {
+                    const card = removePersonal.closest(
+                        "[data-personal-card]",
+                    );
+                    card?.remove();
+                    rerender();
+                    return;
+                }
+                const previewPersonal = event.target.closest(
+                    "[data-preview-personal]",
+                );
+                if (previewPersonal) {
+                    const card = previewPersonal.closest(
+                        "[data-personal-card]",
+                    );
+                    const current = state.doc;
+                    if (card instanceof HTMLElement && current) {
+                        previewPersonalImages(form, card, node, current);
                     }
                 }
             });
@@ -664,6 +877,61 @@ export function openNodeEditor(node, isNew) {
                         ),
                     );
                     sortTimelineCards(form, current);
+                    rerender();
+                },
+            );
+            form.querySelector("#add-personal-year-btn")?.addEventListener(
+                "click",
+                () => {
+                    const current = state.doc;
+                    const container = form.querySelector(
+                        "#node-personal-cards",
+                    );
+                    if (!current || !(container instanceof HTMLElement)) {
+                        return;
+                    }
+                    const activeYear = model.activeYearOf(
+                        current,
+                        state.activeYearId,
+                    );
+                    const yearNumbers = Array.from(
+                        form.querySelectorAll("[data-personal-year]"),
+                    )
+                        .map((element) =>
+                            element instanceof HTMLInputElement
+                                ? element.value.trim()
+                                : "",
+                        )
+                        .filter((raw) => raw !== "")
+                        .map(Number)
+                        .filter(Number.isInteger);
+                    const defaultEra =
+                        activeYear?.era ?? current.years?.[0]?.era ?? "聖曆";
+                    const defaultYear = yearNumbers.length
+                        ? Math.max(...yearNumbers) + 1
+                        : (activeYear?.year ??
+                          current.years?.[0]?.year ??
+                          1827);
+                    const id = model.uniqueId("py", usedPersonalIds(form));
+                    container.insertAdjacentHTML(
+                        "beforeend",
+                        personalYearCardHtml(
+                            nextCardId(),
+                            {
+                                id,
+                                era: defaultEra,
+                                year: defaultYear,
+                            },
+                            current.factions.map((item) => [
+                                item.id,
+                                item.name,
+                            ]),
+                            current.factions.find(
+                                (item) => item.id === node.faction,
+                            )?.name ?? "",
+                        ),
+                    );
+                    sortPersonalCards(form);
                     rerender();
                 },
             );
@@ -806,6 +1074,63 @@ export function openNodeEditor(node, isNew) {
                 if (Object.keys(change).length > 1) timeline.push(change);
             });
             if (timeline.length > 0) next.timeline = timeline;
+            /** @type {PersonalYearChange[]} */
+            const personalYears = [];
+            const seenPersonalIds = new Set();
+            const seenPersonalYearNumbers = new Set();
+            form.querySelectorAll("[data-personal-card]").forEach((card) => {
+                if (!(card instanceof HTMLElement)) return;
+                const cardId = card.dataset.cardId ?? "";
+                const personalId = card.dataset.personalId || cardId;
+                if (!personalId || seenPersonalIds.has(personalId)) return;
+                /** @param {string} fieldName */
+                const field = (fieldName) =>
+                    personalFieldName(cardId, fieldName);
+                const era = String(fd.get(field("era")) ?? "").trim();
+                const yearRaw = String(fd.get(field("year")) ?? "").trim();
+                const yearNumber = Number(yearRaw);
+                if (!era && yearRaw === "") return;
+                if (!era) throw new Error("個人年份的年號不可空白");
+                if (yearRaw === "" || !Number.isInteger(yearNumber)) {
+                    throw new Error("個人年份的年份必須是整數");
+                }
+                const label = `${era}${yearNumber}年`;
+                if (seenPersonalYearNumbers.has(yearNumber)) {
+                    throw new Error(`個人年份「${label}」重複`);
+                }
+                seenPersonalYearNumbers.add(yearNumber);
+                seenPersonalIds.add(personalId);
+                /** @type {PersonalYearChange} */
+                const entry = { id: personalId, era, year: yearNumber };
+                const age = String(fd.get(field("age")) ?? "").trim();
+                if (age) entry.age = age;
+                const role = String(fd.get(field("role")) ?? "").trim();
+                if (role) entry.role = role;
+                const faction = String(fd.get(field("faction")) ?? "");
+                if (faction) entry.faction = faction;
+                const note = String(fd.get(field("note")) ?? "").trim();
+                if (note) entry.note = note;
+                const image = requiredImageUrl(
+                    fd,
+                    field("imageUrl"),
+                    `大頭貼（個人年份 ${label}）`,
+                    AVATAR_IMAGE_BASE,
+                );
+                if (image) entry.image = image;
+                const fullBody = requiredImageUrl(
+                    fd,
+                    field("fullBodyUrl"),
+                    `全身照（個人年份 ${label}）`,
+                    FULL_BODY_IMAGE_BASE,
+                );
+                if (fullBody) entry.fullBodyImage = fullBody;
+                if (Object.keys(entry).length <= 3) return;
+                personalYears.push(entry);
+            });
+            if (personalYears.length > 0) {
+                personalYears.sort((a, b) => a.year - b.year);
+                next.personalYears = personalYears;
+            }
             let updated;
             /** @type {string | undefined} */
             let selectedId;
@@ -947,7 +1272,7 @@ export function openEdgeEditor(edge, isNew) {
           ${selectField("起始年份", "fromYear", edge.fromYear ?? "", fromYearOptions)}
           ${selectField("結束年份", "toYear", edge.toYear ?? "", toYearOptions)}
         </div>
-        <p class="dialog__hint">起始與結束年份都包含在內；留空表示不限制。新連線會預設自目前顯示年份起生效。</p>`,
+        <p class="dialog__hint">起始與結束年份都包含在內；留空表示不限制。新連線會預設自目前全局年份起生效。</p>`,
     )}
     ${formSection(
         "關係內容變更",
@@ -1130,8 +1455,18 @@ export function openPanelEditor(panel, isNew) {
  * @param {boolean} isNew
  */
 export function openFactionEditor(faction, isNew) {
+    const doc = state.doc;
+    const fallbackId = doc?.fallbacks.faction;
+    const fallbackName =
+        doc?.factions.find((item) => item.id === fallbackId)?.name ??
+        fallbackId ??
+        "預設陣營";
+    const fallbackNote =
+        !isNew && faction.id === fallbackId
+            ? "<br>此陣營目前是 fallback 預設歸屬，識別碼可在 data/fallbacks.json 設定。"
+            : "";
     const html = `
-    <p class="dialog__hint">陣營用於人物資訊卡上的標籤。刪除仍有人員所屬的陣營時，那些人會自動改歸「中立」。</p>
+    <p class="dialog__hint">陣營用於人物資訊卡上的標籤。刪除仍有人員所屬的陣營時，那些人會自動改歸「${esc(fallbackName)}」。識別碼建立後不可修改。${fallbackNote}</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", faction.id, { disabled: !isNew })}
       ${inputField("名稱", "name", faction.name)}
@@ -1174,8 +1509,18 @@ export function openFactionEditor(faction, isNew) {
  * @param {boolean} isNew
  */
 export function openRaceEditor(race, isNew) {
+    const doc = state.doc;
+    const fallbackId = doc?.fallbacks.race;
+    const fallbackName =
+        doc?.races.find((item) => item.id === fallbackId)?.name ??
+        fallbackId ??
+        "預設種族";
+    const fallbackNote =
+        !isNew && race.id === fallbackId
+            ? "<br>此種族目前是 fallback 預設歸屬，識別碼可在 data/fallbacks.json 設定。"
+            : "";
     const html = `
-    <p class="dialog__hint">種族決定人物卡片的配色與圖例。刪除仍有人員所屬的種族時，那些人會自動改歸「未知」。</p>
+    <p class="dialog__hint">種族決定人物卡片的配色與圖例。刪除仍有人員所屬的種族時，那些人會自動改歸「${esc(fallbackName)}」。識別碼建立後不可修改。${fallbackNote}</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", race.id, { disabled: !isNew })}
       ${inputField("名稱", "name", race.name)}
@@ -1215,7 +1560,7 @@ export function openRaceEditor(race, isNew) {
  */
 export function openYearEditor(year, isNew, onCreated) {
     const html = `
-    <p class="dialog__hint">年份用來建立多時間線：切換畫布左上角的年份圖層分頁後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個顯示年份。</p>
+    <p class="dialog__hint">全局年份用來建立整份文件的時間線：切換畫布左上角的全局年份分頁後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。個別角色若只需要資訊卡專用的年份（例如不同時期的照片），請在人物編輯器的「個人年份」新增，不會影響全局年份。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個全局年份。</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
       ${inputField("年號", "era", year.era, { placeholder: "例如：聖曆" })}

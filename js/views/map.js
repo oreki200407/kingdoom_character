@@ -13,7 +13,7 @@ import {
 } from "./geometry.js";
 import { esc } from "../core/html.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
-import { hasMapPosition } from "../data/model.js";
+import { fallbackRaceOf, hasMapPosition } from "../data/model.js";
 
 /** @typedef {import("../core/types.js").MapState} MapState */
 /** @typedef {import("../core/types.js").Point} Point */
@@ -376,9 +376,10 @@ export class MapView {
         const raceById = Object.fromEntries(
             doc.races.map((race) => [race.id, race]),
         );
+        const fallbackRace = fallbackRaceOf(doc);
         this.markers.innerHTML = placed
             .map((node) => {
-                const race = raceById[node.race] || raceById.unknown;
+                const race = raceById[node.race] || fallbackRace;
                 const colors = race?.colors ?? {
                     fill: "#e5e9ed",
                     stroke: "#788592",

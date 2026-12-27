@@ -28,6 +28,7 @@ export function isMobileViewport() {
  * @property {boolean} editSessionActive
  * @property {string | null} selectedId
  * @property {string | null} activeYearId
+ * @property {Record<string, string>} personalYearByNode Selected card-only personal year id per character
  * @property {string} search
  * @property {Set<string>} activeFilters
  * @property {ManagerKind | null} manager
@@ -44,6 +45,7 @@ export const state = {
     editSessionActive: false,
     selectedId: null,
     activeYearId: null,
+    personalYearByNode: {},
     search: "",
     activeFilters: new Set(),
     manager: null,

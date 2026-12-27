@@ -21,9 +21,29 @@ let draftSaveTimer = null;
 let draftStorageWarningShown = false;
 
 /**
+ * Older saved drafts may predate the fallbacks config; fill it from the
+ * published document so the draft stays restorable.
+ * @param {unknown} value
+ * @param {KingdomDocument} defaults
+ * @returns {unknown}
+ */
+function withPublishedFallbacks(value, defaults) {
+    if (
+        !value ||
+        typeof value !== "object" ||
+        Array.isArray(value) ||
+        "fallbacks" in value
+    ) {
+        return value;
+    }
+    return { ...value, fallbacks: structuredClone(defaults.fallbacks) };
+}
+
+/**
+ * @param {KingdomDocument} [defaults]
  * @returns {{ doc: KingdomDocument, baselineSnapshot: string | null } | null}
  */
-export function readEditSession() {
+export function readEditSession(defaults) {
     let raw;
     try {
         raw = localStorage.getItem(EDIT_SESSION_KEY);
@@ -38,8 +58,11 @@ export function readEditSession() {
         return null;
     }
     if (!parsed || parsed.version !== EDIT_SESSION_VERSION) return null;
+    const doc = defaults
+        ? withPublishedFallbacks(parsed.doc, defaults)
+        : parsed.doc;
     try {
-        if (model.validateDocument(parsed.doc) !== null) return null;
+        if (model.validateDocument(doc) !== null) return null;
     } catch {
         return null;
     }
@@ -47,7 +70,10 @@ export function readEditSession() {
     let baselineSnapshot = null;
     if (typeof parsed.baselineSnapshot === "string") {
         try {
-            const baselineDoc = JSON.parse(parsed.baselineSnapshot);
+            const rawBaseline = JSON.parse(parsed.baselineSnapshot);
+            const baselineDoc = defaults
+                ? withPublishedFallbacks(rawBaseline, defaults)
+                : rawBaseline;
             if (model.validateDocument(baselineDoc) === null) {
                 baselineSnapshot = snapshotOf(baselineDoc);
             }
@@ -55,7 +81,7 @@ export function readEditSession() {
             // Fall back to the published data/*.json baseline.
         }
     }
-    return { doc: parsed.doc, baselineSnapshot };
+    return { doc: /** @type {KingdomDocument} */ (doc), baselineSnapshot };
 }
 
 export function persistEditSession() {
