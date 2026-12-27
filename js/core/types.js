@@ -64,7 +64,7 @@
  * @property {number} [mapX] World map X in native map pixels (0–MAP_W)
  * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
  * @property {number} [birthYear] Story calendar year of birth
- * @property {number} [deathYear] Story calendar year of death (hidden after it)
+ * @property {number} [deathYear] Story calendar year of death (grayed out on the graph after it, hidden on the map)
  * @property {CharacterChange[]} [timeline] Change points in chronological order
  */
 
@@ -162,6 +162,7 @@
  * @property {string} search
  * @property {boolean} editMode
  * @property {boolean} dark
+ * @property {Set<string>} deadIds Ids of characters deceased in the active year
  */
 
 /**

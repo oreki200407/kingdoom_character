@@ -11,7 +11,9 @@ import { dom } from "../core/dom.js";
 import { esc } from "../core/html.js";
 import { icon } from "../core/icons.js";
 import {
+    characterStatus,
     hasMapPosition,
+    mapDocument,
     viewDocument,
     yearLabelFull,
     yearLabelShort,
@@ -60,17 +62,32 @@ export function showToast(message) {
     }, 3800);
 }
 
+/**
+ * @param {import("../core/types.js").KingdomDocument} doc
+ * @returns {Set<string>}
+ */
+function deadNodeIds(doc) {
+    const yearId = state.activeYearId;
+    return new Set(
+        doc.nodes
+            .filter(
+                (node) => characterStatus(doc, node, yearId) === "dead",
+            )
+            .map((node) => node.id),
+    );
+}
+
 /** @returns {GraphState} */
 export function graphState() {
+    const doc = state.doc;
     return {
-        doc: state.doc
-            ? viewDocument(state.doc, state.activeYearId)
-            : null,
+        doc: doc ? viewDocument(doc, state.activeYearId) : null,
         selectedId: state.selectedId,
         activeFilters: state.activeFilters,
         search: state.search,
         editMode: state.editMode,
         dark: state.theme === "dark",
+        deadIds: doc ? deadNodeIds(doc) : new Set(),
     };
 }
 
@@ -78,7 +95,7 @@ export function graphState() {
 export function mapState() {
     return {
         doc: state.doc
-            ? viewDocument(state.doc, state.activeYearId)
+            ? mapDocument(state.doc, state.activeYearId)
             : null,
         selectedId: state.selectedId,
         editMode: state.editMode,
@@ -200,7 +217,7 @@ export function renderLegend() {
 /** Updates the map toolbar count; cheap enough to run while dragging. */
 export function renderMapStatus() {
     const doc = state.doc
-        ? viewDocument(state.doc, state.activeYearId)
+        ? mapDocument(state.doc, state.activeYearId)
         : null;
     if (!doc) return;
     const placed = doc.nodes.filter(hasMapPosition).length;

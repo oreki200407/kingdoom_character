@@ -1847,7 +1847,7 @@ test("viewDocument resolves lifecycles, change points, and edge periods", () => 
     const third = model.viewDocument(doc, "y3");
     assert.deepEqual(
         third.nodes.map((node) => node.id),
-        ["a", "b"],
+        ["a", "b", "c"],
     );
     const a3 = third.nodes.find((node) => node.id === "a");
     assert.equal(a3.role, "主角");
@@ -1855,8 +1855,18 @@ test("viewDocument resolves lifecycles, change points, and edge periods", () => 
     assert.equal(model.characterStatus(doc, doc.nodes[2], "y3"), "dead");
     assert.deepEqual(
         third.edges.map((edge) => edge.id),
+        ["e1", "e2"],
+    );
+    const mapThird = model.mapDocument(doc, "y3");
+    assert.deepEqual(
+        mapThird.nodes.map((node) => node.id),
+        ["a", "b"],
+    );
+    assert.deepEqual(
+        mapThird.edges.map((edge) => edge.id),
         ["e1"],
     );
+    assert.equal(model.mapDocument(doc, null), doc);
     assert.equal(snapshot(doc), before);
 });
 

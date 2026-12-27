@@ -67,7 +67,7 @@ function nextCardId() {
 const STATUS_LABELS = {
     present: "在世",
     unborn: "尚未出生",
-    dead: "已故（不出現）",
+    dead: "已故（地圖不顯示）",
     hidden: "此年未登場",
 };
 
