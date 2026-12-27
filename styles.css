@@ -3020,9 +3020,10 @@ body.edit-mode .panel-subtitle--edit {
 
 /* ---------- Node editor sections ---------- */
 .form-section {
-  margin: 0 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  margin: 0 0 18px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
   background: var(--panel-2);
 }
 
@@ -3034,20 +3035,39 @@ body.edit-mode .panel-subtitle--edit {
 .form-subsection__title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   margin: 0;
-  padding: 13px 15px;
   color: var(--ink);
-  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
   line-height: 1.4;
   cursor: pointer;
   list-style: none;
   user-select: none;
   -webkit-user-select: none;
-  border-radius: 12px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.form-section__title::before,
+.form-subsection__title::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0.72;
+}
+
+.form-section__title {
+  padding: 12px 15px;
+  background: color-mix(in srgb, var(--soft) 78%, var(--panel));
+  border-bottom: 1px solid transparent;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+}
+
+.form-section[open] > .form-section__title {
+  border-bottom-color: var(--line);
 }
 
 .form-section__title::-webkit-details-marker,
@@ -3056,8 +3076,15 @@ body.edit-mode .panel-subtitle--edit {
 }
 
 .form-section__title:hover,
-.form-subsection__title:hover {
+.form-section__title:hover::before,
+.form-subsection__title:hover,
+.form-subsection__title:hover::before {
   color: var(--accent);
+}
+
+.form-section__title:hover::before,
+.form-subsection__title:hover::before {
+  opacity: 1;
 }
 
 .form-section__title:focus-visible,
@@ -3070,6 +3097,7 @@ body.edit-mode .panel-subtitle--edit {
   display: inline-flex;
   align-items: center;
   flex: none;
+  margin-left: auto;
   color: var(--muted);
   transition: transform 0.15s ease;
 }
@@ -3085,25 +3113,37 @@ body.edit-mode .panel-subtitle--edit {
 }
 
 .form-section__body {
-  padding: 0 15px 16px;
+  padding: 14px 15px 16px;
 }
 
 .form-subsection {
-  margin: 10px 0 0;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  margin: 12px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
 }
 
 .form-subsection__title {
   padding: 10px 12px;
-  border-radius: 10px;
+  background: var(--soft);
+  border-bottom: 1px solid transparent;
   font-size: 11.5px;
   letter-spacing: 0.05em;
 }
 
+.form-subsection__title::before {
+  width: 3px;
+  height: 12px;
+  opacity: 0.5;
+}
+
+.form-subsection[open] > .form-subsection__title {
+  border-bottom-color: var(--line);
+}
+
 .form-subsection__body {
-  padding: 0 12px 13px;
+  padding: 13px 12px 14px;
 }
 
 /* ---------- Timeline year layer tabs & per-year editor ---------- */
