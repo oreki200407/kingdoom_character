@@ -8,7 +8,6 @@ import {
     FULL_BODY_IMAGE_BASE,
     MAP_H,
     MAP_W,
-    RAINBOW_STOPS,
     RELATION_TYPES,
     RELATION_TYPE_LABELS,
     isRelationType,
@@ -1196,7 +1195,6 @@ export function openFactionEditor(faction, isNew) {
  * @param {boolean} isNew
  */
 export function openRaceEditor(race, isNew) {
-    const rainbow = Boolean(race.gradient && race.gradient.length >= 2);
     const html = `
     <p class="dialog__hint">種族決定人物卡片的配色與圖例。刪除仍有人員所屬的種族時，那些人會自動改歸「未知」。</p>
     <div class="form-grid">
@@ -1205,9 +1203,6 @@ export function openRaceEditor(race, isNew) {
       ${inputField("卡片底色", "fill", race.colors.fill, { type: "color" })}
       ${inputField("邊框與強調色", "stroke", race.colors.stroke, { type: "color" })}
       ${inputField("文字色", "textColor", race.colors.text, { type: "color" })}
-      <div class="form-field">
-        <label class="form-check"><input type="checkbox" name="rainbow"${rainbow ? " checked" : ""}> 使用彩虹漸層底色</label>
-      </div>
     </div>`;
     openEditor({
         title: isNew ? "新增種族" : `編輯種族｜${race.name}`,
@@ -1224,12 +1219,6 @@ export function openRaceEditor(race, isNew) {
                     text: normalizeHex(fd.get("textColor"), race.colors.text),
                 },
             };
-            if (fd.get("rainbow") === "on") {
-                next.gradient =
-                    race.gradient && race.gradient.length >= 2
-                        ? [...race.gradient]
-                        : [...RAINBOW_STOPS];
-            }
             const doc = state.doc;
             if (!doc) return;
             const updated = isNew

@@ -384,20 +384,6 @@ export class GraphView {
     const dot = dark ? '#35414e' : '#dce2e8';
 
     const defs = [];
-    for (const race of doc.races) {
-      const gradient = race.gradient;
-      if (gradient && gradient.length >= 2) {
-        const stops = gradient
-          .map((color, index) => {
-            const offset = (index / (gradient.length - 1)) * 100;
-            return `<stop offset="${offset}%" stop-color="${esc(color)}"/>`;
-          })
-          .join('');
-        defs.push(
-          `<linearGradient id="race-grad-${safeDomId(race.id)}" x1="0%" y1="0%" x2="100%" y2="0%">${stops}</linearGradient>`,
-        );
-      }
-    }
     defs.push(
       `<pattern id="canvas-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="${dot}"/></pattern>`,
     );
@@ -461,10 +447,7 @@ export class GraphView {
       .map((node) => {
         const race = raceById[node.race] || raceById.unknown;
         const colors = race?.colors || { fill: '#e5e9ed', stroke: '#788592', text: '#3c4853' };
-        const gradient = race?.gradient;
-        const fill = race && gradient && gradient.length >= 2
-          ? `url(#race-grad-${safeDomId(race.id)})`
-          : colors.fill;
+        const fill = colors.fill;
         const dim = nodeIsDim(node);
         const active = Boolean(focus) && linkedNodes.has(node.id);
         const className = `node${dim ? ' node--dim' : ''}${active ? ' node--active' : ''}`;

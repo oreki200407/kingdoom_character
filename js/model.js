@@ -390,16 +390,6 @@ function assertRace(race) {
   assertId(race.id, '種族識別碼');
   assertName(race.name, '種族名稱');
   assertFactionColors(race.colors);
-  if (race.gradient !== undefined) {
-    if (
-      !Array.isArray(race.gradient) ||
-      race.gradient.length < 2 ||
-      race.gradient.length > 8 ||
-      race.gradient.some((color) => !HEX_PATTERN.test(color))
-    ) {
-      throw new Error('種族漸層需要 2 到 8 個有效的十六進位色碼');
-    }
-  }
 }
 
 /* --------------------------- Document validation -------------------------- */
@@ -477,16 +467,6 @@ export function validateDocument(doc) {
     if (raceIds.has(race.id)) return `種族識別碼重複：${race.id}`;
     if (raceNames.has(race.name)) return `種族名稱重複：${race.name}`;
     if (!colorsValid(race.colors)) return `種族「${race.name}」的顏色格式錯誤`;
-    if (race.gradient !== undefined) {
-      if (
-        !Array.isArray(race.gradient) ||
-        race.gradient.length < 2 ||
-        race.gradient.length > 8 ||
-        race.gradient.some((color) => !HEX_PATTERN.test(color))
-      ) {
-        return `種族「${race.name}」的漸層色碼格式錯誤`;
-      }
-    }
     raceIds.add(race.id);
     raceNames.add(race.name);
   }
@@ -1040,7 +1020,6 @@ export function addRace(doc, race) {
   if (doc.races.some((item) => item.name === race.name.trim())) throw new Error(`種族名稱已存在：${race.name}`);
   const next = clone(doc);
   const copy = { ...clone(race), name: race.name.trim() };
-  if (copy.gradient === undefined) delete copy.gradient;
   next.races.push(copy);
   return next;
 }
@@ -1061,7 +1040,6 @@ export function replaceRace(doc, raceId, nextRace) {
   }
   const next = clone(doc);
   const copy = { ...clone(nextRace), name: nextRace.name.trim() };
-  if (copy.gradient === undefined) delete copy.gradient;
   next.races[index] = copy;
   return next;
 }

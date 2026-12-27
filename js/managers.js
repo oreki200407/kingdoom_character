@@ -137,14 +137,10 @@ function managerView(kind, doc) {
             empty: "目前沒有任何種族。",
             rows: doc.races
                 .map((race) => {
-                    const fill =
-                        race.gradient && race.gradient.length >= 2
-                            ? `linear-gradient(90deg, ${race.gradient.join(", ")})`
-                            : race.colors.fill;
                     return `<div class="manager-row">
           <div class="manager-row__main">
-            <div class="manager-row__title">${swatch(fill, race.colors.stroke)}${esc(race.name)} <span class="manager-row__id">${esc(race.id)}</span></div>
-            <div class="manager-row__meta">${viewNodes.filter((node) => node.race === race.id).length} 位成員${race.gradient ? " · 彩虹漸層" : ""}</div>
+            <div class="manager-row__title">${swatch(race.colors.fill, race.colors.stroke)}${esc(race.name)} <span class="manager-row__id">${esc(race.id)}</span></div>
+            <div class="manager-row__meta">${viewNodes.filter((node) => node.race === race.id).length} 位成員</div>
           </div>
           ${actions(race.id, race.name)}
         </div>`;

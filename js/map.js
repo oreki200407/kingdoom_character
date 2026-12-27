@@ -407,11 +407,7 @@ export class MapView {
                     stroke: "#788592",
                     text: "#3c4853",
                 };
-                const gradient = race?.gradient;
-                const fill =
-                    race && gradient && gradient.length >= 2
-                        ? `linear-gradient(90deg, ${gradient.join(", ")})`
-                        : colors.fill;
+                const fill = colors.fill;
                 const selected = selectedId === node.id;
                 const label = node.role
                     ? `${node.name}，${node.role}`

@@ -117,7 +117,6 @@
  * @property {string} id
  * @property {string} name
  * @property {Colors} colors
- * @property {string[]} [gradient]
  */
 
 /**

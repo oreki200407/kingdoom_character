@@ -89,7 +89,6 @@ function makeDoc() {
                 id: "r1",
                 name: "種族一",
                 colors: { ...COLORS },
-                gradient: ["#ef7777", "#8a83d5"],
             },
         ],
         relationColors: {
@@ -213,28 +212,6 @@ test("validateDocument rejects invalid races", () => {
     const badColors = makeDoc();
     badColors.races[1].colors.stroke = "blue";
     assert.match(model.validateDocument(badColors), /顏色格式錯誤/);
-
-    const gradientTooShort = makeDoc();
-    gradientTooShort.races[1].gradient = ["#ef7777"];
-    assert.match(model.validateDocument(gradientTooShort), /漸層色碼格式錯誤/);
-
-    const gradientTooLong = makeDoc();
-    gradientTooLong.races[1].gradient = [
-        "#ef7777",
-        "#e8b64f",
-        "#8cc66b",
-        "#55b9c7",
-        "#8a83d5",
-        "#d17bbd",
-        "#ef7777",
-        "#e8b64f",
-        "#8cc66b",
-    ];
-    assert.match(model.validateDocument(gradientTooLong), /漸層色碼格式錯誤/);
-
-    const gradientBadColor = makeDoc();
-    gradientBadColor.races[1].gradient = ["#ef7777", "red"];
-    assert.match(model.validateDocument(gradientBadColor), /漸層色碼格式錯誤/);
 
     const badId = makeDoc();
     badId.races[1].id = "bad id!";
@@ -920,32 +897,20 @@ test("deleteFaction falls members back to neutral and protects neutral", () => {
 
 /* --------------------------------- Races --------------------------------- */
 
-test("addRace trims names and preserves or omits gradient", () => {
+test("addRace trims names", () => {
     const { result } = withFixture((doc) =>
         model.addRace(doc, {
             id: "r2",
             name: "  種族二  ",
             colors: { ...COLORS },
-            gradient: ["#112233", "#445566"],
         }),
     );
     assert.deepEqual(result.races[2], {
         id: "r2",
         name: "種族二",
         colors: { ...COLORS },
-        gradient: ["#112233", "#445566"],
     });
     assert.equal(model.validateDocument(result), null);
-
-    const { result: plain } = withFixture((doc) =>
-        model.addRace(doc, {
-            id: "r2",
-            name: "種族二",
-            colors: { ...COLORS },
-        }),
-    );
-    assert.equal("gradient" in plain.races[2], false);
-    assert.equal(model.validateDocument(plain), null);
 });
 
 test("addRace rejects duplicate ids/names and invalid fields", () => {
@@ -979,46 +944,6 @@ test("addRace rejects duplicate ids/names and invalid fields", () => {
     assert.throws(
         () =>
             model.addRace(makeDoc(), {
-                id: "r2",
-                name: "新種族",
-                colors: { ...COLORS },
-                gradient: ["#ef7777"],
-            }),
-        /種族漸層需要 2 到 8 個有效的十六進位色碼/,
-    );
-    assert.throws(
-        () =>
-            model.addRace(makeDoc(), {
-                id: "r2",
-                name: "新種族",
-                colors: { ...COLORS },
-                gradient: ["#ef7777", "red"],
-            }),
-        /種族漸層需要 2 到 8 個有效的十六進位色碼/,
-    );
-    assert.throws(
-        () =>
-            model.addRace(makeDoc(), {
-                id: "r2",
-                name: "新種族",
-                colors: { ...COLORS },
-                gradient: [
-                    "#111111",
-                    "#222222",
-                    "#333333",
-                    "#444444",
-                    "#555555",
-                    "#666666",
-                    "#777777",
-                    "#888888",
-                    "#999999",
-                ],
-            }),
-        /種族漸層需要 2 到 8 個有效的十六進位色碼/,
-    );
-    assert.throws(
-        () =>
-            model.addRace(makeDoc(), {
                 id: "bad id!",
                 name: "新種族",
                 colors: { ...COLORS },
@@ -1036,45 +961,20 @@ test("addRace rejects duplicate ids/names and invalid fields", () => {
     );
 });
 
-test("replaceRace keeps ids stable and adds, keeps, or removes gradient", () => {
-    const { result: withGradient } = withFixture((doc) =>
+test("replaceRace keeps ids stable and updates colors", () => {
+    const { result } = withFixture((doc) =>
         model.replaceRace(doc, "r1", {
             id: "r1",
             name: " 種族一改 ",
             colors: { ...COLORS, fill: "#223344" },
-            gradient: ["#010203", "#040506"],
         }),
     );
-    assert.deepEqual(withGradient.races[1], {
+    assert.deepEqual(result.races[1], {
         id: "r1",
         name: "種族一改",
         colors: { ...COLORS, fill: "#223344" },
-        gradient: ["#010203", "#040506"],
     });
-    assert.equal(model.validateDocument(withGradient), null);
-
-    const { result: noGradient } = withFixture((doc) =>
-        model.replaceRace(doc, "r1", {
-            id: "r1",
-            name: "種族一",
-            colors: { ...COLORS },
-        }),
-    );
-    assert.equal("gradient" in noGradient.races[1], false);
-    assert.equal(model.validateDocument(noGradient), null);
-
-    const { result: addedGradient } = withFixture((doc) =>
-        model.replaceRace(doc, "unknown", {
-            id: "unknown",
-            name: "未知",
-            colors: { ...COLORS },
-            gradient: ["#ef7777", "#e8b64f"],
-        }),
-    );
-    assert.deepEqual(addedGradient.races[0].gradient, [
-        "#ef7777",
-        "#e8b64f",
-    ]);
+    assert.equal(model.validateDocument(result), null);
 
     assert.throws(
         () =>
@@ -1102,16 +1002,6 @@ test("replaceRace keeps ids stable and adds, keeps, or removes gradient", () => 
                 colors: { ...COLORS },
             }),
         /種族名稱已存在/,
-    );
-    assert.throws(
-        () =>
-            model.replaceRace(makeDoc(), "r1", {
-                id: "r1",
-                name: "種族一",
-                colors: { ...COLORS },
-                gradient: ["#ef7777"],
-            }),
-        /種族漸層需要 2 到 8 個/,
     );
 });
 

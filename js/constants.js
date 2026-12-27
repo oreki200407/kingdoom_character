@@ -61,4 +61,3 @@ export const DEFAULT_PANEL_COLORS = { fill: '#eef5fc', stroke: '#9fc2e3', text: 
 export const DEFAULT_FACTION_COLORS = { fill: '#eef2f7', stroke: '#6f8aa3', text: '#2e4052' };
 /** @type {Colors} */
 export const DEFAULT_RACE_COLORS = { fill: '#e7f3ec', stroke: '#4f9b76', text: '#214b37' };
-export const RAINBOW_STOPS = ['#ef7777', '#e8b64f', '#8cc66b', '#55b9c7', '#8a83d5', '#d17bbd'];

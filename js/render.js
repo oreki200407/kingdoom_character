@@ -187,13 +187,10 @@ export function renderLegend() {
         if (!shown.has(button.dataset.filter ?? "")) button.remove();
     });
     const raceHtml = doc.races
-        .map((race) => {
-            const fill =
-                race.gradient && race.gradient.length >= 2
-                    ? `linear-gradient(90deg, ${race.gradient.join(", ")})`
-                    : race.colors.fill;
-            return `<span class="race-legend-item"><i class="race-swatch" style="background:${esc(fill)};border-color:${esc(race.colors.stroke)}"></i>${esc(race.name)}</span>`;
-        })
+        .map(
+            (race) =>
+                `<span class="race-legend-item"><i class="race-swatch" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)}"></i>${esc(race.name)}</span>`,
+        )
         .join("");
     dom.raceLegend.innerHTML = raceHtml;
     dom.mapRaceLegend.innerHTML = raceHtml;
