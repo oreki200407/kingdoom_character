@@ -122,9 +122,7 @@ export function renderProfileCard() {
         ? doc.factions.find((item) => item.id === resolved.faction)
         : undefined;
     const intro = isPresent
-        ? [rawNode.background, resolved.note]
-              .filter((value) => value && value.trim())
-              .join("\n\n")
+        ? resolved.note
         : statusMessage(status, model.yearLabelFull(cardYear));
     const relations = isPresent
         ? model.relatedEdges(doc, rawNode.id)

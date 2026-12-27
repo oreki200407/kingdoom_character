@@ -58,7 +58,6 @@
  * @property {string} race
  * @property {number} x
  * @property {number} y
- * @property {string} background
  * @property {string} note
  * @property {string} [image]
  * @property {string} [fullBodyImage] Full-body sheet (also used as the three-view)

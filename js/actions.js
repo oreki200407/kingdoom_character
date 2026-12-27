@@ -46,7 +46,6 @@ export function openAddNode() {
             race,
             x: Math.round(center.x - NODE_W / 2),
             y: Math.round(center.y - NODE_H / 2),
-            background: "",
             note: "",
             image: "",
             fullBodyImage: "",

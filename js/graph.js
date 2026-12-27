@@ -374,7 +374,7 @@ export class GraphView {
     const nodeIsDim = (node) => {
       const matchesSearch =
         !query ||
-        `${node.name} ${node.role} ${node.note} ${node.background}`.toLowerCase().includes(query);
+        `${node.name} ${node.role} ${node.note}`.toLowerCase().includes(query);
       const passesFilter = !filterNodes || filterNodes.has(node.id);
       const dimByFocus = Boolean(focus) && !linkedNodes.has(node.id);
       return !matchesSearch || !passesFilter || dimByFocus;

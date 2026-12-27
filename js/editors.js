@@ -327,7 +327,6 @@ function previewNodeFromForm(form, rawNode, doc) {
         race: value("race") || rawNode?.race || "",
         x: 0,
         y: 0,
-        background: "",
         note: value("introduction"),
         image: resolveImageUrl(value("imageUrl"), AVATAR_IMAGE_BASE),
         fullBodyImage: resolveImageUrl(
@@ -472,9 +471,7 @@ function previewTimelineImages(form, card, rawNode, doc) {
 export function openNodeEditor(node, isNew) {
     const doc = state.doc;
     if (!doc) return;
-    const intro = [node.background, node.note]
-        .filter((text) => text && text.trim())
-        .join("\n\n");
+    const intro = node.note;
     /** @type {[string, string][]} */
     const factions = doc.factions.map((item) => [item.id, item.name]);
     /** @type {[string, string][]} */
@@ -762,7 +759,6 @@ export function openNodeEditor(node, isNew) {
                 race: String(fd.get("race") ?? ""),
                 x: requiredNumber(fd, "x", "關係圖 X 座標"),
                 y: requiredNumber(fd, "y", "關係圖 Y 座標"),
-                background: "",
                 note: String(fd.get("introduction") ?? "").trim(),
                 image: requiredImageUrl(
                     fd,

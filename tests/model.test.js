@@ -21,7 +21,6 @@ function makeDoc() {
                 race: "r1",
                 x: 100,
                 y: 120,
-                background: "",
                 note: "備註",
                 image: "",
                 fullBodyImage: "",
@@ -34,7 +33,6 @@ function makeDoc() {
                 race: "unknown",
                 x: 400,
                 y: 240,
-                background: "背景",
                 note: "",
             },
             {
@@ -45,7 +43,6 @@ function makeDoc() {
                 race: "r1",
                 x: 700,
                 y: 360,
-                background: "",
                 note: "",
                 image: "",
             },
@@ -463,7 +460,6 @@ test("addNode adds a node without mutating the document", () => {
             race: "unknown",
             x: 10,
             y: 20,
-            background: "",
             note: "",
             image: "",
             fullBodyImage: "",
@@ -1830,7 +1826,6 @@ test("addNode and replaceNode validate and preserve lifecycles and timelines", (
         race: "unknown",
         x: 10,
         y: 20,
-        background: "",
         note: "",
     };
     const before = snapshot(doc);
