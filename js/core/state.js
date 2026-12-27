@@ -7,8 +7,8 @@
 /** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("./types.js").ManagerKind} ManagerKind */
 /** @typedef {import("./types.js").ViewKind} ViewKind */
-/** @typedef {import("./graph.js").GraphView} GraphView */
-/** @typedef {import("./map.js").MapView} MapView */
+/** @typedef {import("../views/graph.js").GraphView} GraphView */
+/** @typedef {import("../views/map.js").MapView} MapView */
 /** @typedef {"dark" | "light"} Theme */
 
 export const THEME_STORAGE_KEY = "kingdom-theme";

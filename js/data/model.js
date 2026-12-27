@@ -12,18 +12,20 @@ import {
   NODE_W,
   RELATION_TYPES,
   SCHEMA_VERSION,
-} from './constants.js';
+} from '../core/constants.js';
 
-/** @typedef {import('./types.js').CharacterChange} CharacterChange */
-/** @typedef {import('./types.js').CharacterNode} CharacterNode */
-/** @typedef {import('./types.js').CharacterStatus} CharacterStatus */
-/** @typedef {import('./types.js').EdgeChange} EdgeChange */
-/** @typedef {import('./types.js').Faction} Faction */
-/** @typedef {import('./types.js').KingdomDocument} KingdomDocument */
-/** @typedef {import('./types.js').Panel} Panel */
-/** @typedef {import('./types.js').Race} Race */
-/** @typedef {import('./types.js').RelationEdge} RelationEdge */
-/** @typedef {import('./types.js').StoryYear} StoryYear */
+/** @typedef {import('../core/types.js').CharacterChange} CharacterChange */
+/** @typedef {import('../core/types.js').CharacterNode} CharacterNode */
+/** @typedef {import('../core/types.js').CharacterStatus} CharacterStatus */
+/** @typedef {import('../core/types.js').DocumentPartKey} DocumentPartKey */
+/** @typedef {import('../core/types.js').DocumentParts} DocumentParts */
+/** @typedef {import('../core/types.js').EdgeChange} EdgeChange */
+/** @typedef {import('../core/types.js').Faction} Faction */
+/** @typedef {import('../core/types.js').KingdomDocument} KingdomDocument */
+/** @typedef {import('../core/types.js').Panel} Panel */
+/** @typedef {import('../core/types.js').Race} Race */
+/** @typedef {import('../core/types.js').RelationEdge} RelationEdge */
+/** @typedef {import('../core/types.js').StoryYear} StoryYear */
 
 /* --------------------------- Validation helpers --------------------------- */
 
@@ -390,6 +392,62 @@ function assertRace(race) {
   assertId(race.id, '種族識別碼');
   assertName(race.name, '種族名稱');
   assertFactionColors(race.colors);
+}
+
+/* --------------------------- Published data files ------------------------- */
+
+/**
+ * Files under `data/` that are combined into the document at startup.
+ * `array: false` marks the file-level metadata part (`document.json`).
+ * @type {readonly { key: DocumentPartKey, file: string, array: boolean }[]}
+ */
+export const DOCUMENT_DATA_FILES = [
+  { key: 'document', file: 'document.json', array: false },
+  { key: 'years', file: 'years.json', array: true },
+  { key: 'factions', file: 'factions.json', array: true },
+  { key: 'races', file: 'races.json', array: true },
+  { key: 'panels', file: 'panels.json', array: true },
+  { key: 'nodes', file: 'nodes.json', array: true },
+  { key: 'edges', file: 'edges.json', array: true },
+];
+
+/**
+ * Combines the parsed contents of the `data/` files into one document.
+ * @param {DocumentParts} parts
+ * @returns {KingdomDocument}
+ */
+export function combineDocument(parts) {
+  const meta = isRecord(parts.document) ? parts.document : {};
+  return /** @type {KingdomDocument} */ ({
+    schemaVersion: meta.schemaVersion,
+    nodes: parts.nodes,
+    edges: parts.edges,
+    panels: parts.panels,
+    factions: parts.factions,
+    races: parts.races,
+    relationColors: meta.relationColors,
+    years: parts.years,
+  });
+}
+
+/**
+ * Splits a document into the contents of each `data/` file, keyed by part.
+ * @param {KingdomDocument} doc
+ * @returns {Record<DocumentPartKey, unknown>}
+ */
+export function splitDocument(doc) {
+  return {
+    document: {
+      schemaVersion: doc.schemaVersion,
+      relationColors: doc.relationColors,
+    },
+    years: doc.years ?? [],
+    factions: doc.factions,
+    races: doc.races,
+    panels: doc.panels,
+    nodes: doc.nodes,
+    edges: doc.edges,
+  };
 }
 
 /* --------------------------- Document validation -------------------------- */

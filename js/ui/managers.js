@@ -15,8 +15,8 @@ import {
     DEFAULT_FACTION_COLORS,
     DEFAULT_RACE_COLORS,
     FALLBACK_FACTION,
-} from "./constants.js";
-import { dom } from "./dom.js";
+} from "../core/constants.js";
+import { dom } from "../core/dom.js";
 import {
     openFactionEditor,
     openNodeEditor,
@@ -24,14 +24,14 @@ import {
     openRaceEditor,
     openYearEditor,
 } from "./editors.js";
-import { esc } from "./html.js";
-import { icon } from "./icons.js";
-import * as model from "./model.js";
-import { isMobileViewport, state } from "./state.js";
+import { esc } from "../core/html.js";
+import { icon } from "../core/icons.js";
+import * as model from "../data/model.js";
+import { isMobileViewport, state } from "../core/state.js";
 
-/** @typedef {import("./types.js").CharacterNode} CharacterNode */
-/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
-/** @typedef {import("./types.js").ManagerKind} ManagerKind */
+/** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
+/** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").ManagerKind} ManagerKind */
 
 /**
  * @param {ManagerKind} kind

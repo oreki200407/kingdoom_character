@@ -450,7 +450,7 @@
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="layers"></span></span>
                             <div class="info-slide__text">
                                 <h3 class="info-slide__title" id="info-title-1">畫面總覽</h3>
-                                <p class="info-slide__lead">資料全部來自 <code>modification.json</code>，不用登入。</p>
+                                <p class="info-slide__lead">資料全部來自 <code>data/</code> 的 JSON 檔，不用登入。</p>
                             </div>
                         </header>
                         <div class="info-figure" aria-hidden="true">
@@ -643,8 +643,8 @@
                                 <div class="ig-step">
                                     <span class="ig-step__num">4</span>
                                     <span class="ig-step__icon"><span data-icon="folder"></span></span>
-                                    <strong>替換 repo 檔案</strong>
-                                    <span>重新整理或重新部署</span>
+                                    <strong>寫回 data 資料檔</strong>
+                                    <span>執行 npm run split</span>
                                 </div>
                             </div>
                             <div class="ig-callouts">
@@ -667,7 +667,7 @@
                         <ul class="info-points">
                             <li><span class="info-points__icon"><span data-icon="edit"></span></span>結束編輯只收起工具，修改與草稿仍保留</li>
                             <li><span class="info-points__icon"><span data-icon="bolt"></span></span>修改存在 localStorage，不會同步給別人</li>
-                            <li><span class="info-points__icon"><span data-icon="download"></span></span>匯出的檔案可替換 repo 檔案或手動編輯</li>
+                            <li><span class="info-points__icon"><span data-icon="download"></span></span>匯出 modification.json 後用 npm run split 寫回 data/</li>
                             <li><span class="info-points__icon"><span data-icon="warning"></span></span>沒有未匯出變更時，關閉頁面不會警告</li>
                         </ul>
                     </section>

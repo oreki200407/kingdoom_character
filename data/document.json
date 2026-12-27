@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "relationColors": {
+    "family": "#c58a2f",
+    "hierarchy": "#4775bb",
+    "bond": "#718096",
+    "conflict": "#d45a5a",
+    "deal": "#8b63b6",
+    "identity": "#1796a0"
+  }
+}

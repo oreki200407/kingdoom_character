@@ -1,0 +1,114 @@
+[
+  {
+    "id": "panel-blitz",
+    "title": "布利茲政府",
+    "subtitle": "BLITZ",
+    "x": 70,
+    "y": 70,
+    "width": 760,
+    "height": 550,
+    "colors": {
+      "fill": "#edf2fb",
+      "stroke": "#d4deee",
+      "text": "#5b6875"
+    }
+  },
+  {
+    "id": "panel-family",
+    "title": "沃爾特家族",
+    "subtitle": "WALTER FAMILY",
+    "x": 870,
+    "y": 70,
+    "width": 850,
+    "height": 370,
+    "colors": {
+      "fill": "#fff8eb",
+      "stroke": "#efdfbd",
+      "text": "#5b6875"
+    }
+  },
+  {
+    "id": "panel-mine",
+    "title": "西北部礦坑",
+    "subtitle": "NORTHWEST MINE",
+    "x": 70,
+    "y": 670,
+    "width": 760,
+    "height": 700,
+    "colors": {
+      "fill": "#f4f0e9",
+      "stroke": "#e6dac9",
+      "text": "#5b6875"
+    }
+  },
+  {
+    "id": "panel-test",
+    "title": "提姆與測試線",
+    "subtitle": "TIM",
+    "x": 870,
+    "y": 470,
+    "width": 850,
+    "height": 850,
+    "colors": {
+      "fill": "#f2f5f7",
+      "stroke": "#dce3e8",
+      "text": "#5b6875"
+    }
+  },
+  {
+    "id": "panel-nova",
+    "title": "諾娃傭兵團",
+    "subtitle": "NOVA GROUP",
+    "x": 1770,
+    "y": 70,
+    "width": 850,
+    "height": 850,
+    "colors": {
+      "fill": "#edf7f3",
+      "stroke": "#d2e8dc",
+      "text": "#5b6875"
+    }
+  },
+  {
+    "id": "panel-marcus",
+    "title": "馬庫斯陣營",
+    "subtitle": "MARCUS",
+    "x": 1770,
+    "y": 990,
+    "width": 850,
+    "height": 680,
+    "colors": {
+      "fill": "#fff0ef",
+      "stroke": "#f0d7d5",
+      "text": "#5b6875"
+    }
+  },
+  {
+    "id": "panel-market",
+    "title": "鼠窩",
+    "subtitle": "BLACK MARKET",
+    "x": 70,
+    "y": 1410,
+    "width": 760,
+    "height": 290,
+    "colors": {
+      "fill": "#f5effa",
+      "stroke": "#e5d8f0",
+      "text": "#5b6875"
+    }
+  },
+  {
+    "id": "panel-1",
+    "title": "西格爾",
+    "subtitle": "SIGURD",
+    "x": 870,
+    "y": 1350,
+    "width": 850,
+    "height": 320,
+    "colors": {
+      "fill": "#eef5fc",
+      "stroke": "#9fc2e3",
+      "text": "#365b7d"
+    }
+  }
+]

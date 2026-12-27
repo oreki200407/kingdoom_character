@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasImageFailed, imageSrc, markImageFailed } from "../js/images.js";
+import { hasImageFailed, imageSrc, markImageFailed } from "../js/core/images.js";
 
 test("imageSrc appends a cache-busting version query", () => {
     assert.equal(imageSrc(""), "");

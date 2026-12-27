@@ -1,0 +1,92 @@
+[
+  {
+    "id": "blitz",
+    "name": "布利茲政府",
+    "colors": {
+      "fill": "#eaf1ff",
+      "stroke": "#4b73c8",
+      "text": "#1c315a"
+    }
+  },
+  {
+    "id": "family",
+    "name": "沃爾特家族",
+    "colors": {
+      "fill": "#fff4df",
+      "stroke": "#ce9233",
+      "text": "#594016"
+    }
+  },
+  {
+    "id": "mine",
+    "name": "礦坑",
+    "colors": {
+      "fill": "#f2ece4",
+      "stroke": "#99774a",
+      "text": "#4b3822"
+    }
+  },
+  {
+    "id": "krieger",
+    "name": "克里格人",
+    "colors": {
+      "fill": "#e6f6fc",
+      "stroke": "#2499bd",
+      "text": "#12495b"
+    }
+  },
+  {
+    "id": "neutral",
+    "name": "中立",
+    "colors": {
+      "fill": "#edf0f3",
+      "stroke": "#667888",
+      "text": "#293845"
+    }
+  },
+  {
+    "id": "test",
+    "name": "測試／騎士團",
+    "colors": {
+      "fill": "#fff9dc",
+      "stroke": "#c4a322",
+      "text": "#554814"
+    }
+  },
+  {
+    "id": "nova",
+    "name": "諾娃傭兵團",
+    "colors": {
+      "fill": "#e8f6ed",
+      "stroke": "#369365",
+      "text": "#174d31"
+    }
+  },
+  {
+    "id": "marcus",
+    "name": "馬庫斯陣營",
+    "colors": {
+      "fill": "#fdeaea",
+      "stroke": "#d45a5a",
+      "text": "#591d1d"
+    }
+  },
+  {
+    "id": "market",
+    "name": "黑市",
+    "colors": {
+      "fill": "#f2eafa",
+      "stroke": "#8960b2",
+      "text": "#3b2450"
+    }
+  },
+  {
+    "id": "SG",
+    "name": "西格爾軍方",
+    "colors": {
+      "fill": "#e6f6fc",
+      "stroke": "#2499bd",
+      "text": "#12495b"
+    }
+  }
+]

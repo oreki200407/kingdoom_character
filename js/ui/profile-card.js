@@ -4,18 +4,18 @@
  */
 import { deleteEdgeWithConfirm, removeNodeFromMap } from "./actions.js";
 import { openImagePreview } from "./dialogs.js";
-import { dom } from "./dom.js";
+import { dom } from "../core/dom.js";
 import { openEdgeEditor, openNewEdge, openNodeEditor } from "./editors.js";
-import { esc } from "./html.js";
-import { icon } from "./icons.js";
-import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
-import * as model from "./model.js";
-import { state } from "./state.js";
-import { selectNode, setActiveYear } from "./store.js";
+import { esc } from "../core/html.js";
+import { icon } from "../core/icons.js";
+import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
+import * as model from "../data/model.js";
+import { state } from "../core/state.js";
+import { selectNode, setActiveYear } from "../data/store.js";
 
-/** @typedef {import("./types.js").CharacterNode} CharacterNode */
-/** @typedef {import("./types.js").CharacterStatus} CharacterStatus */
-/** @typedef {import("./types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
+/** @typedef {import("../core/types.js").CharacterStatus} CharacterStatus */
+/** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
 
 /** Nodes whose relation list the user has expanded; collapsed by default. */
 /** @type {Set<string>} */

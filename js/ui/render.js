@@ -6,10 +6,10 @@ import {
     RELATION_TYPES,
     RELATION_TYPE_LABELS,
     isRelationType,
-} from "./constants.js";
-import { dom } from "./dom.js";
-import { esc } from "./html.js";
-import { icon } from "./icons.js";
+} from "../core/constants.js";
+import { dom } from "../core/dom.js";
+import { esc } from "../core/html.js";
+import { icon } from "../core/icons.js";
 import {
     characterStatus,
     hasMapPosition,
@@ -17,12 +17,12 @@ import {
     viewDocument,
     yearLabelFull,
     yearLabelShort,
-} from "./model.js";
-import { isMobileViewport, state } from "./state.js";
+} from "../data/model.js";
+import { isMobileViewport, state } from "../core/state.js";
 
-/** @typedef {import("./types.js").GraphState} GraphState */
-/** @typedef {import("./types.js").MapState} MapState */
-/** @typedef {import("./types.js").ViewKind} ViewKind */
+/** @typedef {import("../core/types.js").GraphState} GraphState */
+/** @typedef {import("../core/types.js").MapState} MapState */
+/** @typedef {import("../core/types.js").ViewKind} ViewKind */
 
 /** @type {Record<ViewKind, { main: string, note: string }>} */
 const VIEW_COPY = {
@@ -63,7 +63,7 @@ export function showToast(message) {
 }
 
 /**
- * @param {import("./types.js").KingdomDocument} doc
+ * @param {import("../core/types.js").KingdomDocument} doc
  * @returns {Set<string>}
  */
 function deadNodeIds(doc) {

@@ -3,7 +3,7 @@
  * panning/zooming, two-finger pinch zoom, and pointer-based editing on the
  * canvas. Document mutations are reported to callbacks, never applied here.
  */
-import { CANVAS_H, CANVAS_W, NODE_H, NODE_W, RELATION_TYPES } from './constants.js';
+import { CANVAS_H, CANVAS_W, NODE_H, NODE_W, RELATION_TYPES } from '../core/constants.js';
 import {
   avatarInitial,
   clientPoint,
@@ -14,15 +14,15 @@ import {
   projectToNodeBoundary,
   round1,
 } from './geometry.js';
-import { esc } from './html.js';
-import { hasImageFailed, imageSrc, markImageFailed } from './images.js';
+import { esc } from '../core/html.js';
+import { hasImageFailed, imageSrc, markImageFailed } from '../core/images.js';
 
-/** @typedef {import('./types.js').CharacterNode} CharacterNode */
-/** @typedef {import('./types.js').GraphState} GraphState */
-/** @typedef {import('./types.js').Panel} Panel */
-/** @typedef {import('./types.js').Point} Point */
-/** @typedef {import('./types.js').Race} Race */
-/** @typedef {import('./types.js').RelationEdge} RelationEdge */
+/** @typedef {import('../core/types.js').CharacterNode} CharacterNode */
+/** @typedef {import('../core/types.js').GraphState} GraphState */
+/** @typedef {import('../core/types.js').Panel} Panel */
+/** @typedef {import('../core/types.js').Point} Point */
+/** @typedef {import('../core/types.js').Race} Race */
+/** @typedef {import('../core/types.js').RelationEdge} RelationEdge */
 
 /**
  * @typedef {Object} Viewport

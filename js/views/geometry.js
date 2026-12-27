@@ -2,11 +2,11 @@
  * Geometry helpers for edge curves, node boundaries, hit thresholds, and
  * viewport fitting. Kept free of DOM/state so calculations stay pure.
  */
-import { CANVAS_H, CANVAS_W, NODE_H, NODE_W } from './constants.js';
+import { CANVAS_H, CANVAS_W, NODE_H, NODE_W } from '../core/constants.js';
 
-/** @typedef {import('./types.js').KingdomDocument} KingdomDocument */
-/** @typedef {import('./types.js').Point} Point */
-/** @typedef {import('./types.js').RelationEdge} RelationEdge */
+/** @typedef {import('../core/types.js').KingdomDocument} KingdomDocument */
+/** @typedef {import('../core/types.js').Point} Point */
+/** @typedef {import('../core/types.js').RelationEdge} RelationEdge */
 
 /**
  * @typedef {Object} EdgeGeometry

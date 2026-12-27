@@ -9,19 +9,19 @@ import {
     FALLBACK_RACE,
     NODE_H,
     NODE_W,
-} from "./constants.js";
+} from "../core/constants.js";
 import { openNodeEditor, openPanelEditor } from "./editors.js";
-import * as model from "./model.js";
+import * as model from "../data/model.js";
 import { showToast } from "./render.js";
-import { graph, state } from "./state.js";
-import { applyDoc } from "./store.js";
+import { graph, state } from "../core/state.js";
+import { applyDoc } from "../data/store.js";
 
-/** @typedef {import("./types.js").CharacterNode} CharacterNode */
-/** @typedef {import("./types.js").Faction} Faction */
-/** @typedef {import("./types.js").Panel} Panel */
-/** @typedef {import("./types.js").Race} Race */
-/** @typedef {import("./types.js").RelationEdge} RelationEdge */
-/** @typedef {import("./types.js").StoryYear} StoryYear */
+/** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
+/** @typedef {import("../core/types.js").Faction} Faction */
+/** @typedef {import("../core/types.js").Panel} Panel */
+/** @typedef {import("../core/types.js").Race} Race */
+/** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
+/** @typedef {import("../core/types.js").StoryYear} StoryYear */
 
 export function openAddNode() {
     const doc = state.doc;

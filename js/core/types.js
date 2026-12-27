@@ -136,6 +136,17 @@
  */
 
 /**
+ * Keys of the per-topic JSON files under `data/` combined at startup.
+ * @typedef {"document" | "years" | "factions" | "races" | "panels" | "nodes" | "edges"} DocumentPartKey
+ */
+
+/**
+ * Parsed contents of the `data/` files keyed by part. `document` holds the
+ * file-level fields (schemaVersion, relationColors); the others hold arrays.
+ * @typedef {Partial<Record<DocumentPartKey, any>>} DocumentParts
+ */
+
+/**
  * @typedef {"members" | "factions" | "races" | "panels" | "years"} ManagerKind
  */
 
