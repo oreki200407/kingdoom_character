@@ -124,6 +124,7 @@ export function setActiveView(view) {
     if (state.activeView === view) return;
     state.activeView = view;
     syncViewUi();
+    renderProfileCard();
     if (view === "map") mapView?.show();
     const percent =
         view === "map"

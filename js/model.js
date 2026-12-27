@@ -621,21 +621,6 @@ function latestCharacterChange(doc, timeline, yearId, field) {
 }
 
 /**
- * @param {KingdomDocument} doc
- * @param {EdgeChange[] | undefined} timeline
- * @param {string | null | undefined} yearId
- * @param {keyof EdgeChange} field
- * @returns {EdgeChange | undefined}
- */
-function latestEdgeChange(doc, timeline, yearId, field) {
-  const changes = applicableChanges(doc, timeline, yearId);
-  for (let index = changes.length - 1; index >= 0; index -= 1) {
-    if (changes[index][field] !== undefined) return changes[index];
-  }
-  return undefined;
-}
-
-/**
  * Derived visibility: before birth is "unborn", after the death year is
  * "dead", and an explicit hidden change point is "hidden".
  * @param {KingdomDocument} doc

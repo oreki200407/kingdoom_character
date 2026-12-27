@@ -11,7 +11,7 @@ import { icon } from "./icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
 import * as model from "./model.js";
 import { state } from "./state.js";
-import { selectNode } from "./store.js";
+import { selectNode, setActiveYear } from "./store.js";
 
 /** @typedef {import("./types.js").CharacterNode} CharacterNode */
 /** @typedef {import("./types.js").CharacterStatus} CharacterStatus */
@@ -59,6 +59,21 @@ function cardYearIdFor(rawDoc) {
         return state.activeYearId;
     }
     return years[0]?.id ?? null;
+}
+
+/**
+ * @param {string} yearId
+ */
+function selectProfileYear(yearId) {
+    const doc = state.doc;
+    if (!doc) return;
+    if (!(doc.years ?? []).some((year) => year.id === yearId)) return;
+    if (state.activeYearId === yearId) return;
+    setActiveYear(yearId);
+    const activeTab = /** @type {HTMLElement | null} */ (
+        dom.profileCard.querySelector(".profile-card__year-tab.active")
+    );
+    activeTab?.focus({ preventScroll: true });
 }
 
 /**
@@ -133,10 +148,13 @@ export function renderProfileCard() {
     const age = isPresent
         ? model.ageTextForYear(rawDoc, rawNode, cardYearId)
         : "";
-    const yearLabel =
-        (rawDoc.years ?? []).length > 1
-            ? `<span class="profile-card__year-label">${esc(fullYearLabel)}</span>`
-            : "";
+    const yearTabs = (rawDoc.years ?? [])
+        .map((year) => {
+            const active = year.id === cardYearId;
+            const fullLabel = model.yearLabelFull(year);
+            return `<button class="profile-card__year-tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-profile-action="select-profile-year" data-year-id="${esc(year.id)}">${esc(model.yearLabelShort(year))}</button>`;
+        })
+        .join("");
     const raceBadge = race
         ? `<span class="badge profile-card__race" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
         : "";
@@ -144,14 +162,15 @@ export function renderProfileCard() {
         ? `<span class="badge" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span>`
         : "";
 
-    const removeMapButton =
-        state.editMode && model.hasMapPosition(rawNode)
-            ? `<button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(rawNode.id)}">${icon("delete")}從地圖移除</button>`
-            : "";
     const editActions = state.editMode
-        ? `<div class="profile-card__name-actions">
+        ? state.activeView === "map"
+            ? model.hasMapPosition(rawNode)
+                ? `<div class="profile-card__name-actions">
+         <button class="btn small" type="button" data-profile-action="remove-map" data-node-id="${esc(rawNode.id)}">${icon("delete")}從地圖移除</button>
+       </div>`
+                : ""
+            : `<div class="profile-card__name-actions">
          <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(rawNode.id)}">${icon("edit")}編輯人物</button>
-         ${removeMapButton}
        </div>`
         : "";
 
@@ -171,16 +190,16 @@ export function renderProfileCard() {
             <div class="link-item__head">
               <span class="link-item__arrow" style="color:${esc(color)}">${icon(arrowIcon)}</span>
               <button class="link-item__name" type="button" data-profile-action="select-node" data-node-id="${esc(otherId)}">${esc(other?.name ?? "未知角色")}</button>
-              <span class="link-item__type">${esc(edge.label)}</span>
-            </div>
-            ${
-                state.editMode
-                    ? `<div class="link-item__actions">
-              <button class="btn small" type="button" data-profile-action="edit-edge" data-edge-id="${esc(edge.id)}">編輯</button>
-              <button class="btn small danger" type="button" data-profile-action="delete-edge" data-edge-id="${esc(edge.id)}" aria-label="刪除與${esc(other?.name ?? "未知角色")}的連線">刪除</button>
+              <span class="link-item__type" title="${esc(edge.label)}">${esc(edge.label)}</span>
+              ${
+                  state.editMode
+                      ? `<div class="link-item__actions">
+              <button class="btn small" type="button" data-profile-action="edit-edge" data-edge-id="${esc(edge.id)}" aria-label="編輯與${esc(other?.name ?? "未知角色")}的連線" title="編輯連線">${icon("edit")}</button>
+              <button class="btn small danger" type="button" data-profile-action="delete-edge" data-edge-id="${esc(edge.id)}" aria-label="刪除與${esc(other?.name ?? "未知角色")}的連線" title="刪除連線">${icon("delete")}</button>
             </div>`
-                    : ""
-            }
+                      : ""
+              }
+            </div>
           </div>`;
         })
         .join("");
@@ -216,7 +235,7 @@ export function renderProfileCard() {
       </div>
       <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
       <div class="profile-card__year-row">
-        ${yearLabel}
+        <div class="profile-card__year-tabs" role="tablist" aria-label="角色資訊年份">${yearTabs}</div>
         ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
         ${factionBadge}
       </div>
@@ -267,6 +286,10 @@ dom.profileCard.addEventListener("click", (event) => {
     }
     if (action === "select-node") {
         selectNode(button.dataset.nodeId ?? null);
+        return;
+    }
+    if (action === "select-profile-year") {
+        selectProfileYear(button.dataset.yearId ?? "");
         return;
     }
     if (action === "show-fullphoto") {
@@ -326,6 +349,45 @@ dom.profileCard.addEventListener("click", (event) => {
         if (action === "edit-edge") openEdgeEditor(edge, false);
         else deleteEdgeWithConfirm(edge);
     }
+});
+
+dom.profileCard.addEventListener("keydown", (event) => {
+    if (
+        event.key !== "ArrowLeft" &&
+        event.key !== "ArrowRight" &&
+        event.key !== "Home" &&
+        event.key !== "End"
+    ) {
+        return;
+    }
+    if (!(event.target instanceof Element)) return;
+    const tab = event.target.closest(".profile-card__year-tab");
+    if (!(tab instanceof HTMLElement)) return;
+    const tabs = Array.from(
+        dom.profileCard.querySelectorAll(".profile-card__year-tab"),
+    );
+    if (!tabs.length) return;
+    const currentIndex = tabs.indexOf(tab);
+    let nextIndex = currentIndex < 0 ? 0 : currentIndex;
+    if (event.key === "ArrowRight") {
+        nextIndex = (nextIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+        nextIndex = (nextIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+        nextIndex = 0;
+    } else {
+        nextIndex = tabs.length - 1;
+    }
+    event.preventDefault();
+    const next = /** @type {HTMLElement} */ (tabs[nextIndex]);
+    const yearId = next.dataset.yearId ?? "";
+    const doc = state.doc;
+    if (!doc || !yearId) return;
+    if (state.activeYearId === yearId) {
+        next.focus();
+        return;
+    }
+    selectProfileYear(yearId);
 });
 
 /* --------------------------- Profile card drag ---------------------------- */
