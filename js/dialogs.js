@@ -543,18 +543,108 @@ export function openEditor({
 
 /* ---- Info dialog ---- */
 
+const infoSlides = /** @type {HTMLElement[]} */ (
+    Array.from(dom.infoDialog.querySelectorAll("[data-info-slide]"))
+);
+const infoDots = /** @type {HTMLElement | null} */ (
+    dom.infoDialog.querySelector("#info-dots")
+);
+const infoPrev = /** @type {HTMLButtonElement | null} */ (
+    dom.infoDialog.querySelector("[data-info-prev]")
+);
+const infoNext = /** @type {HTMLButtonElement | null} */ (
+    dom.infoDialog.querySelector("[data-info-next]")
+);
+const infoCount = /** @type {HTMLElement | null} */ (
+    dom.infoDialog.querySelector("#info-page-count")
+);
+let infoPageIndex = 0;
+
+if (infoDots) {
+    infoSlides.forEach((slide, index) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "info-dot";
+        dot.dataset.infoDot = String(index);
+        const title = slide.dataset.infoTitle ?? "";
+        dot.title = title;
+        dot.setAttribute(
+            "aria-label",
+            title ? `第 ${index + 1} 頁：${title}` : `第 ${index + 1} 頁`,
+        );
+        infoDots.append(dot);
+    });
+}
+
+/** @param {number} index */
+function showInfoPage(index) {
+    if (!infoSlides.length) return;
+    const next = Math.max(0, Math.min(index, infoSlides.length - 1));
+    infoPageIndex = next;
+    infoSlides.forEach((slide, slideIndex) => {
+        slide.hidden = slideIndex !== next;
+    });
+    dom.infoDialog.querySelectorAll("[data-info-dot]").forEach((dot) => {
+        if (!(dot instanceof HTMLElement)) return;
+        if (Number(dot.dataset.infoDot) === next) {
+            dot.setAttribute("aria-current", "page");
+        } else {
+            dot.removeAttribute("aria-current");
+        }
+    });
+    if (infoPrev) infoPrev.disabled = next === 0;
+    if (infoNext) infoNext.disabled = next === infoSlides.length - 1;
+    if (infoCount) {
+        infoCount.textContent = `${next + 1} / ${infoSlides.length}`;
+    }
+    const active = document.activeElement;
+    if (active === infoPrev && infoPrev?.disabled) infoNext?.focus();
+    if (active === infoNext && infoNext?.disabled) infoPrev?.focus();
+}
+
+showInfoPage(0);
+
 dom.infoToggle.addEventListener("click", () => {
+    showInfoPage(0);
     dom.infoDialog.showModal();
 });
 
 dom.infoDialog.addEventListener("click", (event) => {
-    if (
-        event.target instanceof Element &&
-        event.target.closest("[data-info-close]")
-    ) {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest("[data-info-close]")) {
         dom.infoDialog.close();
+        return;
+    }
+    if (event.target.closest("[data-info-prev]")) {
+        showInfoPage(infoPageIndex - 1);
+        return;
+    }
+    if (event.target.closest("[data-info-next]")) {
+        showInfoPage(infoPageIndex + 1);
+        return;
+    }
+    const dot = event.target.closest("[data-info-dot]");
+    if (dot instanceof HTMLElement) {
+        showInfoPage(Number(dot.dataset.infoDot));
     }
 });
+
+dom.infoDialog.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        showInfoPage(infoPageIndex - 1);
+    } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        showInfoPage(infoPageIndex + 1);
+    } else if (event.key === "Home") {
+        event.preventDefault();
+        showInfoPage(0);
+    } else if (event.key === "End") {
+        event.preventDefault();
+        showInfoPage(infoSlides.length - 1);
+    }
+});
+
 dom.infoDialog.addEventListener("cancel", (event) => {
     event.preventDefault();
 });

@@ -145,8 +145,9 @@
                             type="button"
                             aria-haspopup="menu"
                             aria-expanded="false"
+                            title="成員、陣營、種族、方框與年份"
                         >
-                            查看元素列表
+                            資料管理
                             <span data-icon="arrow_drop_down"></span>
                         </button>
                         <div
@@ -213,8 +214,8 @@
                         class="btn icon-btn"
                         id="info-toggle"
                         type="button"
-                        aria-label="資料與保存說明"
-                        title="資料與保存說明"
+                        aria-label="使用說明"
+                        title="使用說明"
                     >
                         <span data-icon="info"></span>
                     </button>
@@ -433,467 +434,468 @@
             </div>
         </dialog>
 
-        <dialog
-            id="info-dialog"
-            class="dialog dialog--info"
-            aria-label="資料與保存說明"
-        >
+        <dialog id="info-dialog" class="dialog dialog--info" aria-label="使用說明">
             <div class="dialog__head">
                 <h2 class="dialog__title">
-                    <span data-icon="menu_book"></span>資料與保存說明
+                    <span data-icon="menu_book"></span>使用說明
                 </h2>
-                <button
-                    class="dialog__close"
-                    type="button"
-                    data-info-close
-                    aria-label="關閉"
-                >
+                <button class="dialog__close" type="button" data-info-close aria-label="關閉">
                     <span data-icon="close"></span>
                 </button>
             </div>
             <div class="dialog__body">
-                <div class="info-content">
-                    <p class="info-lead">
-                        純前端網頁：開啟頁面時直接讀取 repo 根目錄的
-                        <code>modification.json</code
-                        >，所有資料都來自這個檔案；修改只留在這台瀏覽器，匯出後才算保存。
-                    </p>
-
-                    <section class="info-card info-card--wide">
-                        <div class="info-card__head">
-                            <span
-                                class="info-card__icon"
-                                data-icon="swap_horiz"
-                                aria-hidden="true"
-                            ></span>
-                            <h3>資料怎麼流動</h3>
-                        </div>
-
-                        <div class="info-flow">
-                            <div class="info-flow__node">
-                                <span
-                                    class="info-flow__icon"
-                                    data-icon="menu_book"
-                                    aria-hidden="true"
-                                ></span>
-                                <strong
-                                    ><code>modification.json</code></strong
-                                >
-                                <small>repo 根目錄</small>
+                <div class="info-slides">
+                    <section class="info-slide" data-info-slide data-info-title="畫面總覽" aria-labelledby="info-title-1">
+                        <header class="info-slide__head">
+                            <span class="info-slide__icon" aria-hidden="true"><span data-icon="layers"></span></span>
+                            <div class="info-slide__text">
+                                <h3 class="info-slide__title" id="info-title-1">畫面總覽</h3>
+                                <p class="info-slide__lead">資料全部來自 <code>modification.json</code>，不用登入。</p>
                             </div>
-                            <div class="info-flow__arrow">
-                                <small>開啟頁面時讀取</small>
-                                <span
-                                    data-icon="arrow_forward"
-                                    aria-hidden="true"
-                                ></span>
-                            </div>
-                            <div class="info-flow__node">
-                                <span
-                                    class="info-flow__icon"
-                                    data-icon="layers"
-                                    aria-hidden="true"
-                                ></span>
-                                <strong>網頁</strong>
-                                <small>關係圖・世界地圖</small>
-                            </div>
-                            <div class="info-flow__arrow">
-                                <small>按「編輯模式」</small>
-                                <span
-                                    data-icon="arrow_forward"
-                                    aria-hidden="true"
-                                ></span>
-                            </div>
-                            <div class="info-flow__node info-flow__node--draft">
-                                <span
-                                    class="info-flow__icon"
-                                    data-icon="edit"
-                                    aria-hidden="true"
-                                ></span>
-                                <strong><code>localStorage</code> 草稿</strong>
-                                <small>即時暫存・只在這個瀏覽器</small>
-                            </div>
-                            <div class="info-flow__arrow">
-                                <small>按「匯出 JSON」</small>
-                                <span
-                                    data-icon="arrow_forward"
-                                    aria-hidden="true"
-                                ></span>
-                            </div>
-                            <div
-                                class="info-flow__node info-flow__node--export"
-                            >
-                                <span
-                                    class="info-flow__icon"
-                                    data-icon="share"
-                                    aria-hidden="true"
-                                ></span>
-                                <strong
-                                    >下載 <code>modification.json</code></strong
-                                >
-                                <small>完整檔案</small>
+                        </header>
+                        <div class="info-figure" aria-hidden="true">
+                            <div class="ig-window">
+                                <div class="ig-window__bar">
+                                    <span class="ig-tabs">
+                                        <span class="ig-tab is-active">角色關係圖</span>
+                                        <span class="ig-tab">世界地圖</span>
+                                    </span>
+                                    <span class="ig-tools">
+                                        <span class="ig-btn ig-btn--accent">編輯模式</span>
+                                        <span class="ig-btn">匯出 JSON</span>
+                                        <span class="ig-btn">資料管理 <span data-icon="arrow_drop_down"></span></span>
+                                    </span>
+                                </div>
+                                <div class="ig-window__body">
+                                    <div class="ig-year-rail">
+                                        <span class="is-active">1827</span>
+                                        <span>1830</span>
+                                        <span>1840</span>
+                                    </div>
+                                    <div class="ig-canvas">
+                                        <svg class="ig-graph" viewBox="0 0 300 170">
+                                            <path class="ig-edge" d="M86 76 C 118 42, 158 42, 194 68" />
+                                            <path class="ig-edge ig-edge--warn" d="M86 76 C 122 116, 164 124, 210 104" />
+                                            <path class="ig-edge" d="M194 68 C 226 74, 242 90, 252 116" />
+                                            <circle class="ig-ring" cx="86" cy="76" r="24" />
+                                            <g class="ig-node ig-node--accent">
+                                                <circle cx="86" cy="76" r="17" />
+                                                <text x="86" y="81">霍</text>
+                                            </g>
+                                            <g class="ig-node">
+                                                <circle cx="194" cy="68" r="17" />
+                                                <text x="194" y="73">諾</text>
+                                            </g>
+                                            <g class="ig-node">
+                                                <circle cx="210" cy="104" r="17" />
+                                                <text x="210" y="109">雷</text>
+                                            </g>
+                                            <g class="ig-node">
+                                                <circle cx="252" cy="116" r="17" />
+                                                <text x="252" y="121">凱</text>
+                                            </g>
+                                        </svg>
+                                    </div>
+                                    <div class="ig-card-mock">
+                                        <div class="ig-card-mock__head">
+                                            <span class="ig-avatar">霍</span>
+                                            <span class="ig-card-mock__name">霍華德</span>
+                                            <span class="ig-badge">克里格</span>
+                                        </div>
+                                        <div class="ig-lines"><i></i><i></i></div>
+                                        <div class="ig-rel">
+                                            <span class="ig-rel__arrow"><span data-icon="arrow_forward"></span></span>
+                                            <span class="ig-rel__name">諾娃</span>
+                                            <span class="ig-rel__type">家人</span>
+                                        </div>
+                                        <div class="ig-rel">
+                                            <span class="ig-rel__arrow"><span data-icon="arrow_forward"></span></span>
+                                            <span class="ig-rel__name">雷蒙</span>
+                                            <span class="ig-rel__type">敵對</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-
-                        <div class="info-flow__loop">
-                            <span data-icon="arrow_back" aria-hidden="true"></span>
-                            <span>
-                                用下載的檔案替換 repo 根目錄的
-                                <code>modification.json</code
-                                >，提交並重新部署；本機靜態伺服器重新整理即可。
-                            </span>
-                        </div>
-
-                        <ul class="info-rules">
-                            <li class="info-rule">
-                                <span class="info-rule__key">結束編輯</span>
-                                <span
-                                    >只收起工具，草稿與畫面修改都保留，再按一次可繼續。</span
-                                >
-                            </li>
-                            <li class="info-rule info-rule--warn">
-                                <span class="info-rule__key">未匯出的變更</span>
-                                <span
-                                    >工具列持續提示，直到匯出或關閉頁面；匯出成功後顯示「沒有未匯出的變更」。</span
-                                >
-                            </li>
-                            <li class="info-rule">
-                                <span class="info-rule__key">關閉／重新整理</span>
-                                <span
-                                    >尚有未匯出變更會先確認；確定離開即丟棄草稿，下次回到
-                                    repo 檔案。</span
-                                >
-                            </li>
-                            <li class="info-rule">
-                                <span class="info-rule__key"
-                                    >手機版（≤650px）</span
-                                >
-                                <span
-                                    >唯讀、不提供編輯；既有草稿以唯讀方式還原。</span
-                                >
-                            </li>
+                        <ul class="info-points">
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>左上角年份分層：切換整個年份</li>
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：修改資料、位置與連線</li>
+                            <li><span class="info-points__icon"><span data-icon="share"></span></span>匯出 JSON：下載 modification.json</li>
+                            <li><span class="info-points__icon"><span data-icon="list"></span></span>資料管理：成員／陣營／種族／方框／年份</li>
                         </ul>
-
-                        <p class="info-foot">
-                            匯出的 JSON
-                            包含人物・連線・方框・地圖座標・陣營・種族・年份與配色，也可直接用文字編輯器修改。
-                        </p>
                     </section>
 
-                    <div class="info-grid">
-                        <section class="info-card">
-                            <div class="info-card__head">
-                                <span
-                                    class="info-card__icon"
-                                    data-icon="map"
-                                    aria-hidden="true"
-                                ></span>
-                                <h3>世界地圖</h3>
+                    <section class="info-slide" data-info-slide data-info-title="角色資訊卡" aria-labelledby="info-title-2" hidden>
+                        <header class="info-slide__head">
+                            <span class="info-slide__icon" aria-hidden="true"><span data-icon="info"></span></span>
+                            <div class="info-slide__text">
+                                <h3 class="info-slide__title" id="info-title-2">角色資訊卡</h3>
+                                <p class="info-slide__lead">點人物開啟資訊卡；再點一次或按空白處關閉。</p>
                             </div>
-                            <div class="info-zoom">
-                                <div class="info-zoom__item">
-                                    <span class="info-map-dot"></span>
-                                    <small>縮小・種族色圓點</small>
+                        </header>
+                        <div class="info-figure" aria-hidden="true">
+                            <div class="ig-card-demo">
+                                <div class="ig-pick">
+                                    <svg class="ig-graph" viewBox="0 0 150 130">
+                                        <path class="ig-edge" d="M62 60 C 82 38, 98 38, 112 52" />
+                                        <path class="ig-edge ig-edge--warn" d="M62 60 C 80 92, 100 96, 120 88" />
+                                        <circle class="ig-ring" cx="62" cy="60" r="25" />
+                                        <g class="ig-node ig-node--accent">
+                                            <circle cx="62" cy="60" r="18" />
+                                            <text x="62" y="65">霍</text>
+                                        </g>
+                                        <g class="ig-node">
+                                            <circle cx="112" cy="52" r="15" />
+                                            <text x="112" y="57">諾</text>
+                                        </g>
+                                        <g class="ig-node">
+                                            <circle cx="120" cy="88" r="15" />
+                                            <text x="120" y="93">雷</text>
+                                        </g>
+                                    </svg>
+                                    <span class="ig-tag">點人物</span>
                                 </div>
-                                <span class="info-zoom__arrow">
-                                    <span
-                                        data-icon="arrow_forward"
-                                        aria-hidden="true"
-                                    ></span>
-                                    <small>放大 ≥160%</small>
-                                </span>
-                                <div class="info-zoom__item">
-                                    <span class="info-map-avatar">
-                                        <span
-                                            data-icon="image"
-                                            aria-hidden="true"
-                                        ></span>
-                                    </span>
-                                    <small>圓形人物頭貼</small>
-                                </div>
-                            </div>
-                            <ol class="info-stepper">
-                                <li>
-                                    <div class="info-stepper__body">
-                                        <strong>未定位人物</strong>
-                                        <small>點選清單中的人物</small>
+                                <svg class="ig-arrow ig-arrow--wide" viewBox="0 0 40 12" aria-hidden="true">
+                                    <path d="M1 6h34m0 0-5-4m5 4-5 4" />
+                                </svg>
+                                <div class="ig-profile">
+                                    <div class="ig-profile__head">
+                                        <span class="ig-avatar ig-avatar--lg">霍</span>
+                                        <div>
+                                            <div class="ig-profile__name">霍華德 <span class="ig-badge">克里格</span></div>
+                                            <div class="ig-chip-row">
+                                                <span class="ig-chip is-active">1827</span>
+                                                <span class="ig-chip">1830</span>
+                                                <span class="ig-soft">年齡 28</span>
+                                            </div>
+                                        </div>
                                     </div>
-                                </li>
-                                <li>
-                                    <div class="info-stepper__body">
-                                        <strong>點擊地圖</strong>
-                                        <small>放下人物標記</small>
+                                    <div class="ig-chip-row">
+                                        <span class="ig-btn"><span data-icon="image"></span>大頭貼</span>
+                                        <span class="ig-btn"><span data-icon="image"></span>全身照</span>
                                     </div>
-                                </li>
-                                <li>
-                                    <div class="info-stepper__body">
-                                        <strong>拖曳標記</strong>
-                                        <small>
-                                            微調位置，或在人物編輯視窗填
-                                            <code>mapX</code>／<code>mapY</code>
-                                        </small>
+                                    <div class="ig-lines"><i style="width: 92%"></i><i style="width: 68%"></i></div>
+                                    <div class="ig-rel-list">
+                                        <div class="ig-rel">
+                                            <span class="ig-rel__arrow"><span data-icon="arrow_forward"></span></span>
+                                            <span class="ig-rel__name">諾娃</span>
+                                            <span class="ig-rel__type">家人</span>
+                                            <span class="ig-act"><span data-icon="edit"></span></span>
+                                            <span class="ig-act ig-act--danger"><span data-icon="delete"></span></span>
+                                        </div>
+                                        <div class="ig-rel">
+                                            <span class="ig-rel__arrow"><span data-icon="arrow_forward"></span></span>
+                                            <span class="ig-rel__name">雷蒙</span>
+                                            <span class="ig-rel__type">敵對</span>
+                                            <span class="ig-act"><span data-icon="edit"></span></span>
+                                            <span class="ig-act ig-act--danger"><span data-icon="delete"></span></span>
+                                        </div>
                                     </div>
-                                </li>
-                                <li>
-                                    <div class="info-stepper__body">
-                                        <strong>從地圖移除</strong>
-                                        <small
-                                            >資訊卡按鈕，人物回到未定位清單</small
-                                        >
+                                    <span class="ig-tag ig-tag--accent">編輯模式顯示鉛筆／垃圾桶</span>
+                                </div>
+                            </div>
+                        </div>
+                        <ul class="info-points">
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>點人物開啟資訊卡；再點一次關閉</li>
+                            <li><span class="info-points__icon"><span data-icon="arrow_forward"></span></span>點關係列的人物名稱可跳到對方</li>
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>資訊卡年份分頁與畫布年份分層同步</li>
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：鉛筆改連線、垃圾桶刪除</li>
+                        </ul>
+                    </section>
+
+                    <section class="info-slide" data-info-slide data-info-title="編輯與保存" aria-labelledby="info-title-3" hidden>
+                        <header class="info-slide__head">
+                            <span class="info-slide__icon" aria-hidden="true"><span data-icon="edit"></span></span>
+                            <div class="info-slide__text">
+                                <h3 class="info-slide__title" id="info-title-3">編輯與保存</h3>
+                                <p class="info-slide__lead">修改即時生效，但只暫存在這個瀏覽器。</p>
+                            </div>
+                        </header>
+                        <div class="info-figure" aria-hidden="true">
+                            <div class="ig-flow">
+                                <div class="ig-step">
+                                    <span class="ig-step__num">1</span>
+                                    <span class="ig-step__icon"><span data-icon="edit"></span></span>
+                                    <strong>開啟編輯模式</strong>
+                                    <span>拖曳、修改資料</span>
+                                </div>
+                                <svg class="ig-arrow ig-arrow--flow" viewBox="0 0 36 12" aria-hidden="true">
+                                    <path d="M1 6h31m0 0-5-4m5 4-5 4" />
+                                </svg>
+                                <div class="ig-step">
+                                    <span class="ig-step__num">2</span>
+                                    <span class="ig-step__icon"><span data-icon="bolt"></span></span>
+                                    <strong>即時修改</strong>
+                                    <span>畫面立即更新，暫存 localStorage</span>
+                                </div>
+                                <svg class="ig-arrow ig-arrow--flow" viewBox="0 0 36 12" aria-hidden="true">
+                                    <path d="M1 6h31m0 0-5-4m5 4-5 4" />
+                                </svg>
+                                <div class="ig-step">
+                                    <span class="ig-step__num">3</span>
+                                    <span class="ig-step__icon"><span data-icon="download"></span></span>
+                                    <strong>匯出 JSON</strong>
+                                    <span>下載 modification.json</span>
+                                </div>
+                                <svg class="ig-arrow ig-arrow--flow" viewBox="0 0 36 12" aria-hidden="true">
+                                    <path d="M1 6h31m0 0-5-4m5 4-5 4" />
+                                </svg>
+                                <div class="ig-step">
+                                    <span class="ig-step__num">4</span>
+                                    <span class="ig-step__icon"><span data-icon="folder"></span></span>
+                                    <strong>替換 repo 檔案</strong>
+                                    <span>重新整理或重新部署</span>
+                                </div>
+                            </div>
+                            <div class="ig-callouts">
+                                <div class="ig-callout ig-callout--warn">
+                                    <span class="ig-callout__icon"><span data-icon="warning"></span></span>
+                                    <div>
+                                        <strong>有未匯出的變更</strong>
+                                        <span>關閉或重整前會先詢問；確認離開會丟棄本機草稿。</span>
                                     </div>
-                                </li>
-                            </ol>
-                            <p class="info-foot">
-                                點選標記開啟角色資訊卡；座標以地圖左上角為原點（0–802），未填座標不會出現在地圖上。
-                            </p>
-                        </section>
-
-                        <section class="info-card">
-                            <div class="info-card__head">
-                                <span
-                                    class="info-card__icon"
-                                    data-icon="image"
-                                    aria-hidden="true"
-                                ></span>
-                                <h3>人物圖片</h3>
-                            </div>
-                            <div class="info-image-rows">
-                                <div class="info-image-row">
-                                    <span class="info-image-row__field"
-                                        >大頭貼欄位填 <code>tim.png</code></span
-                                    >
-                                    <span
-                                        class="info-image-row__arrow"
-                                        aria-hidden="true"
-                                        ><span data-icon="arrow_forward"></span
-                                    ></span>
-                                    <span class="info-image-row__dest"
-                                        >自動補上
-                                        <code>public/character/avatar/</code></span
-                                    >
                                 </div>
-                                <div class="info-image-row">
-                                    <span class="info-image-row__field"
-                                        >全身照欄位填 <code>tim.png</code></span
-                                    >
-                                    <span
-                                        class="info-image-row__arrow"
-                                        aria-hidden="true"
-                                        ><span data-icon="arrow_forward"></span
-                                    ></span>
-                                    <span class="info-image-row__dest"
-                                        >自動補上
-                                        <code
-                                            >public/character/full_body/</code
-                                        ></span
-                                    >
-                                </div>
-                            </div>
-                            <ul class="info-tags">
-                                <li>完整外部網址原樣使用</li>
-                                <li>留空即不顯示圖片</li>
-                                <li>找不到圖片時卡片仍正常顯示</li>
-                                <li>全身照欄位也放三視圖</li>
-                            </ul>
-                            <div class="info-preview">
-                                <span class="info-preview__cap">預覽視窗</span>
-                                <div class="info-preview__tabs">
-                                    <span
-                                        class="info-preview__tab is-active"
-                                        >大頭貼<small>緊湊小視窗</small></span
-                                    >
-                                    <span class="info-preview__tab"
-                                        >全身照<small
-                                            >縮放・拖曳・雙擊放大</small
-                                        ></span
-                                    >
-                                </div>
-                            </div>
-                        </section>
-
-                        <section class="info-card info-card--wide">
-                            <div class="info-card__head">
-                                <span
-                                    class="info-card__icon"
-                                    data-icon="layers"
-                                    aria-hidden="true"
-                                ></span>
-                                <h3>年份與時間線</h3>
-                            </div>
-
-                            <div class="info-year-sync">
-                                <div class="info-year-strip">
-                                    <span class="info-year-strip__cap"
-                                        >畫布左上</span
-                                    >
-                                    <span class="info-year-tab is-active"
-                                        >1827</span
-                                    >
-                                    <span class="info-year-tab">1830</span>
-                                    <span class="info-year-tab">1835</span>
-                                </div>
-                                <span class="info-year-sync__swap">
-                                    <span
-                                        data-icon="swap_horiz"
-                                        aria-hidden="true"
-                                    ></span>
-                                    <small>同一個目前年份</small>
-                                </span>
-                                <div class="info-year-strip">
-                                    <span class="info-year-strip__cap"
-                                        >角色資訊卡</span
-                                    >
-                                    <span class="info-year-tab is-active"
-                                        >1827</span
-                                    >
-                                    <span class="info-year-tab">1830</span>
-                                    <span class="info-year-tab">1835</span>
-                                </div>
-                                <span class="info-year-sync__arrow">
-                                    <span
-                                        data-icon="arrow_forward"
-                                        aria-hidden="true"
-                                    ></span>
-                                </span>
-                                <div class="info-year-sync__out">
-                                    <span>關係圖</span>
-                                    <span>世界地圖</span>
-                                    <span>人物資訊卡</span>
-                                </div>
-                            </div>
-                            <p class="info-foot">
-                                分頁只顯示年份數字（滑鼠停留看完整年號，方向鍵可切換）；管理清單、確認與提示顯示完整年號，例如「聖曆1827年」。
-                            </p>
-
-                            <div class="info-subgrid">
-                                <div class="info-sub">
-                                    <h4>生命週期</h4>
-                                    <div class="info-life__bar">
-                                        <span
-                                            class="info-life__seg info-life__seg--unborn"
-                                        >
-                                            <strong>尚未出生</strong>
-                                            <small>早於出生年</small>
-                                        </span>
-                                        <span
-                                            class="info-life__seg info-life__seg--alive"
-                                        >
-                                            <strong>登場</strong>
-                                            <small>年齡＝年份－出生年</small>
-                                        </span>
-                                        <span
-                                            class="info-life__seg info-life__seg--dead"
-                                        >
-                                            <strong>不再出現</strong>
-                                            <small>卒年之後（卒年仍出現）</small>
-                                        </span>
+                                <div class="ig-callout">
+                                    <span class="ig-callout__icon"><span data-icon="smartphone"></span></span>
+                                    <div>
+                                        <strong>手機版唯讀</strong>
+                                        <span>650px 以下不提供編輯。</span>
                                     </div>
-                                    <ul class="info-tags">
-                                        <li>年齡可在變更點手動覆寫</li>
-                                        <li>
-                                            <code>hidden: true</code> 表示未登場
-                                        </li>
-                                        <li>狀態不符時卡片保留並顯示訊息</li>
-                                    </ul>
-                                </div>
-
-                                <div class="info-sub">
-                                    <h4>年份變化</h4>
-                                    <div class="info-chain">
-                                        <span
-                                            class="info-chain__node info-chain__node--base"
-                                        >
-                                            <strong>預設資料</strong>
-                                            <small
-                                                >身分・陣營・介紹・圖片</small
-                                            >
-                                        </span>
-                                        <span class="info-chain__arrow">
-                                            <span
-                                                data-icon="arrow_forward"
-                                                aria-hidden="true"
-                                            ></span>
-                                        </span>
-                                        <span class="info-chain__node">
-                                            <strong>1830</strong>
-                                            <small>變更點</small>
-                                        </span>
-                                        <span class="info-chain__arrow">
-                                            <span
-                                                data-icon="arrow_forward"
-                                                aria-hidden="true"
-                                            ></span>
-                                        </span>
-                                        <span class="info-chain__node">
-                                            <strong>1835</strong>
-                                            <small>變更點</small>
-                                        </span>
-                                    </div>
-                                    <ul class="info-tags">
-                                        <li>變更點＝「自某年起」覆寫有填的欄位</li>
-                                        <li>沒填的欄位沿用上一個或預設值</li>
-                                        <li>姓名・種族・座標不隨年份改變</li>
-                                    </ul>
                                 </div>
                             </div>
+                        </div>
+                        <ul class="info-points">
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>結束編輯只收起工具，修改與草稿仍保留</li>
+                            <li><span class="info-points__icon"><span data-icon="bolt"></span></span>修改存在 localStorage，不會同步給別人</li>
+                            <li><span class="info-points__icon"><span data-icon="download"></span></span>匯出的檔案可替換 repo 檔案或手動編輯</li>
+                            <li><span class="info-points__icon"><span data-icon="warning"></span></span>沒有未匯出變更時，關閉頁面不會警告</li>
+                        </ul>
+                    </section>
 
-                            <div class="info-subgrid">
-                                <div class="info-sub">
-                                    <h4>連線期間與內容變更</h4>
-                                    <div class="info-period">
-                                        <span class="info-period__cap"
-                                            ><code>fromYear</code
-                                            ><strong>1830</strong></span
-                                        >
-                                        <span class="info-period__bar">
-                                            <strong>關係期間</strong>
-                                            <small
-                                                >含起訖年，期間內才顯示</small
-                                            >
-                                        </span>
-                                        <span class="info-period__cap"
-                                            ><code>toYear</code
-                                            ><strong>1835</strong></span
-                                        >
-                                    </div>
-                                    <ul class="info-tags">
-                                        <li>新連線預設自目前選定年份生效</li>
-                                        <li>
-                                            內容變更：<code>label</code>／<code
-                                                >type</code
-                                            >
-                                            隨年份改變
-                                        </li>
-                                    </ul>
+                    <section class="info-slide" data-info-slide data-info-title="世界地圖" aria-labelledby="info-title-4" hidden>
+                        <header class="info-slide__head">
+                            <span class="info-slide__icon" aria-hidden="true"><span data-icon="map"></span></span>
+                            <div class="info-slide__text">
+                                <h3 class="info-slide__title" id="info-title-4">世界地圖</h3>
+                                <p class="info-slide__lead">與關係圖共用角色資訊卡與目前年份。</p>
+                            </div>
+                        </header>
+                        <div class="info-figure" aria-hidden="true">
+                            <div class="ig-map-wrap">
+                                <div class="ig-map">
+                                    <svg class="ig-map__land" viewBox="0 0 420 190">
+                                        <path d="M28 64 C 56 22, 132 18, 168 44 C 190 60, 186 92, 154 104 C 116 118, 76 108, 48 96 C 28 88, 20 78, 28 64 Z" />
+                                        <path d="M232 58 C 262 28, 336 28, 374 56 C 402 78, 394 122, 346 136 C 300 150, 248 132, 228 104 C 218 88, 220 72, 232 58 Z" />
+                                        <path d="M168 132 C 190 118, 236 122, 252 146 C 264 164, 248 180, 214 180 C 184 180, 160 164, 168 132 Z" />
+                                    </svg>
+                                    <span class="ig-map__label ig-map__label--left">一般：種族色點</span>
+                                    <span class="ig-map__label ig-map__label--right">160%↑：圓形頭貼</span>
+                                    <span class="ig-divider"></span>
+                                    <span class="ig-dot" style="left: 18%; top: 44%; --c: #d7826a"></span>
+                                    <span class="ig-dot" style="left: 30%; top: 32%; --c: #6f9fd8"></span>
+                                    <span class="ig-dot" style="left: 38%; top: 56%; --c: #7fb88a"></span>
+                                    <span class="ig-dot" style="left: 25%; top: 70%; --c: #c59bd8"></span>
+                                    <span class="ig-map-avatar" style="left: 66%; top: 40%; --c: #6f9fd8">諾</span>
+                                    <span class="ig-map-avatar" style="left: 80%; top: 56%; --c: #d7826a">霍</span>
+                                    <span class="ig-map-avatar" style="left: 62%; top: 68%; --c: #7fb88a">雷</span>
+                                    <span class="ig-map-avatar" style="left: 89%; top: 34%; --c: #c59bd8">凱</span>
                                 </div>
-
-                                <div class="info-sub info-sub--warn">
-                                    <h4>
-                                        <span
-                                            data-icon="delete"
-                                            aria-hidden="true"
-                                        ></span>
-                                        刪除年份的連帶影響
-                                    </h4>
-                                    <ul class="info-tags info-tags--warn">
-                                        <li>該年開始的變更點一併移除</li>
-                                        <li>
-                                            連線期間縮到最近的存活年份，期間變空即刪除
-                                        </li>
-                                        <li>只屬於該年的連線一併刪除</li>
-                                    </ul>
+                                <div class="ig-map-side">
+                                    <div class="ig-info-tile">
+                                        <span class="ig-info-tile__icon"><span data-icon="map"></span></span>
+                                        <div>
+                                            <strong>未定位人物</strong>
+                                            <div class="ig-name-list"><span>諾娃</span><span>雷蒙</span><span>凱薩</span></div>
+                                            <span>編輯模式：點人名 → 點地圖放置</span>
+                                        </div>
+                                    </div>
+                                    <div class="ig-info-tile">
+                                        <span class="ig-info-tile__icon"><span data-icon="drag_indicator"></span></span>
+                                        <div>
+                                            <strong>拖曳微調</strong>
+                                            <span>直接拖曳已定位的標記</span>
+                                        </div>
+                                    </div>
+                                    <div class="ig-info-tile">
+                                        <span class="ig-info-tile__icon"><span data-icon="delete"></span></span>
+                                        <div>
+                                            <strong>從地圖移除</strong>
+                                            <span>清空座標，回到未定位清單</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
+                        </div>
+                        <ul class="info-points">
+                            <li><span class="info-points__icon"><span data-icon="map"></span></span>縮小顯示種族色點，160% 以上變成圓形頭貼</li>
+                            <li><span class="info-points__icon"><span data-icon="drag_indicator"></span></span>編輯模式：未定位人物 → 點地圖放置，拖曳微調</li>
+                            <li><span class="info-points__icon"><span data-icon="delete"></span></span>從地圖移除只清座標、保留人物</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>沒有座標的人物不會出現在地圖上</li>
+                        </ul>
+                    </section>
 
-                            <p class="info-foot">
-                                從「查看元素列表」→「年份」管理，每個年份＝年號＋年份數字（如
-                                聖曆1830年），依年份排序；至少保留一個年份，最後一個不可刪除。
-                            </p>
-                        </section>
-                    </div>
+                    <section class="info-slide" data-info-slide data-info-title="年份與時間線" aria-labelledby="info-title-5" hidden>
+                        <header class="info-slide__head">
+                            <span class="info-slide__icon" aria-hidden="true"><span data-icon="history"></span></span>
+                            <div class="info-slide__text">
+                                <h3 class="info-slide__title" id="info-title-5">年份與時間線</h3>
+                                <p class="info-slide__lead">切換年份，關係圖、地圖與資訊卡一起更新。</p>
+                            </div>
+                        </header>
+                        <div class="info-figure" aria-hidden="true">
+                            <div class="ig-years-sync">
+                                <div class="ig-sync-group">
+                                    <span class="ig-sync-label">畫布左上角</span>
+                                    <span class="ig-chip">1827</span>
+                                    <span class="ig-chip is-active">1830</span>
+                                    <span class="ig-chip">1840</span>
+                                </div>
+                                <span class="ig-sync-link"><span data-icon="swap_horiz"></span></span>
+                                <div class="ig-sync-group">
+                                    <span class="ig-sync-label">角色資訊卡</span>
+                                    <span class="ig-chip">1827</span>
+                                    <span class="ig-chip is-active">1830</span>
+                                    <span class="ig-chip">1840</span>
+                                </div>
+                            </div>
+                            <div class="ig-tl">
+                                <div class="ig-tl__item">
+                                    <span class="ig-tl__year">1827</span>
+                                    <div class="ig-tl__card">
+                                        <span class="ig-avatar">霍</span>
+                                        <div>
+                                            <strong>霍華德</strong>
+                                            <span>王國士兵・克里格</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <svg class="ig-arrow ig-arrow--tl" viewBox="0 0 36 12" aria-hidden="true">
+                                    <path d="M1 6h31m0 0-5-4m5 4-5 4" />
+                                </svg>
+                                <div class="ig-tl__item">
+                                    <span class="ig-tl__year">1830 <span class="ig-tag ig-tag--accent">變更點</span></span>
+                                    <div class="ig-tl__card ig-tl__card--change">
+                                        <span class="ig-step__icon"><span data-icon="edit"></span></span>
+                                        <div>
+                                            <strong>自 1830 年起</strong>
+                                            <span>陣營・身分・介紹・照片可改變</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <svg class="ig-arrow ig-arrow--tl" viewBox="0 0 36 12" aria-hidden="true">
+                                    <path d="M1 6h31m0 0-5-4m5 4-5 4" />
+                                </svg>
+                                <div class="ig-tl__item">
+                                    <span class="ig-tl__year">1840</span>
+                                    <div class="ig-tl__card ig-tl__card--off">
+                                        <span class="ig-avatar ig-avatar--off">霍</span>
+                                        <div>
+                                            <strong>已故</strong>
+                                            <span>卒年後不再出現</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ig-life">
+                                <div class="ig-life__track">
+                                    <span class="ig-life__seg ig-life__seg--off">未出生</span>
+                                    <span class="ig-life__seg ig-life__seg--on">出現</span>
+                                    <span class="ig-life__seg ig-life__seg--off">已故</span>
+                                </div>
+                                <div class="ig-life__legend">
+                                    <span><b>出生年</b> 之前未出生</span>
+                                    <span><b>卒年</b> 當年仍出現，之後消失</span>
+                                </div>
+                            </div>
+                            <div class="ig-hint-row">
+                                <span class="ig-tag">姓名・種族・座標不變</span>
+                                <span class="ig-tag">連線可設生效期間與內容變更</span>
+                                <span class="ig-tag ig-tag--accent">新增年份：資料管理 → 年份</span>
+                            </div>
+                        </div>
+                        <ul class="info-points">
+                            <li><span class="info-points__icon"><span data-icon="swap_horiz"></span></span>畫布與資訊卡的年份分頁共用目前年份</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>姓名、種族、座標不隨年份改變</li>
+                            <li><span class="info-points__icon"><span data-icon="history"></span></span>出生年前未出生、卒年後不出現，卒年當年仍會出現</li>
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>年份變化自某年起改身分／陣營／介紹／照片，未填沿用預設</li>
+                        </ul>
+                    </section>
+
+                    <section class="info-slide" data-info-slide data-info-title="人物圖片" aria-labelledby="info-title-6" hidden>
+                        <header class="info-slide__head">
+                            <span class="info-slide__icon" aria-hidden="true"><span data-icon="image"></span></span>
+                            <div class="info-slide__text">
+                                <h3 class="info-slide__title" id="info-title-6">人物圖片</h3>
+                                <p class="info-slide__lead">只填檔名時會自動補上對應目錄。</p>
+                            </div>
+                        </header>
+                        <div class="info-figure" aria-hidden="true">
+                            <div class="ig-photo-flow">
+                                <div class="ig-source">
+                                    <div class="ig-field">
+                                        <span>大頭貼</span>
+                                        <code>tim.png</code>
+                                    </div>
+                                    <div class="ig-field">
+                                        <span>全身照（三視圖）</span>
+                                        <code>tim.png</code>
+                                    </div>
+                                    <span class="ig-tag">只填檔名，自動補目錄</span>
+                                    <span class="ig-soft">外部圖片填完整網址 https://…；留空＝不顯示</span>
+                                </div>
+                                <svg class="ig-arrow ig-arrow--photo" viewBox="0 0 36 12" aria-hidden="true">
+                                    <path d="M1 6h31m0 0-5-4m5 4-5 4" />
+                                </svg>
+                                <div class="ig-dest">
+                                    <div class="ig-folder">
+                                        <span class="ig-folder__icon"><span data-icon="folder"></span></span>
+                                        <div>
+                                            <code>public/character/avatar/</code>
+                                            <span>大頭貼：圖表、資訊卡、地圖 160%↑ 頭像</span>
+                                        </div>
+                                    </div>
+                                    <div class="ig-folder">
+                                        <span class="ig-folder__icon"><span data-icon="folder"></span></span>
+                                        <div>
+                                            <code>public/character/full_body/</code>
+                                            <span>全身照／三視圖：資訊卡按鈕開啟預覽</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ig-preview">
+                                <div class="ig-preview__head">
+                                    <span class="ig-chip is-active">大頭貼</span>
+                                    <span class="ig-chip">全身照</span>
+                                </div>
+                                <div class="ig-preview__stage">
+                                    <span class="ig-preview__zoom"><span data-icon="remove"></span></span>
+                                    <span class="ig-preview__art">三視圖<br />預覽</span>
+                                    <span class="ig-preview__zoom"><span data-icon="add"></span></span>
+                                </div>
+                                <span class="ig-tag">滾輪／雙指縮放・拖曳・雙擊放大</span>
+                            </div>
+                        </div>
+                        <ul class="info-points">
+                            <li><span class="info-points__icon"><span data-icon="image"></span></span>大頭貼用於圖表、地圖 160%↑ 頭像與資訊卡</li>
+                            <li><span class="info-points__icon"><span data-icon="folder"></span></span>全身照欄位同時放三視圖，存放在 full_body/</li>
+                            <li><span class="info-points__icon"><span data-icon="remove"></span></span>欄位留空或找不到圖片時，只是不顯示圖片</li>
+                            <li><span class="info-points__icon"><span data-icon="add"></span></span>全身照預覽：滾輪／雙指縮放、拖曳、雙擊放大</li>
+                        </ul>
+                    </section>
                 </div>
             </div>
-            <div class="dialog__foot">
+            <div class="dialog__foot info-foot">
+                <div class="info-foot__pager">
+                    <button class="btn" type="button" data-info-prev disabled>
+                        <span data-icon="arrow_back"></span>上一頁
+                    </button>
+                    <span class="info-foot__count" id="info-page-count" role="status" aria-live="polite">1 / 6</span>
+                    <button class="btn primary" type="button" data-info-next>
+                        下一頁<span data-icon="arrow_forward"></span>
+                    </button>
+                </div>
+                <div class="info-foot__dots" id="info-dots" role="group" aria-label="切換說明頁面"></div>
                 <button class="btn" type="button" data-info-close>關閉</button>
             </div>
         </dialog>
