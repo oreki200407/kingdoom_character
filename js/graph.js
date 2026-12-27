@@ -5,11 +5,14 @@
  */
 import { CANVAS_H, CANVAS_W, NODE_H, NODE_W, RELATION_TYPES } from './constants.js';
 import {
+  avatarInitial,
+  clientPoint,
   computeFit,
   edgePath,
   exceedsDragThreshold,
   nodePositionMap,
   projectToNodeBoundary,
+  round1,
 } from './geometry.js';
 import { esc } from './html.js';
 import { hasImageFailed, imageSrc, markImageFailed } from './images.js';
@@ -138,24 +141,6 @@ function safeDomId(value) {
 }
 
 /**
- * @param {number} value
- * @returns {number}
- */
-function round1(value) {
-  return Math.round(value * 10) / 10;
-}
-
-/**
- * @param {string} name
- * @returns {string}
- */
-function avatarInitial(name) {
-  const cleaned = Array.from(String(name ?? '').replace(/[^\p{L}\p{N}]/gu, ''));
-  const first = cleaned[0] ?? Array.from(String(name ?? '').trim())[0] ?? '?';
-  return first.toUpperCase();
-}
-
-/**
  * The full role stays in the card's tooltip/aria-label and the profile card.
  * @param {string} role
  * @returns {string}
@@ -163,14 +148,6 @@ function avatarInitial(name) {
 function truncateRole(role) {
   const chars = Array.from(String(role ?? ''));
   return chars.length > ROLE_MAX_CHARS ? `${chars.slice(0, ROLE_MAX_CHARS).join('')}…` : chars.join('');
-}
-
-/**
- * @param {{ clientX: number, clientY: number }} event
- * @returns {Point}
- */
-function clientPoint(event) {
-  return { x: event.clientX, y: event.clientY };
 }
 
 /**

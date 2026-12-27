@@ -260,3 +260,31 @@ export function computeFit(doc, viewW = CANVAS_W, viewH = CANVAS_H) {
 export function exceedsDragThreshold(start, current, thresholdPx = 4) {
   return Math.hypot(current.x - start.x, current.y - start.y) > thresholdPx;
 }
+
+/* ----------------------------- Shared helpers ----------------------------- */
+
+/**
+ * @param {number} value
+ * @returns {number}
+ */
+export function round1(value) {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+export function avatarInitial(name) {
+  const cleaned = Array.from(String(name ?? '').replace(/[^\p{L}\p{N}]/gu, ''));
+  const first = cleaned[0] ?? Array.from(String(name ?? '').trim())[0] ?? '?';
+  return first.toUpperCase();
+}
+
+/**
+ * @param {{ clientX: number, clientY: number }} event
+ * @returns {Point}
+ */
+export function clientPoint(event) {
+  return { x: event.clientX, y: event.clientY };
+}

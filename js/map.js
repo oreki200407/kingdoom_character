@@ -5,7 +5,12 @@
  * are reported through callbacks, never applied here.
  */
 import { MAP_H, MAP_IMAGE_URL, MAP_W } from "./constants.js";
-import { exceedsDragThreshold } from "./geometry.js";
+import {
+    avatarInitial,
+    clientPoint,
+    exceedsDragThreshold,
+    round1,
+} from "./geometry.js";
 import { esc } from "./html.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "./images.js";
 import { hasMapPosition } from "./model.js";
@@ -86,34 +91,6 @@ const FIT_PADDING = 20;
  */
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
-}
-
-/**
- * @param {number} value
- * @returns {number}
- */
-function round1(value) {
-    return Math.round(value * 10) / 10;
-}
-
-/**
- * @param {string} name
- * @returns {string}
- */
-function avatarInitial(name) {
-    const cleaned = Array.from(
-        String(name ?? "").replace(/[^\p{L}\p{N}]/gu, ""),
-    );
-    const first = cleaned[0] ?? Array.from(String(name ?? "").trim())[0] ?? "?";
-    return first.toUpperCase();
-}
-
-/**
- * @param {{ clientX: number, clientY: number }} event
- * @returns {Point}
- */
-function clientPoint(event) {
-    return { x: event.clientX, y: event.clientY };
 }
 
 /**
