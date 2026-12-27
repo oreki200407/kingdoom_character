@@ -1455,8 +1455,18 @@ export function openPanelEditor(panel, isNew) {
  * @param {boolean} isNew
  */
 export function openFactionEditor(faction, isNew) {
+    const doc = state.doc;
+    const fallbackId = doc?.fallbacks.faction;
+    const fallbackName =
+        doc?.factions.find((item) => item.id === fallbackId)?.name ??
+        fallbackId ??
+        "預設陣營";
+    const fallbackNote =
+        !isNew && faction.id === fallbackId
+            ? "<br>此陣營目前是 fallback 預設歸屬，識別碼可在 data/fallbacks.json 設定。"
+            : "";
     const html = `
-    <p class="dialog__hint">陣營用於人物資訊卡上的標籤。刪除仍有人員所屬的陣營時，那些人會自動改歸「中立」。</p>
+    <p class="dialog__hint">陣營用於人物資訊卡上的標籤。刪除仍有人員所屬的陣營時，那些人會自動改歸「${esc(fallbackName)}」。識別碼建立後不可修改。${fallbackNote}</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", faction.id, { disabled: !isNew })}
       ${inputField("名稱", "name", faction.name)}
@@ -1499,8 +1509,18 @@ export function openFactionEditor(faction, isNew) {
  * @param {boolean} isNew
  */
 export function openRaceEditor(race, isNew) {
+    const doc = state.doc;
+    const fallbackId = doc?.fallbacks.race;
+    const fallbackName =
+        doc?.races.find((item) => item.id === fallbackId)?.name ??
+        fallbackId ??
+        "預設種族";
+    const fallbackNote =
+        !isNew && race.id === fallbackId
+            ? "<br>此種族目前是 fallback 預設歸屬，識別碼可在 data/fallbacks.json 設定。"
+            : "";
     const html = `
-    <p class="dialog__hint">種族決定人物卡片的配色與圖例。刪除仍有人員所屬的種族時，那些人會自動改歸「未知」。</p>
+    <p class="dialog__hint">種族決定人物卡片的配色與圖例。刪除仍有人員所屬的種族時，那些人會自動改歸「${esc(fallbackName)}」。識別碼建立後不可修改。${fallbackNote}</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", race.id, { disabled: !isNew })}
       ${inputField("名稱", "name", race.name)}

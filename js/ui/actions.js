@@ -5,8 +5,6 @@
  */
 import {
     DEFAULT_PANEL_COLORS,
-    FALLBACK_FACTION,
-    FALLBACK_RACE,
     NODE_H,
     NODE_W,
 } from "../core/constants.js";
@@ -31,12 +29,14 @@ export function openAddNode() {
         "NEW",
         doc.nodes.map((node) => node.id),
     );
-    const faction = doc.factions.some((item) => item.id === FALLBACK_FACTION)
-        ? FALLBACK_FACTION
-        : (doc.factions[0]?.id ?? FALLBACK_FACTION);
-    const race = doc.races.some((item) => item.id === FALLBACK_RACE)
-        ? FALLBACK_RACE
-        : (doc.races[0]?.id ?? FALLBACK_RACE);
+    const fallbackFactionId = doc.fallbacks.faction;
+    const fallbackRaceId = doc.fallbacks.race;
+    const faction = doc.factions.some((item) => item.id === fallbackFactionId)
+        ? fallbackFactionId
+        : (doc.factions[0]?.id ?? fallbackFactionId);
+    const race = doc.races.some((item) => item.id === fallbackRaceId)
+        ? fallbackRaceId
+        : (doc.races[0]?.id ?? fallbackRaceId);
     openNodeEditor(
         {
             id,
@@ -166,16 +166,17 @@ export function deletePanelWithConfirm(panel) {
 export function deleteFactionWithConfirm(faction) {
     const doc = state.doc;
     if (!doc) return;
-    if (faction.id === FALLBACK_FACTION) {
-        showToast("「中立」是刪除時的預設歸屬，不能刪除");
+    const fallbackId = doc.fallbacks.faction;
+    const fallback =
+        doc.factions.find((item) => item.id === fallbackId)?.name ??
+        fallbackId;
+    if (faction.id === fallbackId) {
+        showToast(`「${fallback}」是刪除時的預設歸屬，不能刪除`);
         return;
     }
     const affected = doc.nodes.filter(
         (node) => node.faction === faction.id,
     ).length;
-    const fallback =
-        doc.factions.find((item) => item.id === FALLBACK_FACTION)?.name ??
-        "中立";
     const note = affected
         ? `\n\n目前有 ${affected} 位成員屬於這個陣營，刪除後會改歸「${fallback}」。`
         : "\n\n目前沒有成員屬於這個陣營。";
@@ -190,13 +191,14 @@ export function deleteFactionWithConfirm(faction) {
 export function deleteRaceWithConfirm(race) {
     const doc = state.doc;
     if (!doc) return;
-    if (race.id === FALLBACK_RACE) {
-        showToast("「未知」是刪除時的預設歸屬，不能刪除");
+    const fallbackId = doc.fallbacks.race;
+    const fallback =
+        doc.races.find((item) => item.id === fallbackId)?.name ?? fallbackId;
+    if (race.id === fallbackId) {
+        showToast(`「${fallback}」是刪除時的預設歸屬，不能刪除`);
         return;
     }
     const affected = doc.nodes.filter((node) => node.race === race.id).length;
-    const fallback =
-        doc.races.find((item) => item.id === FALLBACK_RACE)?.name ?? "未知";
     const note = affected
         ? `\n\n目前有 ${affected} 位成員屬於這個種族，刪除後會改歸「${fallback}」。`
         : "\n\n目前沒有成員屬於這個種族。";

@@ -16,6 +16,7 @@ import {
 } from './geometry.js';
 import { esc } from '../core/html.js';
 import { hasImageFailed, imageSrc, markImageFailed } from '../core/images.js';
+import { fallbackRaceOf } from '../data/model.js';
 
 /** @typedef {import('../core/types.js').CharacterNode} CharacterNode */
 /** @typedef {import('../core/types.js').GraphState} GraphState */
@@ -300,6 +301,7 @@ export class GraphView {
     const nodeById = Object.fromEntries(doc.nodes.map((node) => [node.id, node]));
     /** @type {Record<string, Race | undefined>} */
     const raceById = Object.fromEntries(doc.races.map((race) => [race.id, race]));
+    const fallbackRace = fallbackRaceOf(doc);
     const focus = selectedId;
     const linkedNodes = new Set();
     const focusEdges = new Set();
@@ -423,7 +425,7 @@ export class GraphView {
 
     const nodesHtml = doc.nodes
       .map((node) => {
-        const race = raceById[node.race] || raceById.unknown;
+        const race = raceById[node.race] || fallbackRace;
         const colors = race?.colors || { fill: '#e5e9ed', stroke: '#788592', text: '#3c4853' };
         const fill = colors.fill;
         const dim = nodeIsDim(node);

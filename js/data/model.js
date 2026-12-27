@@ -4,8 +4,6 @@
  * never mutate the current document in place.
  */
 import {
-  FALLBACK_FACTION,
-  FALLBACK_RACE,
   MAP_H,
   MAP_W,
   NODE_H,
@@ -473,6 +471,7 @@ function assertRace(race) {
  */
 export const DOCUMENT_DATA_FILES = [
   { key: 'document', file: 'document.json', array: false },
+  { key: 'fallbacks', file: 'fallbacks.json', array: false },
   { key: 'years', file: 'years.json', array: true },
   { key: 'factions', file: 'factions.json', array: true },
   { key: 'races', file: 'races.json', array: true },
@@ -496,6 +495,7 @@ export function combineDocument(parts) {
     factions: parts.factions,
     races: parts.races,
     relationColors: meta.relationColors,
+    fallbacks: parts.fallbacks,
     years: parts.years,
   });
 }
@@ -511,6 +511,7 @@ export function splitDocument(doc) {
       schemaVersion: doc.schemaVersion,
       relationColors: doc.relationColors,
     },
+    fallbacks: doc.fallbacks,
     years: doc.years ?? [],
     factions: doc.factions,
     races: doc.races,
@@ -539,6 +540,13 @@ export function validateDocument(doc) {
     return '文件缺少 factions 或 races 陣列';
   }
   if (!isRecord(doc.relationColors)) return '文件缺少 relationColors 設定';
+  if (!isRecord(doc.fallbacks)) return '文件缺少 fallbacks 設定';
+  if (
+    !ID_PATTERN.test(doc.fallbacks.faction ?? '') ||
+    !ID_PATTERN.test(doc.fallbacks.race ?? '')
+  ) {
+    return 'fallbacks 設定格式錯誤：需要有效的陣營與種族識別碼';
+  }
 
   const years = doc.years === undefined ? [] : doc.years;
   if (!Array.isArray(years)) return '文件的 years 必須是陣列';
@@ -584,7 +592,9 @@ export function validateDocument(doc) {
     factionIds.add(faction.id);
     factionNames.add(faction.name);
   }
-  if (!factionIds.has(FALLBACK_FACTION)) return '文件必須保留 neutral（中立）陣營';
+  if (!factionIds.has(doc.fallbacks.faction)) {
+    return `文件必須保留 fallback 陣營：${doc.fallbacks.faction}`;
+  }
 
   const raceIds = new Set();
   const raceNames = new Set();
@@ -598,7 +608,9 @@ export function validateDocument(doc) {
     raceIds.add(race.id);
     raceNames.add(race.name);
   }
-  if (!raceIds.has(FALLBACK_RACE)) return '文件必須保留 unknown（未知）種族';
+  if (!raceIds.has(doc.fallbacks.race)) {
+    return `文件必須保留 fallback 種族：${doc.fallbacks.race}`;
+  }
 
   const nodeIds = new Set();
   for (const node of doc.nodes) {
@@ -700,6 +712,26 @@ export function validateDocument(doc) {
  */
 export function relatedEdges(doc, nodeId) {
   return doc.edges.filter((edge) => edge.from === nodeId || edge.to === nodeId);
+}
+
+/**
+ * The faction entry configured as the delete/missing fallback.
+ * @param {KingdomDocument} doc
+ * @returns {Faction | undefined}
+ */
+export function fallbackFactionOf(doc) {
+  const id = doc.fallbacks?.faction;
+  return doc.factions.find((faction) => faction.id === id);
+}
+
+/**
+ * The race entry configured as the delete/missing fallback.
+ * @param {KingdomDocument} doc
+ * @returns {Race | undefined}
+ */
+export function fallbackRaceOf(doc) {
+  const id = doc.fallbacks?.race;
+  return doc.races.find((race) => race.id === id);
 }
 
 /* ------------------------- Year resolution helpers ------------------------ */
@@ -1326,22 +1358,27 @@ export function replaceFaction(doc, factionId, nextFaction) {
  * @returns {KingdomDocument}
  */
 export function deleteFaction(doc, factionId) {
-  if (factionId === FALLBACK_FACTION) throw new Error('「中立」是刪除時的預設歸屬，不能刪除');
+  const fallbackId = doc.fallbacks.faction;
+  if (factionId === fallbackId) {
+    const fallbackName =
+      doc.factions.find((item) => item.id === fallbackId)?.name ?? fallbackId;
+    throw new Error(`「${fallbackName}」是刪除時的預設歸屬，不能刪除`);
+  }
   const next = clone(doc);
   next.nodes = next.nodes.map((node) => {
     const copy = { ...node };
-    if (copy.faction === factionId) copy.faction = FALLBACK_FACTION;
+    if (copy.faction === factionId) copy.faction = fallbackId;
     if (copy.timeline) {
       copy.timeline = copy.timeline.map((change) =>
         change.faction === factionId
-          ? { ...change, faction: FALLBACK_FACTION }
+          ? { ...change, faction: fallbackId }
           : change,
       );
     }
     if (copy.personalYears) {
       copy.personalYears = copy.personalYears.map((entry) =>
         entry.faction === factionId
-          ? { ...entry, faction: FALLBACK_FACTION }
+          ? { ...entry, faction: fallbackId }
           : entry,
       );
     }
@@ -1394,10 +1431,15 @@ export function replaceRace(doc, raceId, nextRace) {
  * @returns {KingdomDocument}
  */
 export function deleteRace(doc, raceId) {
-  if (raceId === FALLBACK_RACE) throw new Error('「未知」是刪除時的預設歸屬，不能刪除');
+  const fallbackId = doc.fallbacks.race;
+  if (raceId === fallbackId) {
+    const fallbackName =
+      doc.races.find((item) => item.id === fallbackId)?.name ?? fallbackId;
+    throw new Error(`「${fallbackName}」是刪除時的預設歸屬，不能刪除`);
+  }
   const next = clone(doc);
   next.nodes = next.nodes.map((node) =>
-    node.race === raceId ? { ...node, race: FALLBACK_RACE } : node,
+    node.race === raceId ? { ...node, race: fallbackId } : node,
   );
   next.races = next.races.filter((item) => item.id !== raceId);
   return next;

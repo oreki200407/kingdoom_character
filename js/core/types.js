@@ -155,6 +155,15 @@
  */
 
 /**
+ * Fallback ownership ids configured in data/fallbacks.json. Deleting a
+ * faction or race reassigns affected characters to these ids, and both ids
+ * must exist in the document.
+ * @typedef {Object} Fallbacks
+ * @property {string} faction
+ * @property {string} race
+ */
+
+/**
  * @typedef {Object} KingdomDocument
  * @property {number} schemaVersion
  * @property {CharacterNode[]} nodes
@@ -163,12 +172,13 @@
  * @property {Faction[]} factions
  * @property {Race[]} races
  * @property {RelationColors} relationColors
+ * @property {Fallbacks} fallbacks Fallback faction/race ids (from data/fallbacks.json)
  * @property {StoryYear[]} [years] Global timeline years in chronological order (at least one required)
  */
 
 /**
  * Keys of the per-topic JSON files under `data/` combined at startup.
- * @typedef {"document" | "years" | "factions" | "races" | "panels" | "nodes" | "edges"} DocumentPartKey
+ * @typedef {"document" | "fallbacks" | "years" | "factions" | "races" | "panels" | "nodes" | "edges"} DocumentPartKey
  */
 
 /**

@@ -14,7 +14,6 @@ import {
 import {
     DEFAULT_FACTION_COLORS,
     DEFAULT_RACE_COLORS,
-    FALLBACK_FACTION,
 } from "../core/constants.js";
 import { dom } from "../core/dom.js";
 import {
@@ -121,7 +120,7 @@ function managerView(kind, doc) {
           <div class="manager-row__title">${swatch(faction.colors.fill, faction.colors.stroke)}${esc(faction.name)} <span class="manager-row__id">${esc(faction.id)}</span></div>
           <div class="manager-row__meta">${viewNodes.filter((node) => node.faction === faction.id).length} 位成員</div>
         </div>
-        ${actions(faction.id, faction.name, { deletable: faction.id !== FALLBACK_FACTION })}
+        ${actions(faction.id, faction.name, { deletable: faction.id !== doc.fallbacks.faction })}
       </div>`,
                 )
                 .join(""),
@@ -139,7 +138,7 @@ function managerView(kind, doc) {
             <div class="manager-row__title">${swatch(race.colors.fill, race.colors.stroke)}${esc(race.name)} <span class="manager-row__id">${esc(race.id)}</span></div>
             <div class="manager-row__meta">${viewNodes.filter((node) => node.race === race.id).length} 位成員</div>
           </div>
-          ${actions(race.id, race.name)}
+          ${actions(race.id, race.name, { deletable: race.id !== doc.fallbacks.race })}
         </div>`;
                 })
                 .join(""),

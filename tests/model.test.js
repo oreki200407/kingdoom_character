@@ -99,6 +99,7 @@ function makeDoc() {
             conflict: "#c43b3b",
             identity: "#8a83d5",
         },
+        fallbacks: { faction: "neutral", race: "unknown" },
         years: [{ id: "base", era: "聖曆", year: 1827 }],
     };
 }
@@ -181,12 +182,23 @@ test("validateDocument rejects non-object and wrong top-level shapes", () => {
     const noRelationColors = makeDoc();
     noRelationColors.relationColors = null;
     assert.match(model.validateDocument(noRelationColors), /缺少 relationColors 設定/);
+
+    const noFallbacks = makeDoc();
+    delete noFallbacks.fallbacks;
+    assert.match(model.validateDocument(noFallbacks), /缺少 fallbacks 設定/);
+
+    const badFallbacks = makeDoc();
+    badFallbacks.fallbacks = { faction: "bad id!", race: "unknown" };
+    assert.match(model.validateDocument(badFallbacks), /fallbacks 設定格式錯誤/);
 });
 
 test("validateDocument rejects invalid factions", () => {
     const noNeutral = makeDoc();
     noNeutral.factions = noNeutral.factions.filter((item) => item.id !== "neutral");
-    assert.match(model.validateDocument(noNeutral), /必須保留 neutral/);
+    assert.match(
+        model.validateDocument(noNeutral),
+        /必須保留 fallback 陣營：neutral/,
+    );
 
     const dupId = makeDoc();
     dupId.factions.push({ id: "f1", name: "別名", colors: { ...COLORS } });
@@ -212,7 +224,10 @@ test("validateDocument rejects invalid factions", () => {
 test("validateDocument rejects invalid races", () => {
     const noUnknown = makeDoc();
     noUnknown.races = noUnknown.races.filter((item) => item.id !== "unknown");
-    assert.match(model.validateDocument(noUnknown), /必須保留 unknown/);
+    assert.match(
+        model.validateDocument(noUnknown),
+        /必須保留 fallback 種族：unknown/,
+    );
 
     const dupId = makeDoc();
     dupId.races.push({ id: "r1", name: "別名", colors: { ...COLORS } });
@@ -2197,4 +2212,37 @@ test("resolveProfileNode prefers global rewrites only when the years match", () 
         model.resolveProfileNode(doc, hiddenNode, "y3", "py1").status,
         "present",
     );
+});
+
+test("fallback ids come from doc.fallbacks and can point at other entries", () => {
+    const doc = makeDoc();
+    assert.equal(model.fallbackFactionOf(doc)?.id, "neutral");
+    assert.equal(model.fallbackRaceOf(doc)?.id, "unknown");
+
+    doc.fallbacks = { faction: "f1", race: "r1" };
+    assert.equal(model.validateDocument(doc), null);
+    assert.equal(model.fallbackFactionOf(doc)?.name, "陣營一");
+    assert.equal(model.fallbackRaceOf(doc)?.name, "種族一");
+    assert.throws(
+        () => model.deleteFaction(doc, "f1"),
+        /「陣營一」是刪除時的預設歸屬/,
+    );
+    assert.throws(
+        () => model.deleteRace(doc, "r1"),
+        /「種族一」是刪除時的預設歸屬/,
+    );
+
+    const afterFaction = model.deleteFaction(doc, "neutral");
+    assert.deepEqual(
+        afterFaction.nodes.map((node) => node.faction),
+        ["f1", "f1", "f1"],
+    );
+    assert.equal(model.validateDocument(afterFaction), null);
+
+    const afterRace = model.deleteRace(doc, "unknown");
+    assert.deepEqual(
+        afterRace.nodes.map((node) => node.race),
+        ["r1", "r1", "r1"],
+    );
+    assert.equal(model.validateDocument(afterRace), null);
 });

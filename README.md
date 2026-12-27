@@ -31,17 +31,18 @@
 
 ## 資料放在哪裡
 
-資料都在 `data/`，全部是純文字 JSON，沒有二進位格式。網站啟動時會把這七個檔案合併成一份文件（`KingdomDocument`，也就是以前 `modification.json` 的內容）。
+資料都在 `data/`，全部是純文字 JSON，沒有二進位格式。網站啟動時會把這八個檔案合併成一份文件（`KingdomDocument`，也就是以前 `modification.json` 的內容）。
 
-| 檔案                  | 內容                                          |
-| --------------------- | --------------------------------------------- |
-| `data/document.json`  | 文件版本（`schemaVersion`）與關係類型顏色     |
-| `data/nodes.json`     | 人物                                          |
-| `data/edges.json`     | 人物之間的關係連線                            |
-| `data/years.json`     | 年份                                          |
-| `data/panels.json`    | 陣營方框                                      |
-| `data/factions.json`  | 陣營                                          |
-| `data/races.json`     | 種族                                          |
+| 檔案                   | 內容                                          |
+| ---------------------- | --------------------------------------------- |
+| `data/document.json`   | 文件版本（`schemaVersion`）與關係類型顏色     |
+| `data/fallbacks.json`  | 刪除時改歸的 fallback 陣營／種族識別碼        |
+| `data/nodes.json`      | 人物                                          |
+| `data/edges.json`      | 人物之間的關係連線                            |
+| `data/years.json`      | 全局年份                                      |
+| `data/panels.json`     | 陣營方框                                      |
+| `data/factions.json`   | 陣營                                          |
+| `data/races.json`      | 種族                                          |
 
 想小幅手動修改文字或座標，直接編輯對應的 JSON 檔再重新整理就好。
 
@@ -52,7 +53,7 @@
 - **關係（`edges`）**：`id`、`from`／`to`（人物 ID）、`label`、`type`（`family`、`hierarchy`、`bond`、`deal`、`conflict`、`identity`）、`curve`、`both`，以及可選的自訂端點 `anchorFrom`／`anchorTo`。可選填 `fromYear`／`toYear` 限制關係存在的年份，並用 `timeline` 變更描述或類型。
 - **年份（`years`）**：全局年份 `{ id, era, year }`，依年份由早到晚排列且不可重複，至少要有一個年份。個人年份則存在各人物的 `personalYears` 中，與全局年份完全獨立。
 - **方框（`panels`）**：標題、副標、位置、大小與配色。
-- **陣營／種族（`factions`、`races`）**：`id`、`name`、`colors`（`fill`、`stroke`、`text`）；人物的 `faction`／`race` 參照這些 ID。`neutral`（中立）與 `unknown`（未知）為預設項，不可刪除。
+- **陣營／種族（`factions`、`races`）**：`id`、`name`、`colors`（`fill`、`stroke`、`text`）；人物的 `faction`／`race` 參照這些 ID。刪除時改歸的 fallback 陣營／種族識別碼由 `fallbacks.json` 設定（`{ faction, race }`，預設為 `neutral` 與 `unknown`），對應的項目不可刪除。
 - **`relationColors`**：六種關係類型的線條顏色（`#RRGGBB`）。
 
 更完整的欄位定義見 `js/core/types.js` 的 JSDoc 型別，驗證規則在 `js/data/model.js`。
@@ -105,7 +106,7 @@ js/core/                 共用基礎：常數、型別、狀態、DOM 參照、
 js/data/                 資料模型、localStorage 草稿、store
 js/views/                關係圖、世界地圖與繪圖計算
 js/ui/                   畫面繪製、資訊卡、對話框、表單、編輯器、列表、刪除確認
-data/                    網站資料（七個 JSON 檔）
+data/                    網站資料（八個 JSON 檔）
 public/                  世界地圖底圖、Logo 與人物圖片
 tools/split-data.mjs     npm run split 的指令碼
 tests/                   model／forms／images 的單元測試
