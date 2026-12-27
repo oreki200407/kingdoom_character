@@ -171,16 +171,16 @@ export function renderProfileCard() {
             <div class="link-item__head">
               <span class="link-item__arrow" style="color:${esc(color)}">${icon(arrowIcon)}</span>
               <button class="link-item__name" type="button" data-profile-action="select-node" data-node-id="${esc(otherId)}">${esc(other?.name ?? "未知角色")}</button>
-              <span class="link-item__type">${esc(edge.label)}</span>
-            </div>
-            ${
-                state.editMode
-                    ? `<div class="link-item__actions">
-              <button class="btn small" type="button" data-profile-action="edit-edge" data-edge-id="${esc(edge.id)}">編輯</button>
-              <button class="btn small danger" type="button" data-profile-action="delete-edge" data-edge-id="${esc(edge.id)}" aria-label="刪除與${esc(other?.name ?? "未知角色")}的連線">刪除</button>
+              <span class="link-item__type" title="${esc(edge.label)}">${esc(edge.label)}</span>
+              ${
+                  state.editMode
+                      ? `<div class="link-item__actions">
+              <button class="btn small" type="button" data-profile-action="edit-edge" data-edge-id="${esc(edge.id)}" aria-label="編輯與${esc(other?.name ?? "未知角色")}的連線" title="編輯連線">${icon("edit")}</button>
+              <button class="btn small danger" type="button" data-profile-action="delete-edge" data-edge-id="${esc(edge.id)}" aria-label="刪除與${esc(other?.name ?? "未知角色")}的連線" title="刪除連線">${icon("delete")}</button>
             </div>`
-                    : ""
-            }
+                      : ""
+              }
+            </div>
           </div>`;
         })
         .join("");
