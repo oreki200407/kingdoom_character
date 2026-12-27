@@ -353,7 +353,7 @@ function imageCardHtml(cardId, doc, data) {
         <button class="btn small danger" type="button" data-remove-image>移除</button>
       </div>
       <div class="form-grid">
-        ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "例如：tim-1827.png" })}
+        ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "例如：tim-1827.webp" })}
         ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "例如：tim-1827.png" })}
         <div class="form-field timeline-card__actions">
           <button class="btn small" type="button" data-preview-image="${esc(cardId)}">預覽此年份照片</button>

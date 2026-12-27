@@ -82,8 +82,8 @@
         "era": "聖曆",
         "year": 1827,
         "globalYearId": "year-1827",
-        "image": "./public/character/avatar/raymond_1827.webp",
-        "fullBodyImage": "./public/character/full_body/raymond_1827.png"
+        "image": "./public/character/avatar/raymond-1827.webp",
+        "fullBodyImage": "./public/character/full_body/raymond-1827.png"
       }
     ]
   },
@@ -205,16 +205,16 @@
         "id": "im2",
         "era": "聖曆",
         "year": 1818,
-        "image": "./public/character/avatar/tim_1818.webp",
-        "fullBodyImage": "./public/character/full_body/tim_1818.png"
+        "image": "./public/character/avatar/tim-1818.webp",
+        "fullBodyImage": "./public/character/full_body/tim-1818.png"
       },
       {
         "id": "im1",
         "era": "聖曆",
         "year": 1827,
         "globalYearId": "year-1827",
-        "image": "./public/character/avatar/tim_1827.webp",
-        "fullBodyImage": "./public/character/full_body/tim_1827.png"
+        "image": "./public/character/avatar/tim-1827.webp",
+        "fullBodyImage": "./public/character/full_body/tim-1827.png"
       }
     ]
   },
@@ -356,16 +356,16 @@
         "id": "im2",
         "era": "聖曆",
         "year": 1821,
-        "image": "./public/character/avatar/howard_1821.webp",
-        "fullBodyImage": "./public/character/full_body/howard_1821.png"
+        "image": "./public/character/avatar/howard-1821.webp",
+        "fullBodyImage": "./public/character/full_body/howard-1821.png"
       },
       {
         "id": "im1",
         "era": "聖曆",
         "year": 1827,
         "globalYearId": "year-1827",
-        "image": "./public/character/avatar/howard_1827.webp",
-        "fullBodyImage": "./public/character/full_body/howard_1827.png"
+        "image": "./public/character/avatar/howard-1827.webp",
+        "fullBodyImage": "./public/character/full_body/howard-1827.png"
       }
     ]
   },
