@@ -34,7 +34,7 @@
     "x": 392.1,
     "y": 384.1,
     "note": "邊境偵察團團長。奉沃爾特之命調查克里格人，也曾招攬密語人合作。",
-    "image": "./public/character/avatar/raymond.webp",
+    "image": "./public/character/avatar/raymond_1827.webp",
     "fullBodyImage": "./public/character/full_body/raymond_1827.png",
     "mapX": 564.7,
     "mapY": 761
@@ -86,10 +86,20 @@
     "x": 1081.5,
     "y": 743.9,
     "note": "故事主角。沃爾特之子、安娜的弟弟；先被派往西北部礦坑，後來與霍華德、弗雷迪、亞絲翠等人建立關係。目標是通過測試並加入精英騎士團。",
-    "image": "./public/character/avatar/tim.webp",
+    "image": "./public/character/avatar/tim_1827.webp",
     "fullBodyImage": "./public/character/full_body/tim_1827.png",
     "mapX": 648,
-    "mapY": 393
+    "mapY": 393,
+    "personalYears": [
+      {
+        "id": "py1",
+        "era": "聖曆",
+        "year": 1818,
+        "note": "故事主角。沃爾特之子、安娜的弟弟。剛經歷母親被殺害的悲劇。",
+        "image": "./public/character/avatar/tim_1818.webp",
+        "fullBodyImage": "./public/character/full_body/tim_1818.png"
+      }
+    ]
   },
   {
     "id": "KC",
@@ -151,11 +161,21 @@
     "race": "krieger",
     "x": 1234.3,
     "y": 1189.2,
-    "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他；與諾娃、斯圖爾、維克等人有過往關係。",
-    "image": "./public/character/avatar/howard.webp",
+    "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他。與諾娃、斯圖爾、維克等人有過往關係。",
+    "image": "./public/character/avatar/howard_1827.webp",
     "fullBodyImage": "./public/character/full_body/howard_1827.png",
     "mapX": 527.4,
-    "mapY": 761.1
+    "mapY": 761.1,
+    "personalYears": [
+      {
+        "id": "py1",
+        "era": "聖曆",
+        "year": 1821,
+        "note": "鐵匠鋪主人、曾上過戰場的克里格人。與諾娃、斯圖爾、維克等人有過往關係。",
+        "image": "./public/character/avatar/howard_1821.webp",
+        "fullBodyImage": "./public/character/full_body/howard_1821.png"
+      }
+    ]
   },
   {
     "id": "LJ",

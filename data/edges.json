@@ -142,7 +142,7 @@
     "to": "TM",
     "label": "第二場測試對手",
     "type": "conflict",
-    "curve": 11.1,
+    "curve": -12,
     "both": true
   },
   {
