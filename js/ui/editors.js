@@ -995,16 +995,6 @@ export function openNodeEditor(node, isNew) {
       </div>`,
     )}
     ${formSection(
-        "各年份變動",
-        `<p class="dialog__hint">${NODE_CHANGES_HINT}</p>
-      <p class="dialog__hint" id="change-empty">目前沒有年份變動，請新增一筆。</p>
-      <div class="timeline-cards" id="node-change-cards">${changeCardsHtml}</div>
-      <div class="form-field--full timeline-section__actions">
-        <button class="btn" type="button" id="add-change-btn">${icon("add")}新增年份變動</button>
-        <button class="btn" type="button" id="open-add-year">${icon("add")}新增全域年份</button>
-      </div>`,
-    )}
-    ${formSection(
         "圖片",
         `<p class="dialog__hint">${NODE_IMAGES_HINT}</p>
       <p class="dialog__hint" id="image-empty">目前沒有圖片組，請新增一組。</p>
@@ -1014,8 +1004,17 @@ export function openNodeEditor(node, isNew) {
       </div>`,
     )}
     ${formSection(
-        "各年份預覽",
-        `<p class="dialog__hint">依上方年份變動與圖片設定即時推算各年份狀態；清單來自全域年份與自訂年份，並自動標記哪些年份屬於全域年份。</p>
+        "各年份變動",
+        `<p class="dialog__hint">${NODE_CHANGES_HINT}</p>
+      <p class="dialog__hint" id="change-empty">目前沒有年份變動，請新增一筆。</p>
+      <div class="timeline-cards" id="node-change-cards">${changeCardsHtml}</div>
+      <div class="form-field--full timeline-section__actions">
+        <button class="btn" type="button" id="add-change-btn">${icon("add")}新增年份變動</button>
+        <button class="btn" type="button" id="open-add-year">${icon("add")}新增全域年份</button>
+      </div>
+      ${formSubsection(
+          "各年份預覽",
+          `<p class="dialog__hint">依年份變動與圖片設定即時推算各年份狀態；清單來自全域年份與自訂年份，並自動標記哪些年份屬於全域年份。</p>
       <div class="year-preview-wrap">
         <table class="year-preview-table">
           <thead>
@@ -1024,7 +1023,8 @@ export function openNodeEditor(node, isNew) {
           <tbody id="node-year-preview-body"></tbody>
         </table>
       </div>`,
-        { open: false },
+          { open: false },
+      )}`,
     )}
     ${formSection(
         "關係圖",
