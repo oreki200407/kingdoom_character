@@ -678,10 +678,9 @@ body.dark .race-swatch {
 
 .profile-card__head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   row-gap: 8px;
-  padding-right: 34px;
   min-width: 0;
 }
 
@@ -689,7 +688,7 @@ body.dark .race-swatch {
 .profile-card__name-row,
 .profile-card__role,
 .profile-card__year-row {
-  grid-column: 1;
+  grid-column: 2;
   min-width: 0;
 }
 
@@ -702,16 +701,34 @@ body.dark .race-swatch {
   margin: 0;
 }
 
-.profile-card__photo {
+.profile-card__photo-btn {
+  position: relative;
   display: block;
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1 / span 4;
   align-self: center;
+  flex: none;
+  margin-right: 14px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: zoom-in;
+  isolation: isolate;
+}
+
+.profile-card__photo-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.profile-card__photo {
+  display: block;
   width: 92px;
   height: 92px;
   aspect-ratio: 1 / 1;
   max-width: 100%;
-  margin-left: 14px;
   object-fit: cover;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -720,6 +737,32 @@ body.dark .race-swatch {
 
 .profile-card__photo--dead {
   filter: grayscale(1);
+}
+
+.profile-card__photo-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: rgba(9, 15, 23, 0.36);
+  color: #fff;
+  font-size: 26px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.profile-card__photo-btn:hover .profile-card__photo-icon,
+.profile-card__photo-btn:focus-visible .profile-card__photo-icon {
+  opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .profile-card__photo-icon {
+    opacity: 1;
+  }
 }
 
 .profile-card__name-row {
@@ -867,14 +910,6 @@ body.dark .race-swatch {
   min-width: 0;
 }
 
-.profile-card__photo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: none;
-  margin-top: 12px;
-}
-
 .profile-card__desc {
   margin: 14px 0 0;
   font-size: 13px;
@@ -884,11 +919,7 @@ body.dark .race-swatch {
   overflow-wrap: anywhere;
 }
 
-.profile-card__photo-actions + .profile-card__desc {
-  margin-top: 10px;
-}
-
-.profile-card__image-btn {
+.profile-card__edit-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -910,12 +941,19 @@ body.dark .race-swatch {
   transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
 
-.profile-card__image-btn > span {
+.profile-card__edit-btn > span {
   position: relative;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.profile-card__image-btn::before {
+.profile-card__edit-btn > span .icon {
+  font-size: 15px;
+}
+
+.profile-card__edit-btn::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -926,18 +964,18 @@ body.dark .race-swatch {
   animation: lbShine 3.5s ease-in-out infinite;
 }
 
-.profile-card__image-btn:hover {
+.profile-card__edit-btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.05) saturate(1.08);
   box-shadow: 0 9px 22px rgba(20, 184, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-.profile-card__image-btn:active {
+.profile-card__edit-btn:active {
   transform: translateY(0);
   filter: brightness(0.97);
 }
 
-.profile-card__image-btn:focus-visible {
+.profile-card__edit-btn:focus-visible {
   outline: 2px solid var(--focus-border);
   outline-offset: 2px;
 }
@@ -2171,14 +2209,13 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
     border-radius: 14px;
   }
 
-  .profile-card__head {
-    padding-right: 32px;
+  .profile-card__photo-btn {
+    margin-right: 12px;
   }
 
   .profile-card__photo {
     width: 76px;
     height: 76px;
-    margin-left: 12px;
   }
 
   .profile-card__name {

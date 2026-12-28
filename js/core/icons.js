@@ -24,6 +24,8 @@ const ICON_PATHS = {
     edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
     expand_more: "M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z",
     folder: "M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z",
+    expand_content:
+        "M5 19v-6h2v4h4v2H5Zm12-8V7h-4V5h6v6h-2Z",
     history:
         "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
     image:
@@ -52,7 +54,7 @@ const ICON_PATHS = {
 };
 
 /**
- * @typedef {"add" | "arrow_back" | "arrow_drop_down" | "arrow_forward" | "bolt" | "close" | "dark_mode" | "delete" | "download" | "drag_indicator" | "edit" | "expand_more" | "folder" | "history" | "image" | "info" | "layers" | "light_mode" | "list" | "location_on" | "map" | "menu_book" | "open_in_new" | "remove" | "share" | "smartphone" | "swap_horiz" | "warning"} IconName
+ * @typedef {"add" | "arrow_back" | "arrow_drop_down" | "arrow_forward" | "bolt" | "close" | "dark_mode" | "delete" | "download" | "drag_indicator" | "edit" | "expand_content" | "expand_more" | "folder" | "history" | "image" | "info" | "layers" | "light_mode" | "list" | "location_on" | "map" | "menu_book" | "open_in_new" | "remove" | "share" | "smartphone" | "swap_horiz" | "warning"} IconName
  */
 
 /**

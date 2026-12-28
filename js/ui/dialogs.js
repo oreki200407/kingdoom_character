@@ -1,8 +1,9 @@
 /**
  * Generic dialogs: the editor shell, the image preview modal, and the info
- * dialog. Also wires their static DOM listeners. A dialog may only be closed
- * via its header close button or its cancel/close buttons, never via Escape or
- * a backdrop click.
+ * dialog. Also wires their static DOM listeners. Editor dialogs only close via
+ * their header close button or their cancel/submit buttons, never via Escape
+ * or a backdrop click; read-only dialogs (image preview, info) also close on
+ * Escape or backdrop click.
  */
 import { dom } from "../core/dom.js";
 import { esc } from "../core/html.js";
@@ -271,6 +272,10 @@ function zoomPreviewAroundCenter(factor) {
 
 dom.previewDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
+    if (event.target === dom.previewDialog) {
+        dom.previewDialog.close();
+        return;
+    }
     if (event.target.closest("[data-preview-close]")) {
         dom.previewDialog.close();
         return;
@@ -470,9 +475,6 @@ function endPreviewPointer(event) {
 dom.previewStage.addEventListener("pointerup", endPreviewPointer);
 dom.previewStage.addEventListener("pointercancel", endPreviewPointer);
 
-dom.previewDialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-});
 dom.previewDialog.addEventListener("close", () => {
     previewSources = { avatar: "", fullbody: "" };
     dom.previewStage.innerHTML = "";
@@ -572,7 +574,8 @@ export function openEditor({
     };
     /** @param {Event} event */
     const handleCancel = (event) => {
-        // Dialogs only close via their X / 取消 buttons, never by Esc or backdrop.
+        // Editor dialogs only close via their X / 取消 buttons, never by Esc
+        // or a backdrop click.
         event.preventDefault();
     };
     dialog.addEventListener("click", handleClick);
@@ -662,6 +665,10 @@ dom.infoToggle.addEventListener("click", () => {
 
 dom.infoDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
+    if (event.target === dom.infoDialog) {
+        dom.infoDialog.close();
+        return;
+    }
     if (event.target.closest("[data-info-close]")) {
         dom.infoDialog.close();
         return;
@@ -694,8 +701,4 @@ dom.infoDialog.addEventListener("keydown", (event) => {
         event.preventDefault();
         showInfoPage(infoSlides.length - 1);
     }
-});
-
-dom.infoDialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
 });
