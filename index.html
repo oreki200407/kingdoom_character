@@ -599,7 +599,7 @@
                         <ul class="info-points">
                             <li><span class="info-points__icon"><span data-icon="info"></span></span>點人物開啟資訊卡；再點一次關閉</li>
                             <li><span class="info-points__icon"><span data-icon="arrow_forward"></span></span>點關係列的人物名稱可跳到對方</li>
-                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>資訊卡上方是個人年份分頁，獨立於全局年份</li>
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>資訊卡上方是自訂年份分頁，只影響卡片內容</li>
                             <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：鉛筆改連線、垃圾桶刪除</li>
                         </ul>
                     </section>
@@ -678,7 +678,7 @@
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="map"></span></span>
                             <div class="info-slide__text">
                                 <h3 class="info-slide__title" id="info-title-4">世界地圖</h3>
-                                <p class="info-slide__lead">與關係圖共用角色資訊卡與全局年份。</p>
+                                <p class="info-slide__lead">關係圖與地圖各自記住自己的全局年份；地圖資訊卡唯讀。</p>
                             </div>
                         </header>
                         <div class="info-figure" aria-hidden="true">
@@ -720,8 +720,8 @@
                                     <div class="ig-info-tile">
                                         <span class="ig-info-tile__icon"><span data-icon="delete"></span></span>
                                         <div>
-                                            <strong>從地圖移除</strong>
-                                            <span>清空座標，回到未定位清單</span>
+                                            <strong>刪除模式</strong>
+                                            <span>用左上角開關切換；點標記移出地圖，人物會保留</span>
                                         </div>
                                     </div>
                                 </div>
@@ -730,8 +730,8 @@
                         <ul class="info-points">
                             <li><span class="info-points__icon"><span data-icon="map"></span></span>縮小顯示種族色點，160% 以上變成圓形頭貼</li>
                             <li><span class="info-points__icon"><span data-icon="drag_indicator"></span></span>編輯模式：未定位人物 → 點地圖放置，拖曳微調</li>
-                            <li><span class="info-points__icon"><span data-icon="delete"></span></span>從地圖移除只清座標、保留人物</li>
-                            <li><span class="info-points__icon"><span data-icon="info"></span></span>沒有座標的人物不會出現在地圖上</li>
+                            <li><span class="info-points__icon"><span data-icon="delete"></span></span>刪除模式：點標記移出地圖，人物回到未定位清單</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>地圖資訊卡固定跟隨地圖的全局年份且唯讀</li>
                         </ul>
                     </section>
 
@@ -740,7 +740,7 @@
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="history"></span></span>
                             <div class="info-slide__text">
                                 <h3 class="info-slide__title" id="info-title-5">年份與時間線</h3>
-                                <p class="info-slide__lead">全局年份切換整個關係圖；個人年份只在角色資訊卡內切換。</p>
+                                <p class="info-slide__lead">關係圖與地圖各自切換全局年份；人物資料以「各年份變動」與年份圖片組管理。</p>
                             </div>
                         </header>
                         <div class="info-figure" aria-hidden="true">
@@ -753,7 +753,7 @@
                                 </div>
                                 <span class="ig-sync-link"><span data-icon="swap_horiz"></span></span>
                                 <div class="ig-sync-group">
-                                    <span class="ig-sync-label">角色資訊卡（個人年份）</span>
+                                    <span class="ig-sync-label">關係圖資訊卡（自訂年份）</span>
                                     <span class="ig-chip is-active">全局</span>
                                     <span class="ig-chip">1820</span>
                                     <span class="ig-chip">1835</span>
@@ -778,8 +778,8 @@
                                     <div class="ig-tl__card ig-tl__card--change">
                                         <span class="ig-step__icon"><span data-icon="edit"></span></span>
                                         <div>
-                                            <strong>自 1830 年起</strong>
-                                            <span>陣營・身分・介紹・照片可改變</span>
+                                            <strong>各年份變動</strong>
+                                            <span>陣營・身分・介紹可改變；圖片另以年份管理</span>
                                         </div>
                                     </div>
                                 </div>
@@ -815,10 +815,10 @@
                             </div>
                         </div>
                         <ul class="info-points">
-                            <li><span class="info-points__icon"><span data-icon="swap_horiz"></span></span>全局年份在左上角切換；個人年份在資訊卡上方選擇</li>
-                            <li><span class="info-points__icon"><span data-icon="info"></span></span>個人年份只改資訊卡，不會新增全局年份或影響圖面</li>
-                            <li><span class="info-points__icon"><span data-icon="history"></span></span>同年時，全局年份已改寫的欄位優先於個人年份</li>
-                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>全局年份變化自某年起改身分／陣營／介紹／照片，未填沿用預設</li>
+                            <li><span class="info-points__icon"><span data-icon="swap_horiz"></span></span>關係圖與地圖的全局年份各自獨立，在左上角切換</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>關係圖資訊卡可切自訂年份；地圖資訊卡固定跟隨地圖年份且唯讀</li>
+                            <li><span class="info-points__icon"><span data-icon="history"></span></span>各年份變動可選全域年份或自填年份；預設自動跟隨目前全域年份</li>
+                            <li><span class="info-points__icon"><span data-icon="image"></span></span>圖片依年份分組，缺圖時用最近年份，距離相同取較新</li>
                         </ul>
                     </section>
 
@@ -835,11 +835,11 @@
                                 <div class="ig-source">
                                     <div class="ig-field">
                                         <span>大頭貼</span>
-                                        <code>tim.png</code>
+                                        <code>tim-1827.webp</code>
                                     </div>
                                     <div class="ig-field">
                                         <span>全身照（三視圖）</span>
-                                        <code>tim.png</code>
+                                        <code>tim-1827.png</code>
                                     </div>
                                     <span class="ig-tag">只填檔名，自動補目錄</span>
                                     <span class="ig-soft">外部圖片填完整網址 https://…；留空＝不顯示</span>
@@ -878,7 +878,7 @@
                             </div>
                         </div>
                         <ul class="info-points">
-                            <li><span class="info-points__icon"><span data-icon="image"></span></span>大頭貼用於圖表、地圖 160%↑ 頭像與資訊卡</li>
+                            <li><span class="info-points__icon"><span data-icon="image"></span></span>圖片以年份分組；缺圖時取最近年份，同距離取較新</li>
                             <li><span class="info-points__icon"><span data-icon="folder"></span></span>全身照欄位同時放三視圖，存放在 full_body/</li>
                             <li><span class="info-points__icon"><span data-icon="remove"></span></span>欄位留空或找不到圖片時，只是不顯示圖片</li>
                             <li><span class="info-points__icon"><span data-icon="add"></span></span>全身照預覽：滾輪／雙指縮放、拖曳、雙擊放大</li>

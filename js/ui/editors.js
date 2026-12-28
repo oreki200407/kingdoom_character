@@ -33,14 +33,14 @@ import { state } from "../core/state.js";
 import { applyDoc } from "../data/store.js";
 import { deleteNodeWithConfirm } from "./actions.js";
 
-/** @typedef {import("../core/types.js").CharacterChange} CharacterChange */
+/** @typedef {import("../core/types.js").CharacterImageSet} CharacterImageSet */
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").CharacterStatus} CharacterStatus */
+/** @typedef {import("../core/types.js").CharacterYearChange} CharacterYearChange */
 /** @typedef {import("../core/types.js").EdgeChange} EdgeChange */
 /** @typedef {import("../core/types.js").Faction} Faction */
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("../core/types.js").Panel} Panel */
-/** @typedef {import("../core/types.js").PersonalYearChange} PersonalYearChange */
 /** @typedef {import("../core/types.js").Race} Race */
 /** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
 /** @typedef {import("../core/types.js").StoryYear} StoryYear */
@@ -85,6 +85,7 @@ function yearOrderOf(doc) {
 /**
  * Rebuilds every timeline card's year <select> from the current document
  * years while keeping the selected value, then sorts cards chronologically.
+ * Used by the edge editor.
  * @param {HTMLFormElement} form
  * @param {KingdomDocument} doc
  */
@@ -145,7 +146,7 @@ function nextUnusedYearId(doc, form) {
     );
     const years = doc.years ?? [];
     const activeIndex = years.findIndex(
-        (year) => year.id === state.activeYearId,
+        (year) => year.id === state.graphYearId,
     );
     const start = Math.max(activeIndex, 0);
     const ordered = [...years.slice(start), ...years.slice(0, start)];
@@ -171,58 +172,6 @@ function syncTimelineChrome(form, doc) {
 }
 
 /**
- * @param {string} cardId
- * @param {string} field
- * @returns {string}
- */
-function personalFieldName(cardId, field) {
-    return `py_${cardId}_${field}`;
-}
-
-/**
- * @param {HTMLFormElement} form
- * @returns {string[]}
- */
-function usedPersonalIds(form) {
-    return Array.from(form.querySelectorAll("[data-personal-card]"))
-        .map((card) =>
-            card instanceof HTMLElement ? (card.dataset.personalId ?? "") : "",
-        )
-        .filter(Boolean);
-}
-
-/**
- * @param {HTMLFormElement} form
- */
-function sortPersonalCards(form) {
-    const container = form.querySelector("#node-personal-cards");
-    if (!(container instanceof HTMLElement)) return;
-    const cards = Array.from(
-        container.querySelectorAll("[data-personal-card]"),
-    );
-    /** @param {Element} card */
-    const yearOf = (card) => {
-        const input = card.querySelector("[data-personal-year]");
-        const raw = input instanceof HTMLInputElement ? input.value.trim() : "";
-        const value = Number(raw);
-        return raw !== "" && Number.isInteger(value)
-            ? value
-            : Number.MAX_SAFE_INTEGER;
-    };
-    cards.sort((a, b) => yearOf(a) - yearOf(b));
-    for (const card of cards) container.appendChild(card);
-}
-
-/**
- * @param {HTMLFormElement} form
- */
-function syncPersonalChrome(form) {
-    const count = form.querySelectorAll("[data-personal-card]").length;
-    const empty = form.querySelector("#personal-year-empty");
-    if (empty instanceof HTMLElement) empty.hidden = count > 0;
-}
-
-/**
  * @param {HTMLFormElement} form
  * @param {string} name
  * @returns {{ value: number | undefined, invalid: boolean }}
@@ -237,6 +186,18 @@ function readIntegerField(form, name) {
     return Number.isInteger(value)
         ? { value, invalid: false }
         : { value: undefined, invalid: true };
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {string} name
+ * @returns {string}
+ */
+function formString(form, name) {
+    const element = /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} */ (
+        form.querySelector(`[name="${name}"]`)
+    );
+    return element ? element.value.trim() : "";
 }
 
 /**
@@ -277,65 +238,101 @@ function formSubsection(title, body, options = {}) {
 
 /* ------------------------------- Node editor ------------------------------ */
 
-const TIMELINE_HINT =
-    "只記錄有改變的全局年份：每個變更點自該年份起生效，沒填的欄位沿用上一個變更點或年份預設值。種族、姓名與座標不隨年份改變。";
+const NODE_CHANGES_HINT =
+    "以年份為主體：每筆可選擇全域年份或自訂年號／年份，陣營需明確選擇；年齡、身分與介紹留空時沿用前一個設定。清單中離目前全域年份最近的一筆會自動標記為「預設」，作為其他年份的底稿；切換全域年份時「預設」也會跟著移動。種族、姓名與座標不隨年份改變。";
+
+const NODE_IMAGES_HINT =
+    "圖片與年份變動分開管理：每組自行填寫年份與大頭貼／全身照。某年份沒有圖片時，使用離該年最近的一組，距離相同時取較新的那組。只填檔名時，大頭貼自動補上 ./public/character/avatar/，全身照（三視圖）補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則該欄不顯示圖片。";
+
+/**
+ * @param {string} cardId
+ * @param {string} field
+ * @returns {string}
+ */
+function changeFieldName(cardId, field) {
+    return `ch_${cardId}_${field}`;
+}
+
+/**
+ * @param {string} cardId
+ * @param {string} field
+ * @returns {string}
+ */
+function imageSetFieldName(cardId, field) {
+    return `im_${cardId}_${field}`;
+}
+
+/**
+ * @param {KingdomDocument} doc
+ * @param {string} selectedValue
+ * @returns {string}
+ */
+function yearSourceOptions(doc, selectedValue) {
+    return [
+        `<option value="custom"${selectedValue === "custom" ? " selected" : ""}>自訂年份</option>`,
+        ...(doc.years ?? []).map(
+            (year) =>
+                `<option value="${esc(year.id)}"${year.id === selectedValue ? " selected" : ""}>全域：${esc(model.yearLabelFull(year))}</option>`,
+        ),
+    ].join("");
+}
+
+/**
+ * Shared year picker header for change cards and image cards.
+ * @param {(name: string) => string} fieldName
+ * @param {KingdomDocument} doc
+ * @param {{ era: string, year: number, globalYearId?: string }} data
+ * @returns {string}
+ */
+function yearSourceHeadHtml(fieldName, doc, data) {
+    const source = data.globalYearId ? data.globalYearId : "custom";
+    const custom = source === "custom";
+    return `<label class="timeline-card__from">年份
+          <select name="${fieldName("source")}" data-year-source aria-label="年份來源">${yearSourceOptions(doc, source)}</select>
+        </label>
+        <span class="timeline-card__custom-year" data-custom-year-fields${custom ? "" : " hidden"}>
+          <input name="${fieldName("era")}" data-year-era value="${esc(data.era)}" placeholder="年號" aria-label="年號"${custom ? "" : " disabled"}>
+          <input name="${fieldName("year")}" data-year-number type="number" step="1" value="${esc(data.year)}" placeholder="年份" aria-label="年份"${custom ? "" : " disabled"}>
+        </span>
+        <span class="timeline-card__badge" data-default-badge hidden>預設</span>`;
+}
 
 /**
  * @param {string} cardId
  * @param {KingdomDocument} doc
- * @param {Partial<CharacterChange> & { from: string }} data
+ * @param {CharacterYearChange} data
  * @param {[string, string][]} factions
- * @param {string} baseFactionName
  * @returns {string}
  */
-function timelineCardHtml(cardId, doc, data, factions, baseFactionName) {
+function changeCardHtml(cardId, doc, data, factions) {
     /** @param {string} name */
-    const field = (name) => timelineFieldName(cardId, name);
+    const field = (name) => changeFieldName(cardId, name);
     const hiddenValue =
         data.hidden === true
             ? "hidden"
             : data.hidden === false
               ? "shown"
               : "";
-    const yearChoices = (doc.years ?? [])
-        .map(
-            (year) =>
-                `<option value="${esc(year.id)}"${year.id === data.from ? " selected" : ""}>${esc(model.yearLabelShort(year))}</option>`,
-        )
-        .join("");
-    /** @type {[string, string][]} */
-    const factionOptions = [
-        [
-            "",
-            `沿用上一個設定${baseFactionName ? `（基本：${baseFactionName}）` : ""}`,
-        ],
-        ...factions,
-    ];
-    return `<div class="timeline-card" data-timeline-card data-card-id="${esc(cardId)}">
+    return `<div class="timeline-card change-card" data-change-card data-card-id="${esc(cardId)}" data-entry-id="${esc(data.id)}">
       <div class="timeline-card__head">
-        <label class="timeline-card__from">自
-          <select name="${field("from")}" data-timeline-from aria-label="變更起始年份">${yearChoices}</select>
-          年起
-        </label>
-        <button class="btn small danger" type="button" data-remove-timeline>移除</button>
+        ${yearSourceHeadHtml(field, doc, data)}
+        <button class="btn small danger" type="button" data-remove-change>移除</button>
       </div>
       <div class="form-grid">
-        ${inputField("年齡覆寫（選填）", field("age"), data.age ?? "", { placeholder: "留空改用出生年自動換算" })}
-        ${inputField("身分／職稱", field("role"), data.role ?? "", { placeholder: "留空沿用上一個設定" })}
-        ${selectField("所屬陣營", field("faction"), data.faction ?? "", factionOptions)}
+        ${inputField("年齡覆寫（選填）", field("age"), data.age ?? "", { placeholder: "留空沿用前一個設定或出生年" })}
+        ${inputField("身分／職稱", field("role"), data.role ?? "", { placeholder: "留空沿用前一個設定" })}
+        ${selectField("所屬陣營", field("faction"), data.faction ?? "", factions, true)}
         ${textareaField("人物介紹", field("note"), data.note ?? "", { full: true, rows: 3 })}
-        ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個大頭貼" })}
-        ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個全身照" })}
         <div class="form-field">
           <label for="f_${field("hidden")}">出現狀態</label>
           <select id="f_${field("hidden")}" name="${field("hidden")}">
-            <option value=""${hiddenValue === "" ? " selected" : ""}>沿用上一個設定</option>
+            <option value=""${hiddenValue === "" ? " selected" : ""}>沿用前一個設定</option>
             <option value="hidden"${hiddenValue === "hidden" ? " selected" : ""}>自此年起不出現</option>
             <option value="shown"${hiddenValue === "shown" ? " selected" : ""}>自此年起恢復出現</option>
           </select>
         </div>
         <div class="form-field timeline-card__actions">
-          <button class="btn small" type="button" data-preview-timeline="${esc(cardId)}">預覽此變更點照片</button>
+          <button class="btn small" type="button" data-preview-change="${esc(cardId)}">預覽此年份照片</button>
         </div>
       </div>
     </div>`;
@@ -343,41 +340,354 @@ function timelineCardHtml(cardId, doc, data, factions, baseFactionName) {
 
 /**
  * @param {string} cardId
- * @param {PersonalYearChange} data
- * @param {[string, string][]} factions
- * @param {string} baseFactionName
+ * @param {KingdomDocument} doc
+ * @param {CharacterImageSet} data
  * @returns {string}
  */
-function personalYearCardHtml(cardId, data, factions, baseFactionName) {
+function imageCardHtml(cardId, doc, data) {
     /** @param {string} name */
-    const field = (name) => personalFieldName(cardId, name);
-    /** @type {[string, string][]} */
-    const factionOptions = [
-        [
-            "",
-            `沿用上一個設定${baseFactionName ? `（預設：${baseFactionName}）` : ""}`,
-        ],
-        ...factions,
-    ];
-    return `<div class="timeline-card personal-year-card" data-personal-card data-card-id="${esc(cardId)}" data-personal-id="${esc(data.id)}">
+    const field = (name) => imageSetFieldName(cardId, name);
+    return `<div class="timeline-card image-card" data-image-card data-card-id="${esc(cardId)}" data-entry-id="${esc(data.id)}">
       <div class="timeline-card__head">
-        <span class="timeline-card__from">個人年份</span>
-        <button class="btn small danger" type="button" data-remove-personal>移除</button>
+        ${yearSourceHeadHtml(field, doc, data)}
+        <button class="btn small danger" type="button" data-remove-image>移除</button>
       </div>
       <div class="form-grid">
-        ${inputField("年號", field("era"), data.era, { placeholder: "例如：聖曆" })}
-        ${inputField("年份", field("year"), data.year, { type: "number", step: 1, placeholder: "例如：1820", attrs: "data-personal-year" })}
-        ${inputField("年齡覆寫（選填）", field("age"), data.age ?? "", { placeholder: "留空改用出生年自動換算" })}
-        ${inputField("身分／職稱", field("role"), data.role ?? "", { placeholder: "留空沿用上一個設定" })}
-        ${selectField("所屬陣營", field("faction"), data.faction ?? "", factionOptions)}
-        ${textareaField("人物介紹", field("note"), data.note ?? "", { full: true, rows: 3 })}
-        ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個大頭貼" })}
-        ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "留空沿用上一個全身照" })}
+        ${inputField("大頭貼", field("imageUrl"), imageFieldValue(data.image, AVATAR_IMAGE_BASE), { full: true, placeholder: "例如：tim-1827.webp" })}
+        ${inputField("全身照（三視圖）", field("fullBodyUrl"), imageFieldValue(data.fullBodyImage, FULL_BODY_IMAGE_BASE), { full: true, placeholder: "例如：tim-1827.png" })}
         <div class="form-field timeline-card__actions">
-          <button class="btn small" type="button" data-preview-personal="${esc(cardId)}">預覽此個人年份照片</button>
+          <button class="btn small" type="button" data-preview-image="${esc(cardId)}">預覽此年份照片</button>
         </div>
       </div>
     </div>`;
+}
+
+/**
+ * @param {Element} card
+ */
+function syncYearSourceFields(card) {
+    const select = card.querySelector("[data-year-source]");
+    if (!(select instanceof HTMLSelectElement)) return;
+    const custom = select.value === "custom";
+    const wrap = card.querySelector("[data-custom-year-fields]");
+    if (wrap instanceof HTMLElement) wrap.hidden = !custom;
+    card.querySelectorAll("[data-custom-year-fields] input").forEach((input) => {
+        if (input instanceof HTMLInputElement) input.disabled = !custom;
+    });
+}
+
+/**
+ * Reads the effective year of a change or image card. Linked global years
+ * resolve to the current document year; custom years matching a global year
+ * are linked automatically.
+ * @param {Element} card
+ * @param {KingdomDocument} doc
+ * @returns {{ era: string, year: number, globalYearId?: string } | null}
+ */
+function readCardYear(card, doc) {
+    const select = card.querySelector("[data-year-source]");
+    const source =
+        select instanceof HTMLSelectElement ? select.value : "custom";
+    if (source !== "custom") {
+        const global = model.activeYearOf(doc, source);
+        if (global) {
+            return {
+                era: String(global.era).trim(),
+                year: global.year,
+                globalYearId: global.id,
+            };
+        }
+    }
+    const eraInput = card.querySelector("[data-year-era]");
+    const yearInput = card.querySelector("[data-year-number]");
+    const era = eraInput instanceof HTMLInputElement ? eraInput.value.trim() : "";
+    const raw = yearInput instanceof HTMLInputElement ? yearInput.value.trim() : "";
+    const year = Number(raw);
+    if (!era || raw === "" || !Number.isInteger(year)) return null;
+    const match = model.globalYearOf(doc, { era, year });
+    return match
+        ? {
+              era: String(match.era).trim(),
+              year: match.year,
+              globalYearId: match.id,
+          }
+        : { era, year };
+}
+
+/**
+ * @param {CharacterYearChange} entry
+ * @param {KingdomDocument} doc
+ * @returns {{ era: string, year: number, globalYearId?: string }}
+ */
+function changeYearData(entry, doc) {
+    const linked = entry.globalYearId
+        ? model.activeYearOf(doc, entry.globalYearId)
+        : model.globalYearOf(doc, entry);
+    if (linked) {
+        return {
+            era: String(linked.era).trim(),
+            year: linked.year,
+            globalYearId: linked.id,
+        };
+    }
+    return { era: entry.era, year: entry.year };
+}
+
+/**
+ * @param {CharacterImageSet} entry
+ * @param {KingdomDocument} doc
+ * @returns {{ era: string, year: number, globalYearId?: string }}
+ */
+function imageYearData(entry, doc) {
+    const linked = entry.globalYearId
+        ? model.activeYearOf(doc, entry.globalYearId)
+        : model.globalYearOf(doc, entry);
+    if (linked) {
+        return {
+            era: String(linked.era).trim(),
+            year: linked.year,
+            globalYearId: linked.id,
+        };
+    }
+    return { era: entry.era, year: entry.year };
+}
+
+/**
+ * @param {HTMLElement | null} container
+ * @param {KingdomDocument} doc
+ */
+function sortNodeCards(container, doc) {
+    if (!container) return;
+    const cards = Array.from(container.children);
+    /** @param {Element} card */
+    const yearOf = (card) => {
+        const year = readCardYear(card, doc);
+        return year ? year.year : Number.MAX_SAFE_INTEGER;
+    };
+    cards.sort((a, b) => yearOf(a) - yearOf(b));
+    for (const card of cards) container.appendChild(card);
+}
+
+/**
+ * Marks the card nearest the current graph global year as the default.
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ * @param {string} selector
+ */
+function markDefaultCards(form, doc, selector) {
+    const cards = Array.from(form.querySelectorAll(selector)).filter(
+        (element) => element instanceof HTMLElement,
+    );
+    const active =
+        model.activeYearOf(doc, state.graphYearId) ?? doc.years?.[0];
+    /** @type {Element | null} */
+    let best = null;
+    let bestDistance = Infinity;
+    let bestYear = Infinity;
+    for (const card of cards) {
+        const year = readCardYear(card, doc);
+        if (!year) continue;
+        const distance = active ? Math.abs(year.year - active.year) : 0;
+        if (
+            distance < bestDistance ||
+            (distance === bestDistance && year.year < bestYear)
+        ) {
+            best = card;
+            bestDistance = distance;
+            bestYear = year.year;
+        }
+    }
+    for (const card of cards) {
+        const isDefault = card === best;
+        card.classList.toggle("is-default", isDefault);
+        const badge = card.querySelector("[data-default-badge]");
+        if (badge instanceof HTMLElement) badge.hidden = !isDefault;
+    }
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ */
+function syncNodeYearChrome(form, doc) {
+    const changeCount = form.querySelectorAll("[data-change-card]").length;
+    const changeEmpty = form.querySelector("#change-empty");
+    if (changeEmpty instanceof HTMLElement) changeEmpty.hidden = changeCount > 0;
+    const imageCount = form.querySelectorAll("[data-image-card]").length;
+    const imageEmpty = form.querySelector("#image-empty");
+    if (imageEmpty instanceof HTMLElement) imageEmpty.hidden = imageCount > 0;
+    markDefaultCards(form, doc, "[data-change-card]");
+    markDefaultCards(form, doc, "[data-image-card]");
+}
+
+/**
+ * Rebuilds year-source selects after the global year list changes.
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ */
+function refreshNodeYearSources(form, doc) {
+    form.querySelectorAll("[data-year-source]").forEach((element) => {
+        if (!(element instanceof HTMLSelectElement)) return;
+        const card = element.closest("[data-change-card], [data-image-card]");
+        if (!(card instanceof HTMLElement)) return;
+        const previous = element.value;
+        const keep =
+            previous !== "custom" && model.activeYearOf(doc, previous)
+                ? previous
+                : "custom";
+        element.innerHTML = yearSourceOptions(doc, keep);
+        element.value = keep;
+        syncYearSourceFields(card);
+    });
+}
+
+/**
+ * @param {string} prefix
+ * @param {string[]} used
+ * @returns {string}
+ */
+function nextEntryId(prefix, used) {
+    return model.uniqueId(prefix, used);
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {string} attr
+ * @param {string} entryAttr
+ * @returns {string[]}
+ */
+function cardEntryIds(form, attr, entryAttr) {
+    return Array.from(form.querySelectorAll(attr))
+        .map((card) =>
+            card instanceof HTMLElement ? (card.dataset[entryAttr] ?? "") : "",
+        )
+        .filter(Boolean);
+}
+
+/**
+ * @param {string} raw
+ * @param {string} label
+ * @param {string} base
+ * @returns {string}
+ */
+function resolveCardImage(raw, label, base) {
+    if (!raw.trim()) return "";
+    const fd = new FormData();
+    fd.set("value", raw);
+    return requiredImageUrl(fd, "value", label, base);
+}
+
+/**
+ * Parses change cards. In strict mode throws on the first problem; otherwise
+ * skips invalid cards so live previews keep working while editing.
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ * @param {boolean} strict
+ * @returns {CharacterYearChange[]}
+ */
+function readNodeChangeCards(form, doc, strict) {
+    /** @type {CharacterYearChange[]} */
+    const changes = [];
+    const seenYears = new Set();
+    for (const card of form.querySelectorAll("[data-change-card]")) {
+        if (!(card instanceof HTMLElement)) continue;
+        const cardId = card.dataset.cardId ?? "";
+        const entryId = card.dataset.entryId || cardId;
+        /** @param {string} name */
+        const field = (name) => formString(form, changeFieldName(cardId, name));
+        const year = readCardYear(card, doc);
+        if (!year) {
+            if (strict) throw new Error("年份變動需要完整的年號與整數年份");
+            continue;
+        }
+        const label = `${year.era}${year.year}年`;
+        if (seenYears.has(year.year)) {
+            if (strict) throw new Error(`年份「${label}」重複`);
+            continue;
+        }
+        const faction = field("faction");
+        if (!faction) {
+            if (strict) throw new Error(`「${label}」的年份變動需要選擇陣營`);
+            continue;
+        }
+        seenYears.add(year.year);
+        /** @type {CharacterYearChange} */
+        const entry = {
+            id: entryId,
+            era: year.era,
+            year: year.year,
+            faction,
+        };
+        if (year.globalYearId) entry.globalYearId = year.globalYearId;
+        const age = field("age");
+        if (age) entry.age = age;
+        const role = field("role");
+        if (role) entry.role = role;
+        const note = field("note");
+        if (note) entry.note = note;
+        const hidden = field("hidden");
+        if (hidden === "hidden") entry.hidden = true;
+        else if (hidden === "shown") entry.hidden = false;
+        changes.push(entry);
+    }
+    if (strict && changes.length === 0) {
+        throw new Error("至少需要一筆年份變動");
+    }
+    return changes.sort((a, b) => a.year - b.year);
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {KingdomDocument} doc
+ * @param {boolean} strict
+ * @returns {CharacterImageSet[]}
+ */
+function readNodeImageCards(form, doc, strict) {
+    /** @type {CharacterImageSet[]} */
+    const images = [];
+    const seenYears = new Set();
+    for (const card of form.querySelectorAll("[data-image-card]")) {
+        if (!(card instanceof HTMLElement)) continue;
+        const cardId = card.dataset.cardId ?? "";
+        const entryId = card.dataset.entryId || cardId;
+        /** @param {string} name */
+        const field = (name) => formString(form, imageSetFieldName(cardId, name));
+        const rawImage = field("imageUrl");
+        const rawFullBody = field("fullBodyUrl");
+        if (!rawImage && !rawFullBody) continue;
+        const year = readCardYear(card, doc);
+        if (!year) {
+            if (strict) throw new Error("圖片需要完整的年號與整數年份");
+            continue;
+        }
+        const label = `${year.era}${year.year}年`;
+        if (seenYears.has(year.year)) {
+            if (strict) throw new Error(`圖片年份「${label}」重複`);
+            continue;
+        }
+        let image = "";
+        let fullBodyImage = "";
+        try {
+            image = resolveCardImage(rawImage, `大頭貼（${label}）`, AVATAR_IMAGE_BASE);
+            fullBodyImage = resolveCardImage(
+                rawFullBody,
+                `全身照（${label}）`,
+                FULL_BODY_IMAGE_BASE,
+            );
+        } catch (error) {
+            if (strict) throw error;
+            continue;
+        }
+        if (!image && !fullBodyImage) continue;
+        seenYears.add(year.year);
+        /** @type {CharacterImageSet} */
+        const entry = { id: entryId, era: year.era, year: year.year };
+        if (year.globalYearId) entry.globalYearId = year.globalYearId;
+        if (image) entry.image = image;
+        if (fullBodyImage) entry.fullBodyImage = fullBodyImage;
+        images.push(entry);
+    }
+    return images.sort((a, b) => a.year - b.year);
 }
 
 /**
@@ -401,119 +711,44 @@ function previewNodeFromForm(form, rawNode, doc) {
     ) {
         return { node: null, error: "卒年不可早於出生年" };
     }
-    /** @param {string} name */
-    const value = (name) => {
-        const input = /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null} */ (
-            form.querySelector(`[name="${name}"]`)
-        );
-        return input ? input.value.trim() : "";
-    };
+    const changes = readNodeChangeCards(form, doc, false);
+    const images = readNodeImageCards(form, doc, false);
     /** @type {CharacterNode} */
     const node = {
         id: rawNode?.id ?? "",
-        name: value("name") || "（未命名）",
-        role: value("role"),
-        faction: value("faction") || rawNode?.faction || "",
-        race: value("race") || rawNode?.race || "",
+        name: formString(form, "name") || "（未命名）",
+        race: formString(form, "race") || rawNode?.race || "",
         x: 0,
         y: 0,
-        note: value("introduction"),
-        image: resolveImageUrl(value("imageUrl"), AVATAR_IMAGE_BASE),
-        fullBodyImage: resolveImageUrl(
-            value("fullBodyUrl"),
-            FULL_BODY_IMAGE_BASE,
-        ),
+        changes,
     };
+    if (images.length > 0) node.images = images;
     if (birth.value !== undefined) node.birthYear = birth.value;
     if (death.value !== undefined) node.deathYear = death.value;
-    const order = yearOrderOf(doc);
-    /** @type {CharacterChange[]} */
-    const timeline = [];
-    const seen = new Set();
-    form.querySelectorAll("[data-timeline-card]").forEach((card) => {
-        if (!(card instanceof HTMLElement)) return;
-        const cardId = card.dataset.cardId ?? "";
-        /** @param {string} fieldName */
-        const cardValue = (fieldName) =>
-            value(timelineFieldName(cardId, fieldName));
-        const from = cardValue("from");
-        if (!from || seen.has(from)) return;
-        seen.add(from);
-        /** @type {CharacterChange} */
-        const change = { from };
-        const age = cardValue("age");
-        if (age) change.age = age;
-        const role = cardValue("role");
-        if (role) change.role = role;
-        const faction = cardValue("faction");
-        if (faction) change.faction = faction;
-        const note = cardValue("note");
-        if (note) change.note = note;
-        const image = cardValue("imageUrl");
-        if (image) change.image = resolveImageUrl(image, AVATAR_IMAGE_BASE);
-        const fullBody = cardValue("fullBodyUrl");
-        if (fullBody) {
-            change.fullBodyImage = resolveImageUrl(
-                fullBody,
-                FULL_BODY_IMAGE_BASE,
-            );
-        }
-        const hidden = cardValue("hidden");
-        if (hidden === "hidden") change.hidden = true;
-        else if (hidden === "shown") change.hidden = false;
-        if (Object.keys(change).length > 1) timeline.push(change);
-    });
-    if (timeline.length > 0) {
-        timeline.sort(
-            (a, b) =>
-                (order.get(a.from) ?? Number.MAX_SAFE_INTEGER) -
-                (order.get(b.from) ?? Number.MAX_SAFE_INTEGER),
-        );
-        node.timeline = timeline;
-    }
-    /** @type {PersonalYearChange[]} */
-    const personalYears = [];
-    const seenPersonalIds = new Set();
-    form.querySelectorAll("[data-personal-card]").forEach((card) => {
-        if (!(card instanceof HTMLElement)) return;
-        const cardId = card.dataset.cardId ?? "";
-        const id = card.dataset.personalId || cardId;
-        if (!id || seenPersonalIds.has(id)) return;
-        /** @param {string} fieldName */
-        const cardValue = (fieldName) =>
-            value(personalFieldName(cardId, fieldName));
-        const era = cardValue("era");
-        const yearRaw = cardValue("year");
-        const yearNumber = Number(yearRaw);
-        if (!era || yearRaw === "" || !Number.isInteger(yearNumber)) return;
-        /** @type {PersonalYearChange} */
-        const entry = { id, era, year: yearNumber };
-        const age = cardValue("age");
-        if (age) entry.age = age;
-        const role = cardValue("role");
-        if (role) entry.role = role;
-        const faction = cardValue("faction");
-        if (faction) entry.faction = faction;
-        const note = cardValue("note");
-        if (note) entry.note = note;
-        const image = cardValue("imageUrl");
-        if (image) entry.image = resolveImageUrl(image, AVATAR_IMAGE_BASE);
-        const fullBody = cardValue("fullBodyUrl");
-        if (fullBody) {
-            entry.fullBodyImage = resolveImageUrl(
-                fullBody,
-                FULL_BODY_IMAGE_BASE,
-            );
-        }
-        if (Object.keys(entry).length <= 3) return;
-        seenPersonalIds.add(id);
-        personalYears.push(entry);
-    });
-    if (personalYears.length > 0) {
-        personalYears.sort((a, b) => a.year - b.year);
-        node.personalYears = personalYears;
-    }
     return { node, error: null };
+}
+
+/**
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} previewNode
+ * @param {{ era: string, year: number }} activeYear
+ * @returns {{ era: string, year: number }[]}
+ */
+function previewYearsFor(doc, previewNode, activeYear) {
+    /** @type {Map<string, { era: string, year: number }>} */
+    const years = new Map();
+    /** @param {{ era: string, year: number }} year */
+    const add = (year) => {
+        const value = { era: String(year.era).trim(), year: year.year };
+        years.set(model.yearKeyOf(value), value);
+    };
+    for (const year of doc.years ?? []) add(year);
+    for (const entry of previewNode.changes) add(entry);
+    for (const entry of previewNode.images ?? []) add(entry);
+    if (years.size === 0) add(activeYear);
+    return [...years.values()].sort(
+        (a, b) => a.year - b.year || a.era.localeCompare(b.era),
+    );
 }
 
 /**
@@ -525,55 +760,67 @@ function renderNodeYearPreview(form, rawNode, doc) {
     const tbody = form.querySelector("#node-year-preview-body");
     const hint = form.querySelector("#node-life-hint");
     if (!(tbody instanceof HTMLElement)) return;
-    const years = doc.years ?? [];
-    const activeYear = model.activeYearOf(doc, state.activeYearId);
+    syncNodeYearChrome(form, doc);
+    const activeYear =
+        model.activeYearOf(doc, state.graphYearId) ?? doc.years?.[0];
     const parsed = previewNodeFromForm(form, rawNode, doc);
     const previewNode = parsed.node;
     if (!previewNode) {
-        tbody.innerHTML = `<tr><td colspan="5">${esc(parsed.error ?? "設定格式錯誤")}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6">${esc(parsed.error ?? "設定格式錯誤")}</td></tr>`;
         if (hint instanceof HTMLElement) hint.textContent = parsed.error ?? "";
         return;
     }
-    tbody.innerHTML = years
-        .map((year) => {
-            const status = model.characterStatus(doc, previewNode, year.id);
-            const age =
-                status === "present" || status === "hidden"
-                    ? model.ageTextForYear(doc, previewNode, year.id)
-                    : "";
-            const resolved = model.resolveNodeForYear(
-                doc,
-                previewNode,
-                year.id,
-            );
-            const faction =
-                doc.factions.find((item) => item.id === resolved.faction)
-                    ?.name ?? resolved.faction;
-            return `<tr${year.id === state.activeYearId ? ' class="is-active-year"' : ""}>
-              <th scope="row">${esc(model.yearLabelShort(year))}</th>
-              <td>${esc(STATUS_LABELS[status])}</td>
-              <td>${esc(age || "—")}</td>
-              <td>${esc(faction || "—")}</td>
-              <td>${esc(resolved.role || "—")}</td>
-            </tr>`;
-        })
-        .join("");
     if (hint instanceof HTMLElement) {
         if (!activeYear) {
             hint.textContent = "";
         } else {
-            const status = model.characterStatus(
-                doc,
+            const resolved = model.resolveNodeAtYear(
                 previewNode,
-                activeYear.id,
+                activeYear,
+                activeYear,
             );
-            const age = model.ageTextForYear(doc, previewNode, activeYear.id);
-            const showsAge = status === "present" || status === "hidden";
-            hint.textContent = `目前全局年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[status]}${showsAge && age ? ` · 年齡 ${age}` : ""}。未填出生年不會自動換算年齡或隱藏人物。`;
+            const showsAge =
+                resolved.status === "present" ||
+                resolved.status === "hidden";
+            hint.textContent = `目前全域年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[resolved.status]}${showsAge && resolved.age ? ` · 年齡 ${resolved.age}` : ""}。未填出生年不會自動換算年齡或隱藏人物。`;
         }
     }
-    syncTimelineChrome(form, doc);
-    syncPersonalChrome(form);
+    const rows = previewYearsFor(doc, previewNode, activeYear ?? {
+        era: "",
+        year: 0,
+    });
+    tbody.innerHTML = rows
+        .map((year) => {
+            const reference = activeYear ?? year;
+            const resolved = model.resolveNodeAtYear(
+                previewNode,
+                year,
+                reference,
+            );
+            const status = resolved.status;
+            const age =
+                status === "present" || status === "hidden"
+                    ? resolved.age
+                    : "";
+            const faction =
+                doc.factions.find(
+                    (item) => item.id === resolved.node.faction,
+                )?.name ?? resolved.node.faction ?? "";
+            const global = model.isGlobalYear(doc, year);
+            const active =
+                Boolean(activeYear) &&
+                String(activeYear?.era).trim() === year.era &&
+                activeYear?.year === year.year;
+            return `<tr${active ? ' class="is-active-year"' : ""}>
+              <th scope="row" title="${esc(model.yearLabelFull(year))}">${esc(model.yearLabelShort(year))}</th>
+              <td><span class="year-kind-badge${global ? " is-global" : ""}">${global ? "全域" : "自訂"}</span></td>
+              <td>${esc(STATUS_LABELS[status])}</td>
+              <td>${esc(age || "—")}</td>
+              <td>${esc(faction || "—")}</td>
+              <td>${esc(resolved.node.role || "—")}</td>
+            </tr>`;
+        })
+        .join("");
 }
 
 /**
@@ -582,48 +829,124 @@ function renderNodeYearPreview(form, rawNode, doc) {
  * @param {CharacterNode | null} rawNode
  * @param {KingdomDocument} doc
  */
-function previewPersonalImages(form, card, rawNode, doc) {
+function previewChangeImages(form, card, rawNode, doc) {
     const parsed = previewNodeFromForm(form, rawNode, doc);
     if (!parsed.node) {
         showToast(parsed.error ?? "無法預覽照片");
         return;
     }
-    const id = card.dataset.personalId ?? "";
-    if (!model.personalYearOf(parsed.node, id)) {
-        showToast("請先填寫個人年份的年號與年份");
+    const year = readCardYear(card, doc);
+    if (!year) {
+        showToast("請先填寫完整的年份");
         return;
     }
-    const profile = model.resolveProfileNode(
-        doc,
-        parsed.node,
-        state.activeYearId,
-        id,
+    const reference =
+        model.activeYearOf(doc, state.graphYearId) ?? doc.years?.[0] ?? year;
+    const resolved = model.resolveNodeAtYear(parsed.node, year, reference);
+    openImagePreview({
+        avatar: resolved.node.image ?? "",
+        fullbody: resolved.node.fullBodyImage ?? "",
+    });
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {HTMLElement} card
+ * @param {CharacterNode | null} rawNode
+ * @param {KingdomDocument} doc
+ */
+function previewImageCard(form, card, rawNode, doc) {
+    const parsed = previewNodeFromForm(form, rawNode, doc);
+    if (!parsed.node) {
+        showToast(parsed.error ?? "無法預覽照片");
+        return;
+    }
+    const year = readCardYear(card, doc);
+    if (!year) {
+        showToast("請先填寫完整的年份");
+        return;
+    }
+    const reference =
+        model.activeYearOf(doc, state.graphYearId) ?? doc.years?.[0] ?? year;
+    const resolved = model.resolveNodeAtYear(parsed.node, year, reference);
+    openImagePreview({
+        avatar: resolved.node.image ?? "",
+        fullbody: resolved.node.fullBodyImage ?? "",
+    });
+}
+
+/**
+ * Default year for a newly added card: the next unused global year near the
+ * active one, otherwise a custom year after the latest used year.
+ * @param {KingdomDocument} doc
+ * @param {HTMLFormElement} form
+ * @param {string} cardSelector
+ * @returns {{ era: string, year: number, globalYearId?: string }}
+ */
+function defaultNewCardYear(doc, form, cardSelector) {
+    const active =
+        model.activeYearOf(doc, state.graphYearId) ?? doc.years?.[0];
+    const usedIds = new Set();
+    const usedNumbers = new Set();
+    for (const card of form.querySelectorAll(cardSelector)) {
+        const year = readCardYear(card, doc);
+        if (!year) continue;
+        usedNumbers.add(year.year);
+        if (year.globalYearId) usedIds.add(year.globalYearId);
+    }
+    const years = doc.years ?? [];
+    const start = Math.max(
+        years.findIndex((year) => year.id === active?.id),
+        0,
     );
-    openImagePreview({
-        avatar: profile.node.image ?? "",
-        fullbody: profile.node.fullBodyImage ?? "",
-    });
+    const ordered = [...years.slice(start), ...years.slice(0, start)];
+    const unusedGlobal = ordered.find(
+        (year) => !usedIds.has(year.id) && !usedNumbers.has(year.year),
+    );
+    if (unusedGlobal) {
+        return {
+            era: String(unusedGlobal.era).trim(),
+            year: unusedGlobal.year,
+            globalYearId: unusedGlobal.id,
+        };
+    }
+    const baseYear = active?.year ?? years[0]?.year ?? 1827;
+    let next = baseYear + 1;
+    for (const number of usedNumbers) {
+        if (number >= next) next = number + 1;
+    }
+    return { era: active?.era ?? years[0]?.era ?? "聖曆", year: next };
 }
 
 /**
+ * Faction prefilled into a new change card: the nearest existing entry's
+ * faction relative to the active global year, else the fallback faction.
  * @param {HTMLFormElement} form
- * @param {HTMLElement} card
- * @param {CharacterNode | null} rawNode
  * @param {KingdomDocument} doc
+ * @returns {string}
  */
-function previewTimelineImages(form, card, rawNode, doc) {
-    const parsed = previewNodeFromForm(form, rawNode, doc);
-    if (!parsed.node) {
-        showToast(parsed.error ?? "無法預覽照片");
-        return;
+function defaultNewCardFaction(form, doc) {
+    const active =
+        model.activeYearOf(doc, state.graphYearId) ?? doc.years?.[0];
+    let best = "";
+    let bestDistance = Infinity;
+    for (const card of form.querySelectorAll("[data-change-card]")) {
+        if (!(card instanceof HTMLElement)) continue;
+        const year = readCardYear(card, doc);
+        const faction = formString(
+            form,
+            changeFieldName(card.dataset.cardId ?? "", "faction"),
+        );
+        if (!year || !faction) continue;
+        const distance = active ? Math.abs(year.year - active.year) : 0;
+        if (distance < bestDistance) {
+            best = faction;
+            bestDistance = distance;
+        }
     }
-    const select = card.querySelector("[data-timeline-from]");
-    const yearId = select instanceof HTMLSelectElement ? select.value : "";
-    const resolved = model.resolveNodeForYear(doc, parsed.node, yearId);
-    openImagePreview({
-        avatar: resolved.image ?? "",
-        fullbody: resolved.fullBodyImage ?? "",
-    });
+    return (
+        best || doc.fallbacks?.faction || doc.factions[0]?.id || ""
+    );
 }
 
 /**
@@ -633,36 +956,26 @@ function previewTimelineImages(form, card, rawNode, doc) {
 export function openNodeEditor(node, isNew) {
     const doc = state.doc;
     if (!doc) return;
-    const intro = node.note;
     /** @type {[string, string][]} */
     const factions = doc.factions.map((item) => [item.id, item.name]);
     /** @type {[string, string][]} */
     const races = doc.races.map((item) => [item.id, item.name]);
-    const imageValue = imageFieldValue(node.image, AVATAR_IMAGE_BASE);
-    const fullBodyValue = imageFieldValue(
-        node.fullBodyImage,
-        FULL_BODY_IMAGE_BASE,
-    );
-    const baseFaction = doc.factions.find((item) => item.id === node.faction);
-    const cardsHtml = (node.timeline ?? [])
-        .map((change) =>
-            timelineCardHtml(
+    const changeCardsHtml = (node.changes ?? [])
+        .map((entry) =>
+            changeCardHtml(
                 nextCardId(),
                 doc,
-                change,
+                { ...entry, ...changeYearData(entry, doc) },
                 factions,
-                baseFaction?.name ?? "",
             ),
         )
         .join("");
-    const personalCardsHtml = (node.personalYears ?? [])
+    const imageCardsHtml = (node.images ?? [])
         .map((entry) =>
-            personalYearCardHtml(
-                nextCardId(),
-                entry,
-                factions,
-                baseFaction?.name ?? "",
-            ),
+            imageCardHtml(nextCardId(), doc, {
+                ...entry,
+                ...imageYearData(entry, doc),
+            }),
         )
         .join("");
     const html = `
@@ -674,64 +987,42 @@ export function openNodeEditor(node, isNew) {
         ${inputField("識別碼", "id", node.id, { full: true })}
         ${inputField("姓名", "name", node.name)}
         ${selectField("種族", "race", node.race, races)}
-      </div>`,
-    )}
-    ${formSection(
-        "預設資料",
-        `<p class="dialog__hint">身分、陣營、介紹與照片的年份預設值；可於下方「年份變化」設定自某年起改變。</p>
-      <div class="form-grid">
-        ${inputField("身分／職稱", "role", node.role, { full: true })}
-        ${selectField("所屬陣營", "faction", node.faction, factions, true)}
-        ${textareaField("人物介紹", "introduction", intro, { full: true, rows: 5 })}
-        ${inputField("大頭貼", "imageUrl", imageValue, { full: true, placeholder: "例如：tim.png" })}
-        ${inputField("全身照（三視圖）", "fullBodyUrl", fullBodyValue, { full: true, placeholder: "例如：tim.png" })}
-        <div class="form-field form-field--full node-image-preview-row">
-          <span class="dialog__hint">只填檔名時，大頭貼會自動補上 ./public/character/avatar/，全身照（三視圖）補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則不顯示圖片。</span>
-          <button class="btn" type="button" id="open-node-image-preview">預覽照片</button>
+        ${inputField("出生年", "birthYear", node.birthYear ?? "", { type: "number", step: 1, placeholder: "例如：1815；留空表示不詳" })}
+        ${inputField("卒年", "deathYear", node.deathYear ?? "", { type: "number", step: 1, placeholder: "留空表示未設定；卒年之後不出現" })}
+        <div class="form-field form-field--full">
+          <span class="dialog__hint" id="node-life-hint"></span>
         </div>
       </div>`,
     )}
     ${formSection(
-        "年份",
-        `<p class="dialog__hint">與年份時間線相關的設定：生命週期、全局年份變化、個人年份與全局年份預覽。</p>
+        "圖片",
+        `<p class="dialog__hint">${NODE_IMAGES_HINT}</p>
+      <p class="dialog__hint" id="image-empty">目前沒有圖片組，請新增一組。</p>
+      <div class="timeline-cards" id="node-image-cards">${imageCardsHtml}</div>
+      <div class="form-field--full timeline-section__actions">
+        <button class="btn" type="button" id="add-image-btn">${icon("add")}新增圖片</button>
+      </div>`,
+    )}
+    ${formSection(
+        "各年份變動",
+        `<p class="dialog__hint">${NODE_CHANGES_HINT}</p>
+      <p class="dialog__hint" id="change-empty">目前沒有年份變動，請新增一筆。</p>
+      <div class="timeline-cards" id="node-change-cards">${changeCardsHtml}</div>
+      <div class="form-field--full timeline-section__actions">
+        <button class="btn" type="button" id="add-change-btn">${icon("add")}新增年份變動</button>
+        <button class="btn" type="button" id="open-add-year">${icon("add")}新增全域年份</button>
+      </div>
       ${formSubsection(
-          "生命週期",
-          `<p class="dialog__hint" id="node-life-hint"></p>
-          <div class="form-grid">
-            ${inputField("出生年", "birthYear", node.birthYear ?? "", { type: "number", step: 1, placeholder: "例如：1815；留空表示不詳" })}
-            ${inputField("卒年", "deathYear", node.deathYear ?? "", { type: "number", step: 1, placeholder: "留空表示未設定；卒年之後不出現" })}
-          </div>`,
-      )}
-      ${formSubsection(
-          "全局年份變化",
-          `<p class="dialog__hint">${TIMELINE_HINT}</p>
-          <p class="dialog__hint" id="timeline-empty">目前沒有變更點，所有年份都沿用預設資料。</p>
-          <div class="timeline-cards" id="node-timeline-cards">${cardsHtml}</div>
-          <div class="form-field--full timeline-section__actions">
-            <button class="btn" type="button" id="add-timeline-btn">${icon("add")}新增變更點</button>
-            <button class="btn" type="button" id="open-add-year">${icon("add")}新增全局年份</button>
-          </div>`,
-      )}
-      ${formSubsection(
-          "個人年份",
-          `<p class="dialog__hint">個人年份只用於角色資訊卡，不會新增全局年份，也不影響關係圖、世界地圖與連線。每筆自該年份起生效，沒填的欄位沿用上一筆或預設資料；若與目前全局年份同一年，全局年份變化已改寫的欄位優先採用全局版本。</p>
-          <p class="dialog__hint" id="personal-year-empty">目前沒有個人年份，角色資訊卡會跟隨全局年份。</p>
-          <div class="timeline-cards personal-year-cards" id="node-personal-cards">${personalCardsHtml}</div>
-          <div class="form-field--full timeline-section__actions">
-            <button class="btn" type="button" id="add-personal-year-btn">${icon("add")}新增個人年份</button>
-          </div>`,
-      )}
-      ${formSubsection(
-          "全局年份預覽",
-          `<p class="dialog__hint">依上方全局年份設定即時推算每個全局年份的狀態，僅供預覽。</p>
-          <div class="year-preview-wrap">
-            <table class="year-preview-table">
-              <thead>
-                <tr><th scope="col">年份</th><th scope="col">狀態</th><th scope="col">年齡</th><th scope="col">陣營</th><th scope="col">職稱</th></tr>
-              </thead>
-              <tbody id="node-year-preview-body"></tbody>
-            </table>
-          </div>`,
+          "各年份預覽",
+          `<p class="dialog__hint">依年份變動與圖片設定即時推算各年份狀態；清單來自全域年份與自訂年份，並自動標記哪些年份屬於全域年份。</p>
+      <div class="year-preview-wrap">
+        <table class="year-preview-table">
+          <thead>
+            <tr><th scope="col">年份</th><th scope="col">類型</th><th scope="col">狀態</th><th scope="col">年齡</th><th scope="col">陣營</th><th scope="col">職稱</th></tr>
+          </thead>
+          <tbody id="node-year-preview-body"></tbody>
+        </table>
+      </div>`,
           { open: false },
       )}`,
     )}
@@ -758,180 +1049,170 @@ export function openNodeEditor(node, isNew) {
                   if (deleteNodeWithConfirm(node)) closeEditor();
               },
         onMount(form) {
-            const imageInput = /** @type {HTMLInputElement} */ (
-                form.querySelector('[name="imageUrl"]')
-            );
-            const fullInput = /** @type {HTMLInputElement} */ (
-                form.querySelector('[name="fullBodyUrl"]')
-            );
-            form.querySelector("#open-node-image-preview")?.addEventListener(
-                "click",
-                () => {
-                    openImagePreview({
-                        avatar: resolveImageUrl(
-                            imageInput.value,
-                            AVATAR_IMAGE_BASE,
-                        ),
-                        fullbody: resolveImageUrl(
-                            fullInput.value,
-                            FULL_BODY_IMAGE_BASE,
-                        ),
-                    });
-                },
-            );
+            form.querySelectorAll("[data-year-source]").forEach((select) => {
+                if (!(select instanceof HTMLSelectElement)) return;
+                const card = select.closest(
+                    "[data-change-card], [data-image-card]",
+                );
+                if (card) syncYearSourceFields(card);
+            });
             const rerender = () => {
                 const current = state.doc;
                 if (current) renderNodeYearPreview(form, node, current);
             };
             form.addEventListener("input", rerender);
             form.addEventListener("change", (event) => {
+                if (!(event.target instanceof Element)) return;
+                const current = state.doc;
                 if (
                     event.target instanceof HTMLSelectElement &&
-                    event.target.matches("[data-timeline-from]")
+                    event.target.matches("[data-year-source]")
                 ) {
-                    const current = state.doc;
-                    if (current) sortTimelineCards(form, current);
+                    const card = event.target.closest(
+                        "[data-change-card], [data-image-card]",
+                    );
+                    if (card instanceof HTMLElement) {
+                        syncYearSourceFields(card);
+                        if (current) {
+                            const container = card.closest(
+                                "#node-change-cards, #node-image-cards",
+                            );
+                            if (container instanceof HTMLElement) {
+                                sortNodeCards(container, current);
+                            }
+                        }
+                    }
                 }
                 if (
                     event.target instanceof HTMLInputElement &&
-                    event.target.matches("[data-personal-year]")
+                    event.target.matches("[data-year-number]") &&
+                    current
                 ) {
-                    sortPersonalCards(form);
+                    const container = event.target.closest(
+                        "#node-change-cards, #node-image-cards",
+                    );
+                    if (container instanceof HTMLElement) {
+                        sortNodeCards(container, current);
+                    }
                 }
                 rerender();
             });
             form.addEventListener("click", (event) => {
                 if (!(event.target instanceof Element)) return;
                 const removeButton = event.target.closest(
-                    "[data-remove-timeline]",
+                    "[data-remove-change]",
                 );
                 if (removeButton) {
-                    const card = removeButton.closest("[data-timeline-card]");
-                    card?.remove();
+                    removeButton.closest("[data-change-card]")?.remove();
+                    rerender();
+                    return;
+                }
+                const removeImage = event.target.closest(
+                    "[data-remove-image]",
+                );
+                if (removeImage) {
+                    removeImage.closest("[data-image-card]")?.remove();
                     rerender();
                     return;
                 }
                 const previewButton = event.target.closest(
-                    "[data-preview-timeline]",
+                    "[data-preview-change]",
                 );
                 if (previewButton) {
-                    const card = previewButton.closest("[data-timeline-card]");
+                    const card = previewButton.closest("[data-change-card]");
                     const current = state.doc;
                     if (card instanceof HTMLElement && current) {
-                        previewTimelineImages(form, card, node, current);
+                        previewChangeImages(form, card, node, current);
                     }
                     return;
                 }
-                const removePersonal = event.target.closest(
-                    "[data-remove-personal]",
+                const previewImage = event.target.closest(
+                    "[data-preview-image]",
                 );
-                if (removePersonal) {
-                    const card = removePersonal.closest(
-                        "[data-personal-card]",
-                    );
-                    card?.remove();
-                    rerender();
-                    return;
-                }
-                const previewPersonal = event.target.closest(
-                    "[data-preview-personal]",
-                );
-                if (previewPersonal) {
-                    const card = previewPersonal.closest(
-                        "[data-personal-card]",
-                    );
+                if (previewImage) {
+                    const card = previewImage.closest("[data-image-card]");
                     const current = state.doc;
                     if (card instanceof HTMLElement && current) {
-                        previewPersonalImages(form, card, node, current);
+                        previewImageCard(form, card, node, current);
                     }
                 }
             });
-            form.querySelector("#add-timeline-btn")?.addEventListener(
+            form.querySelector("#add-change-btn")?.addEventListener(
                 "click",
                 () => {
                     const current = state.doc;
                     const container = form.querySelector(
-                        "#node-timeline-cards",
+                        "#node-change-cards",
                     );
                     if (!current || !(container instanceof HTMLElement)) {
                         return;
                     }
-                    const yearId = nextUnusedYearId(current, form);
-                    if (!yearId) {
-                        showToast("所有年份都已經有變更點了");
-                        return;
-                    }
+                    const year = defaultNewCardYear(
+                        current,
+                        form,
+                        "[data-change-card]",
+                    );
+                    const used = cardEntryIds(
+                        form,
+                        "[data-change-card]",
+                        "entryId",
+                    );
+                    /** @type {CharacterYearChange} */
+                    const draft = {
+                        id: nextEntryId("c", used),
+                        era: year.era,
+                        year: year.year,
+                        faction: defaultNewCardFaction(form, current),
+                    };
+                    if (year.globalYearId) draft.globalYearId = year.globalYearId;
                     container.insertAdjacentHTML(
                         "beforeend",
-                        timelineCardHtml(
+                        changeCardHtml(
                             nextCardId(),
                             current,
-                            { from: yearId },
+                            draft,
                             current.factions.map((item) => [
                                 item.id,
                                 item.name,
                             ]),
-                            current.factions.find(
-                                (item) => item.id === node.faction,
-                            )?.name ?? "",
                         ),
                     );
-                    sortTimelineCards(form, current);
+                    sortNodeCards(container, current);
                     rerender();
                 },
             );
-            form.querySelector("#add-personal-year-btn")?.addEventListener(
+            form.querySelector("#add-image-btn")?.addEventListener(
                 "click",
                 () => {
                     const current = state.doc;
                     const container = form.querySelector(
-                        "#node-personal-cards",
+                        "#node-image-cards",
                     );
                     if (!current || !(container instanceof HTMLElement)) {
                         return;
                     }
-                    const activeYear = model.activeYearOf(
+                    const year = defaultNewCardYear(
                         current,
-                        state.activeYearId,
+                        form,
+                        "[data-image-card]",
                     );
-                    const yearNumbers = Array.from(
-                        form.querySelectorAll("[data-personal-year]"),
-                    )
-                        .map((element) =>
-                            element instanceof HTMLInputElement
-                                ? element.value.trim()
-                                : "",
-                        )
-                        .filter((raw) => raw !== "")
-                        .map(Number)
-                        .filter(Number.isInteger);
-                    const defaultEra =
-                        activeYear?.era ?? current.years?.[0]?.era ?? "聖曆";
-                    const defaultYear = yearNumbers.length
-                        ? Math.max(...yearNumbers) + 1
-                        : (activeYear?.year ??
-                          current.years?.[0]?.year ??
-                          1827);
-                    const id = model.uniqueId("py", usedPersonalIds(form));
+                    const used = cardEntryIds(
+                        form,
+                        "[data-image-card]",
+                        "entryId",
+                    );
+                    /** @type {CharacterImageSet} */
+                    const draft = {
+                        id: nextEntryId("im", used),
+                        era: year.era,
+                        year: year.year,
+                    };
+                    if (year.globalYearId) draft.globalYearId = year.globalYearId;
                     container.insertAdjacentHTML(
                         "beforeend",
-                        personalYearCardHtml(
-                            nextCardId(),
-                            {
-                                id,
-                                era: defaultEra,
-                                year: defaultYear,
-                            },
-                            current.factions.map((item) => [
-                                item.id,
-                                item.name,
-                            ]),
-                            current.factions.find(
-                                (item) => item.id === node.faction,
-                            )?.name ?? "",
-                        ),
+                        imageCardHtml(nextCardId(), current, draft),
                     );
-                    sortPersonalCards(form);
+                    sortNodeCards(container, current);
                     rerender();
                 },
             );
@@ -955,7 +1236,7 @@ export function openNodeEditor(node, isNew) {
                         () => {
                             const updated = state.doc;
                             if (!updated) return;
-                            refreshTimelineYears(form, updated);
+                            refreshNodeYearSources(form, updated);
                             renderNodeYearPreview(form, node, updated);
                         },
                     );
@@ -966,6 +1247,7 @@ export function openNodeEditor(node, isNew) {
         onApply(fd, form) {
             const id = requiredText(fd, "id", "識別碼");
             const name = requiredText(fd, "name", "姓名");
+            const race = String(fd.get("race") ?? "");
             const mapX = optionalNumber(fd, "mapX", "地圖 X 座標");
             const mapY = optionalNumber(fd, "mapY", "地圖 Y 座標");
             if (mapX !== undefined || mapY !== undefined) {
@@ -996,141 +1278,26 @@ export function openNodeEditor(node, isNew) {
             ) {
                 throw new Error("卒年不可早於出生年");
             }
+            const current = state.doc;
+            if (!current) return;
+            const changes = readNodeChangeCards(form, current, true);
+            const images = readNodeImageCards(form, current, true);
             /** @type {CharacterNode} */
             const next = {
                 id,
                 name,
-                role: String(fd.get("role") ?? "").trim(),
-                faction: String(fd.get("faction") ?? ""),
-                race: String(fd.get("race") ?? ""),
+                race,
                 x: requiredNumber(fd, "x", "關係圖 X 座標"),
                 y: requiredNumber(fd, "y", "關係圖 Y 座標"),
-                note: String(fd.get("introduction") ?? "").trim(),
-                image: requiredImageUrl(
-                    fd,
-                    "imageUrl",
-                    "大頭貼",
-                    AVATAR_IMAGE_BASE,
-                ),
-                fullBodyImage: requiredImageUrl(
-                    fd,
-                    "fullBodyUrl",
-                    "全身照",
-                    FULL_BODY_IMAGE_BASE,
-                ),
+                changes,
             };
+            if (images.length > 0) next.images = images;
             if (mapX !== undefined && mapY !== undefined) {
                 next.mapX = mapX;
                 next.mapY = mapY;
             }
             if (birthYear !== undefined) next.birthYear = birthYear;
             if (deathYear !== undefined) next.deathYear = deathYear;
-            const current = state.doc;
-            if (!current) return;
-            /** @type {CharacterChange[]} */
-            const timeline = [];
-            const seenYears = new Set();
-            form.querySelectorAll("[data-timeline-card]").forEach((card) => {
-                if (!(card instanceof HTMLElement)) return;
-                const cardId = card.dataset.cardId ?? "";
-                /** @param {string} fieldName */
-                const field = (fieldName) =>
-                    timelineFieldName(cardId, fieldName);
-                const from = String(fd.get(field("from")) ?? "");
-                if (!from) return;
-                const year = model.activeYearOf(current, from);
-                const label = year ? model.yearLabelFull(year) : from;
-                if (seenYears.has(from)) {
-                    throw new Error(`年份「${label}」只能設定一個變更點`);
-                }
-                seenYears.add(from);
-                /** @type {CharacterChange} */
-                const change = { from };
-                const age = String(fd.get(field("age")) ?? "").trim();
-                if (age) change.age = age;
-                const role = String(fd.get(field("role")) ?? "").trim();
-                if (role) change.role = role;
-                const faction = String(fd.get(field("faction")) ?? "");
-                if (faction) change.faction = faction;
-                const note = String(fd.get(field("note")) ?? "").trim();
-                if (note) change.note = note;
-                const image = requiredImageUrl(
-                    fd,
-                    field("imageUrl"),
-                    `大頭貼（${label}）`,
-                    AVATAR_IMAGE_BASE,
-                );
-                if (image) change.image = image;
-                const fullBody = requiredImageUrl(
-                    fd,
-                    field("fullBodyUrl"),
-                    `全身照（${label}）`,
-                    FULL_BODY_IMAGE_BASE,
-                );
-                if (fullBody) change.fullBodyImage = fullBody;
-                const hidden = String(fd.get(field("hidden")) ?? "");
-                if (hidden === "hidden") change.hidden = true;
-                else if (hidden === "shown") change.hidden = false;
-                if (Object.keys(change).length > 1) timeline.push(change);
-            });
-            if (timeline.length > 0) next.timeline = timeline;
-            /** @type {PersonalYearChange[]} */
-            const personalYears = [];
-            const seenPersonalIds = new Set();
-            const seenPersonalYearNumbers = new Set();
-            form.querySelectorAll("[data-personal-card]").forEach((card) => {
-                if (!(card instanceof HTMLElement)) return;
-                const cardId = card.dataset.cardId ?? "";
-                const personalId = card.dataset.personalId || cardId;
-                if (!personalId || seenPersonalIds.has(personalId)) return;
-                /** @param {string} fieldName */
-                const field = (fieldName) =>
-                    personalFieldName(cardId, fieldName);
-                const era = String(fd.get(field("era")) ?? "").trim();
-                const yearRaw = String(fd.get(field("year")) ?? "").trim();
-                const yearNumber = Number(yearRaw);
-                if (!era && yearRaw === "") return;
-                if (!era) throw new Error("個人年份的年號不可空白");
-                if (yearRaw === "" || !Number.isInteger(yearNumber)) {
-                    throw new Error("個人年份的年份必須是整數");
-                }
-                const label = `${era}${yearNumber}年`;
-                if (seenPersonalYearNumbers.has(yearNumber)) {
-                    throw new Error(`個人年份「${label}」重複`);
-                }
-                seenPersonalYearNumbers.add(yearNumber);
-                seenPersonalIds.add(personalId);
-                /** @type {PersonalYearChange} */
-                const entry = { id: personalId, era, year: yearNumber };
-                const age = String(fd.get(field("age")) ?? "").trim();
-                if (age) entry.age = age;
-                const role = String(fd.get(field("role")) ?? "").trim();
-                if (role) entry.role = role;
-                const faction = String(fd.get(field("faction")) ?? "");
-                if (faction) entry.faction = faction;
-                const note = String(fd.get(field("note")) ?? "").trim();
-                if (note) entry.note = note;
-                const image = requiredImageUrl(
-                    fd,
-                    field("imageUrl"),
-                    `大頭貼（個人年份 ${label}）`,
-                    AVATAR_IMAGE_BASE,
-                );
-                if (image) entry.image = image;
-                const fullBody = requiredImageUrl(
-                    fd,
-                    field("fullBodyUrl"),
-                    `全身照（個人年份 ${label}）`,
-                    FULL_BODY_IMAGE_BASE,
-                );
-                if (fullBody) entry.fullBodyImage = fullBody;
-                if (Object.keys(entry).length <= 3) return;
-                personalYears.push(entry);
-            });
-            if (personalYears.length > 0) {
-                personalYears.sort((a, b) => a.year - b.year);
-                next.personalYears = personalYears;
-            }
             let updated;
             /** @type {string | undefined} */
             let selectedId;
@@ -1195,7 +1362,7 @@ function edgeTimelineCardHtml(cardId, doc, data, typeOptions) {
 export function openNewEdge(sourceId) {
     const doc = state.doc;
     if (!doc || !sourceId) return;
-    const visibleNodes = model.viewDocument(doc, state.activeYearId).nodes;
+    const visibleNodes = model.viewDocument(doc, state.graphYearId).nodes;
     if (!visibleNodes.some((node) => node.id === sourceId)) return;
     if (visibleNodes.length < 2) {
         showToast("至少需要兩位成員才能新增連線");
@@ -1216,8 +1383,8 @@ export function openNewEdge(sourceId) {
         curve: 0,
         both: false,
     };
-    if (model.activeYearOf(doc, state.activeYearId)) {
-        draft.fromYear = /** @type {string} */ (state.activeYearId);
+    if (model.activeYearOf(doc, state.graphYearId)) {
+        draft.fromYear = /** @type {string} */ (state.graphYearId);
     }
     openEdgeEditor(draft, true);
 }
@@ -1229,7 +1396,7 @@ export function openNewEdge(sourceId) {
 export function openEdgeEditor(edge, isNew) {
     const doc = state.doc;
     if (!doc) return;
-    const visibleNodes = model.viewDocument(doc, state.activeYearId).nodes;
+    const visibleNodes = model.viewDocument(doc, state.graphYearId).nodes;
     const docYears = doc.years ?? [];
     /** @type {[string, string][]} */
     const nodeOptions = visibleNodes.map((node) => [
@@ -1560,7 +1727,7 @@ export function openRaceEditor(race, isNew) {
  */
 export function openYearEditor(year, isNew, onCreated) {
     const html = `
-    <p class="dialog__hint">全局年份用來建立整份文件的時間線：切換畫布左上角的全局年份分頁後，關係圖、世界地圖與角色資訊卡會套用該年份的人物狀態與連線。個別角色若只需要資訊卡專用的年份（例如不同時期的照片），請在人物編輯器的「個人年份」新增，不會影響全局年份。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個全局年份。</p>
+    <p class="dialog__hint">全域年份是整份文件的時間線分頁：關係圖與世界地圖各自記住自己選取的全域年份，互不影響，切換後會套用該年份的人物狀態、圖片與連線。人物在各年份的身分、陣營、介紹與圖片，請在人物編輯器的「各年份變動」與「圖片」設定，可選擇全域年份或自填年號／年份。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個全域年份。</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
       ${inputField("年號", "era", year.era, { placeholder: "例如：聖曆" })}
@@ -1608,7 +1775,14 @@ export function openYearEditor(year, isNew, onCreated) {
             const updated = isNew
                 ? model.addYear(doc, next)
                 : model.replaceYear(doc, year.id, next);
-            applyDoc(updated, isNew ? { activeYearId: next.id } : {});
+            applyDoc(
+                updated,
+                isNew
+                    ? state.activeView === "map"
+                        ? { mapYearId: next.id }
+                        : { graphYearId: next.id }
+                    : {},
+            );
             if (isNew) onCreated?.(next);
         },
     });

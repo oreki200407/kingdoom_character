@@ -3221,14 +3221,15 @@ dialog.dialog--info {
 }
 
 .ig-map-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
-  align-items: stretch;
+  align-items: flex-start;
 }
 
 .ig-map {
   position: relative;
+  flex: 1.5 1 300px;
   min-width: 0;
   min-height: 170px;
   aspect-ratio: 42 / 19;
@@ -3312,6 +3313,7 @@ dialog.dialog--info {
 
 .ig-map-side {
   display: flex;
+  flex: 1 1 220px;
   flex-direction: column;
   justify-content: center;
   gap: 8px;
@@ -3329,6 +3331,10 @@ dialog.dialog--info {
   color: var(--muted);
   font-size: 9.5px;
   line-height: 1.5;
+}
+
+.ig-info-tile > div {
+  min-width: 0;
 }
 
 .ig-info-tile strong {
@@ -3847,16 +3853,21 @@ dialog.dialog--info {
   }
 
   .ig-map-wrap {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .ig-map {
+    flex: none;
+    width: 100%;
     min-height: 0;
     aspect-ratio: 16 / 9;
   }
 
   .ig-map-side {
     display: grid;
+    flex: none;
+    width: 100%;
     grid-template-columns: 1fr;
     gap: 6px;
   }
@@ -4209,8 +4220,9 @@ dialog.dialog--info {
   left: 12px;
   z-index: 7;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   max-width: calc(100% - 24px);
   padding: 7px 10px;
   border: 1px solid var(--line);
@@ -4224,9 +4236,74 @@ dialog.dialog--info {
   backdrop-filter: blur(6px);
 }
 
+.map-tray__switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 28px);
+  flex: none;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  cursor: pointer;
+}
+
+.map-tray__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 28px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: transform 0.18s ease, background-color 0.15s ease;
+}
+
+.map-tray__switch.is-delete .map-tray__thumb {
+  background: var(--danger);
+  transform: translateX(28px);
+}
+
+.map-tray__option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.map-tray__option .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.map-tray__switch:not(.is-delete) .map-tray__option--place {
+  color: var(--accent-ink);
+}
+
+.map-tray__switch.is-delete .map-tray__option--delete {
+  color: #fff;
+}
+
+.map-tray__switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-tray__thumb,
+  .map-tray__option {
+    transition: none;
+  }
+}
+
 .map-tray__tip {
   flex: none;
-  max-width: 230px;
+  max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4278,6 +4355,15 @@ dialog.dialog--info {
 .map-tray__item:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
+}
+
+.map-view--delete-mode .map-marker {
+  cursor: crosshair;
+}
+
+.map-view--delete-mode .map-marker:hover .map-marker__dot,
+.map-view--delete-mode .map-marker:hover .map-marker__avatar {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4.5px var(--danger), 0 4px 12px rgba(0, 0, 0, 0.42);
 }
 
 .map-empty {
@@ -4662,8 +4748,82 @@ dialog.dialog--info {
   background: var(--soft);
 }
 
-.personal-year-card {
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+.change-card.is-default,
+.image-card.is-default {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.timeline-card__custom-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timeline-card__custom-year[hidden] {
+  display: none;
+}
+
+.timeline-card__custom-year input {
+  height: 32px;
+  width: 84px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.timeline-card__custom-year input[data-year-number] {
+  width: 78px;
+}
+
+.timeline-card__custom-year input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  background: var(--input-bg-focus);
+}
+
+.timeline-card__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.timeline-card__badge[hidden] {
+  display: none;
+}
+
+.year-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.year-kind-badge.is-global {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
 }
 
 .timeline-card__head {
