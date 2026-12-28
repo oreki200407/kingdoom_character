@@ -150,6 +150,7 @@ export function syncViewUi() {
         tab.tabIndex = active ? 0 : -1;
     });
     const isMap = view === "map";
+    document.body.classList.toggle("view-map", isMap);
     dom.svg.toggleAttribute("hidden", isMap);
     dom.graphFilterRow.hidden = isMap;
     dom.mapView.hidden = !isMap;
