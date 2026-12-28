@@ -106,12 +106,42 @@ function selectCardYear(nodeId, yearKey) {
     if (yearKey && !model.customYearsOf(doc, node).some((y) => model.yearKeyOf(y) === yearKey)) {
         return;
     }
-    if ((customYearKeyFor(doc, node) ?? null) === (yearKey || null)) return;
-    setCardYear(nodeId, yearKey || null);
-    const activeTab = /** @type {HTMLElement | null} */ (
-        dom.profileCard.querySelector(".profile-card__year-tab.active")
+    if ((customYearKeyFor(doc, node) ?? null) !== (yearKey || null)) {
+        setCardYear(nodeId, yearKey || null);
+    }
+    setYearMenuOpen(false);
+    const trigger = /** @type {HTMLElement | null} */ (
+        dom.profileCard.querySelector(".profile-card__year-trigger")
     );
-    activeTab?.focus({ preventScroll: true });
+    trigger?.focus({ preventScroll: true });
+}
+
+/**
+ * @returns {HTMLElement | null}
+ */
+function yearMenuOf() {
+    const menu = dom.profileCard.querySelector(".profile-card__year-menu");
+    return menu instanceof HTMLElement ? menu : null;
+}
+
+/**
+ * @param {boolean} open
+ * @param {{ focusActive?: boolean }} [options]
+ */
+function setYearMenuOpen(open, options = {}) {
+    const menu = yearMenuOf();
+    const trigger = dom.profileCard.querySelector(
+        ".profile-card__year-trigger",
+    );
+    if (!menu || !(trigger instanceof HTMLElement)) return;
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+    if (open && options.focusActive) {
+        const active = menu.querySelector(".profile-card__year-option.active");
+        if (active instanceof HTMLElement) {
+            active.focus({ preventScroll: true });
+        }
+    }
 }
 
 /**
@@ -184,19 +214,40 @@ export function renderProfileCard() {
             ? `<button class="profile-card__photo-btn" type="button" data-profile-action="open-preview" aria-label="檢視${esc(rawNode.name)}的圖片" title="檢視圖片"><img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(resolved.image)}" src="${esc(imageSrc(resolved.image))}" alt="${esc(rawNode.name)}"><span class="profile-card__photo-icon" aria-hidden="true">${icon("expand_content")}</span></button>`
             : "";
     const age = isPresent ? profile.age : "";
-    const globalTabTitle = `跟隨目前年份：${model.yearLabelFull(cardYear)}`;
-    const globalTabActive = selectedYearKey === null;
-    const yearTabs = isMap
-        ? ""
-        : [
-              `<button class="profile-card__year-tab profile-card__year-tab--global${globalTabActive ? " active" : ""}" type="button" role="tab" aria-selected="${globalTabActive}" tabindex="${globalTabActive ? "0" : "-1"}" title="${esc(globalTabTitle)}" aria-label="${esc(globalTabTitle)}" data-profile-action="select-card-year" data-year-key="">目前</button>`,
-              ...model.customYearsOf(rawDoc, rawNode).map((year) => {
-                  const key = model.yearKeyOf(year);
-                  const active = key === selectedYearKey;
-                  const fullLabel = `自訂年份：${model.yearLabelFull(year)}`;
-                  return `<button class="profile-card__year-tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" title="${esc(fullLabel)}" aria-label="${esc(fullLabel)}" data-profile-action="select-card-year" data-year-key="${esc(key)}">${esc(model.yearLabelShort(year))}</button>`;
-              }),
-          ].join("");
+    const customYears = model.customYearsOf(rawDoc, rawNode);
+    const yearOptions = [
+        {
+            key: "",
+            label: "目前",
+            title: `跟隨目前年份：${model.yearLabelFull(cardYear)}`,
+            active: selectedYearKey === null,
+        },
+        ...customYears.map((year) => {
+            const key = model.yearKeyOf(year);
+            return {
+                key,
+                label: model.yearLabelShort(year),
+                title: `自訂年份：${model.yearLabelFull(year)}`,
+                active: key === selectedYearKey,
+            };
+        }),
+    ];
+    const selectedOption =
+        yearOptions.find((option) => option.active) ?? yearOptions[0];
+    const yearSelector =
+        !isMap && customYears.length
+            ? `<div class="profile-card__year-select">
+        <button class="profile-card__year-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="profile-card-year-menu" aria-label="角色年份：${esc(selectedOption.title)}" title="${esc(selectedOption.title)}" data-profile-action="toggle-card-year"><span>${esc(selectedOption.label)}</span><span class="profile-card__year-trigger-icon" aria-hidden="true">${icon("arrow_drop_down")}</span></button>
+        <div class="profile-card__year-menu" id="profile-card-year-menu" role="listbox" aria-label="角色年份" hidden>
+          ${yearOptions
+              .map(
+                  (option) =>
+                      `<button class="profile-card__year-option${option.active ? " active" : ""}" type="button" role="option" aria-selected="${option.active}" title="${esc(option.title)}" aria-label="${esc(option.title)}" data-profile-action="select-card-year" data-year-key="${esc(option.key)}">${esc(option.label)}</button>`,
+              )
+              .join("")}
+        </div>
+      </div>`
+            : "";
     const raceBadge = race
         ? `<span class="badge profile-card__race" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
         : "";
@@ -206,7 +257,7 @@ export function renderProfileCard() {
 
     const canEdit = state.editMode && !isMap;
     const editActions = canEdit
-        ? `<div class="profile-card__name-actions">
+        ? `<div class="profile-card__edit-row">
          <button class="profile-card__edit-btn" type="button" data-profile-action="edit-node" data-node-id="${esc(rawNode.id)}"><span>${icon("edit")}編輯人物</span></button>
        </div>`
         : "";
@@ -262,22 +313,30 @@ export function renderProfileCard() {
     <button class="profile-card__close" type="button" data-profile-action="close" aria-label="關閉角色資訊並取消篩選">${icon("close")}</button>
     <div class="profile-card__head">
       ${photo}
-      <div class="profile-card__kicker">CHARACTER PROFILE</div>
-      <div class="profile-card__name-row">
-        <div class="profile-card__name-group">
-          <h2 class="profile-card__name">${esc(rawNode.name)}</h2>
-          ${raceBadge}
-          ${editActions}
-        </div>
+      <div class="profile-card__top-row">
+        <div class="profile-card__kicker">CHARACTER PROFILE</div>
+        ${yearSelector}
       </div>
-      <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
-      <div class="profile-card__year-row">
-        ${!isMap ? `<div class="profile-card__year-tabs" role="tablist" aria-label="角色年份">${yearTabs}</div>` : ""}
-        ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
-        ${factionBadge}
+      <div class="profile-card__body">
+        <div class="profile-card__name-row">
+          <div class="profile-card__name-group">
+            <h2 class="profile-card__name">${esc(rawNode.name)}</h2>
+            ${raceBadge}
+          </div>
+        </div>
+        <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
+        ${
+            age || factionBadge
+                ? `<div class="profile-card__year-row">
+          ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
+          ${factionBadge}
+        </div>`
+                : ""
+        }
       </div>
     </div>
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
+    ${editActions}
     <section class="profile-card__section">
       ${relationsHead}
       <div class="profile-card__relations" id="profile-relations-list"${relationsExpanded ? "" : " hidden"}>${relationHtml}</div>
@@ -310,6 +369,11 @@ dom.profileCard.addEventListener("click", (event) => {
     }
     if (action === "select-node") {
         selectNode(button.dataset.nodeId ?? null);
+        return;
+    }
+    if (action === "toggle-card-year") {
+        const menu = yearMenuOf();
+        if (menu) setYearMenuOpen(Boolean(menu.hidden));
         return;
     }
     if (action === "select-card-year") {
@@ -373,45 +437,71 @@ dom.profileCard.addEventListener("click", (event) => {
 });
 
 dom.profileCard.addEventListener("keydown", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const menu = yearMenuOf();
+    if (!menu) return;
+    const trigger = event.target.closest(".profile-card__year-trigger");
+    const option = event.target.closest(".profile-card__year-option");
+    if (event.key === "Escape" && !menu.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        setYearMenuOpen(false);
+        const triggerButton = dom.profileCard.querySelector(
+            ".profile-card__year-trigger",
+        );
+        if (triggerButton instanceof HTMLElement) triggerButton.focus();
+        return;
+    }
+    if (trigger instanceof HTMLElement) {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setYearMenuOpen(true, { focusActive: true });
+        }
+        return;
+    }
+    if (!(option instanceof HTMLElement)) return;
     if (
-        event.key !== "ArrowLeft" &&
-        event.key !== "ArrowRight" &&
+        event.key !== "ArrowDown" &&
+        event.key !== "ArrowUp" &&
         event.key !== "Home" &&
         event.key !== "End"
     ) {
         return;
     }
-    if (!(event.target instanceof Element)) return;
-    const tab = event.target.closest(".profile-card__year-tab");
-    if (!(tab instanceof HTMLElement)) return;
-    const tabs = Array.from(
-        dom.profileCard.querySelectorAll(".profile-card__year-tab"),
-    );
-    if (!tabs.length) return;
-    const currentIndex = tabs.indexOf(tab);
+    const options = Array.from(
+        menu.querySelectorAll(".profile-card__year-option"),
+    ).filter((item) => item instanceof HTMLElement);
+    if (!options.length) return;
+    const currentIndex = options.indexOf(option);
     let nextIndex = currentIndex < 0 ? 0 : currentIndex;
-    if (event.key === "ArrowRight") {
-        nextIndex = (nextIndex + 1) % tabs.length;
-    } else if (event.key === "ArrowLeft") {
-        nextIndex = (nextIndex - 1 + tabs.length) % tabs.length;
+    if (event.key === "ArrowDown") {
+        nextIndex = (nextIndex + 1) % options.length;
+    } else if (event.key === "ArrowUp") {
+        nextIndex = (nextIndex - 1 + options.length) % options.length;
     } else if (event.key === "Home") {
         nextIndex = 0;
     } else {
-        nextIndex = tabs.length - 1;
+        nextIndex = options.length - 1;
     }
     event.preventDefault();
-    const next = /** @type {HTMLElement} */ (tabs[nextIndex]);
-    const yearKey = next.dataset.yearKey ?? "";
-    const doc = state.doc;
-    const nodeId = state.selectedId;
-    if (!doc || !nodeId) return;
-    const node = doc.nodes.find((item) => item.id === nodeId);
-    if (!node) return;
-    if ((customYearKeyFor(doc, node) ?? "") === yearKey) {
-        next.focus();
-        return;
-    }
-    selectCardYear(nodeId, yearKey || null);
+    options[nextIndex].focus({ preventScroll: true });
+});
+
+dom.profileCard.addEventListener("focusout", (event) => {
+    const menu = yearMenuOf();
+    if (!menu || menu.hidden) return;
+    const wrap = menu.closest(".profile-card__year-select");
+    const next = event.relatedTarget;
+    if (next instanceof Node && wrap?.contains(next)) return;
+    setYearMenuOpen(false);
+});
+
+document.addEventListener("pointerdown", (event) => {
+    const menu = yearMenuOf();
+    if (!menu || menu.hidden) return;
+    const wrap = menu.closest(".profile-card__year-select");
+    if (event.target instanceof Node && wrap?.contains(event.target)) return;
+    setYearMenuOpen(false);
 });
 
 /* --------------------------- Profile card drag ---------------------------- */
