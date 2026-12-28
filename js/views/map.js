@@ -103,11 +103,14 @@ function clamp(value, min, max) {
 export class MapView {
     /**
      * @param {HTMLElement} container
+     * @param {HTMLElement} tray
      * @param {MapCallbacks} callbacks
      */
-    constructor(container, callbacks) {
+    constructor(container, tray, callbacks) {
         /** @type {HTMLElement} */
         this.container = container;
+        /** @type {HTMLElement} */
+        this.tray = tray;
         /** @type {MapCallbacks} */
         this.callbacks = callbacks;
         /** @type {MapState} */
@@ -139,7 +142,6 @@ export class MapView {
         <img class="map-world__image" src="${MAP_IMAGE_URL}" width="${MAP_W}" height="${MAP_H}" alt="世界地圖" draggable="false">
         <div class="map-markers" data-map-markers></div>
       </div>
-      <div class="map-tray" data-map-tray role="group" aria-label="未定位人物" hidden></div>
       <div class="map-empty" data-map-empty hidden></div>`;
         this.world = /** @type {HTMLElement} */ (
             this.container.querySelector("[data-map-world]")
@@ -147,15 +149,12 @@ export class MapView {
         this.markers = /** @type {HTMLElement} */ (
             this.container.querySelector("[data-map-markers]")
         );
-        this.tray = /** @type {HTMLElement} */ (
-            this.container.querySelector("[data-map-tray]")
-        );
         this.empty = /** @type {HTMLElement} */ (
             this.container.querySelector("[data-map-empty]")
         );
 
-        this.container.addEventListener("click", (event) =>
-            this.onClick(event),
+        this.tray.addEventListener("click", (event) =>
+            this.onTrayClick(event),
         );
         this.container.addEventListener("pointerdown", (event) =>
             this.onPointerDown(event),
@@ -377,7 +376,7 @@ export class MapView {
         const placed = doc.nodes.filter(hasMapPosition);
         this.empty.hidden = placed.length > 0;
         this.empty.textContent = editMode
-            ? "尚未在地圖上標記人物位置。請從左上角清單點選人物，再點擊地圖放置；也可以開啟人物編輯視窗填寫地圖座標。"
+            ? "尚未在地圖上標記人物位置。請從上方候選列點選人物，再點擊地圖放置；也可以開啟人物編輯視窗填寫地圖座標。"
             : "尚未在地圖上標記人物位置。開啟編輯模式後，可於人物編輯視窗填寫地圖 X／Y 座標。";
         this.renderTray(doc, editMode);
         /** @type {Record<string, Race | undefined>} */
@@ -604,7 +603,7 @@ export class MapView {
     /**
      * @param {MouseEvent} event
      */
-    onClick(event) {
+    onTrayClick(event) {
         if (!(event.target instanceof Element)) return;
         if (!this.state.editMode) return;
         const modeSwitch = event.target.closest("[data-map-mode-toggle]");
@@ -638,12 +637,6 @@ export class MapView {
      */
     onPointerDown(event) {
         if (event.button !== 0) return;
-        if (
-            event.target instanceof Element &&
-            event.target.closest("[data-map-tray]")
-        ) {
-            return;
-        }
         const doc = this.state.doc;
         if (!doc) return;
         if (!this.pointers.has(event.pointerId)) {
@@ -855,12 +848,6 @@ export class MapView {
      */
     onWheel(event) {
         if (!this.fitted) return;
-        if (
-            event.target instanceof Element &&
-            event.target.closest("[data-map-tray]")
-        ) {
-            return;
-        }
         event.preventDefault();
         const current = this.view;
         const factor = event.deltaY < 0 ? 1.12 : 0.89;

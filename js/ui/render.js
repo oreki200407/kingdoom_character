@@ -24,18 +24,6 @@ import { isMobileViewport, state, viewYearId } from "../core/state.js";
 /** @typedef {import("../core/types.js").MapState} MapState */
 /** @typedef {import("../core/types.js").ViewKind} ViewKind */
 
-/** @type {Record<ViewKind, { main: string, note: string }>} */
-const VIEW_COPY = {
-    graph: {
-        main: "點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按 Esc 即可取消篩選。",
-        note: "人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。",
-    },
-    map: {
-        main: "點選地圖上的人物標記開啟角色資訊卡；拖曳空白處平移、滾輪或雙指縮放。",
-        note: "縮小時以種族顏色圓點標示所在位置，放大至 160% 以上改為圓形人物頭貼。",
-    },
-};
-
 /** @type {Record<ViewKind, { edit: string, browse: string }>} */
 const CANVAS_HINTS = {
     graph: {
@@ -43,7 +31,7 @@ const CANVAS_HINTS = {
         browse: "拖曳空白處平移・滾輪縮放・點選人物查看資訊",
     },
     map: {
-        edit: "編輯模式：左上角開關切換放置／刪除；點選人物後點擊地圖放置，點擊標記移出地圖",
+        edit: "編輯模式：上方候選列切換放置／刪除；點選人物後點擊地圖放置，點擊標記移出地圖",
         browse: "拖曳空白處平移・滾輪縮放・點選人物標記查看資訊卡",
     },
 };
@@ -118,18 +106,6 @@ export function renderYearPicker() {
               })
               .join("")
         : '<span class="year-layer__empty">尚未設定年份</span>';
-    syncYearLayerHeight();
-}
-
-/** Keeps the map tray below the year layer when its size changes. */
-export function syncYearLayerHeight() {
-    const shell = dom.yearLayer.parentElement;
-    if (shell instanceof HTMLElement) {
-        shell.style.setProperty(
-            "--year-layer-height",
-            `${dom.yearLayer.offsetHeight}px`,
-        );
-    }
 }
 
 export function applyTheme() {
@@ -160,7 +136,7 @@ export function updateEditUi() {
     dom.canvasHint.textContent = state.editMode ? hints.edit : hints.browse;
 }
 
-/** Synchronises the tab bar, per-view toolbar rows, header copy, and hints. */
+/** Synchronises the tab bar, per-view toolbar rows, and hints. */
 export function syncViewUi() {
     const view = state.activeView;
     document.querySelectorAll("[data-view]").forEach((element) => {
@@ -175,16 +151,13 @@ export function syncViewUi() {
     dom.graphFilterRow.hidden = isMap;
     dom.mapView.hidden = !isMap;
     dom.mapInfoRow.hidden = !isMap;
-    const copy = VIEW_COPY[view];
-    dom.viewSubMain.textContent = copy.main;
-    dom.viewSubNote.textContent = copy.note;
     updateEditUi();
 }
 
 /**
- * Colour hints live in the filter row itself: each relation filter carries its
- * edge colour, and the race dots sit at the far right. Filters are multi-select
- * toggles; identity stays a valid edge type but intentionally has no button.
+ * Relation filters carry their edge colour, and the race dots sit at the far
+ * right of the controls row. Filters are multi-select toggles; identity stays
+ * a valid edge type but intentionally has no button.
  */
 export function renderLegend() {
     const doc = state.doc;
@@ -202,14 +175,12 @@ export function renderLegend() {
         const button = /** @type {HTMLElement} */ (element);
         if (!shown.has(button.dataset.filter ?? "")) button.remove();
     });
-    const raceHtml = doc.races
+    dom.raceLegend.innerHTML = doc.races
         .map(
             (race) =>
                 `<span class="race-legend-item"><i class="race-swatch" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)}"></i>${esc(race.name)}</span>`,
         )
         .join("");
-    dom.raceLegend.innerHTML = raceHtml;
-    dom.mapRaceLegend.innerHTML = raceHtml;
     renderMapStatus();
 }
 

@@ -39,6 +39,15 @@
                             />
                             <span class="top__title-suffix">劇情圖表</span>
                         </h1>
+                        <button
+                            class="btn icon-btn"
+                            id="info-toggle"
+                            type="button"
+                            aria-label="使用說明"
+                            title="使用說明"
+                        >
+                            <span data-icon="info"></span>
+                        </button>
                         <nav
                             class="view-tabs"
                             id="view-tabs"
@@ -70,15 +79,91 @@
                             </button>
                         </nav>
                     </div>
-                    <p class="sub">
-                        <span class="sub-line" id="view-sub-main"
-                            >點選人物查看角色資訊與相關連線，再點同一人物、點空白處或按
-                            Esc 即可取消篩選。</span
+                    <div class="top__tools" role="group" aria-label="資料與編輯">
+                        <div class="export-wrap" id="add-menu-wrap">
+                            <button
+                                class="btn"
+                                id="add-menu-toggle"
+                                type="button"
+                                aria-haspopup="menu"
+                                aria-expanded="false"
+                                title="成員、陣營、種族、方框與圖表年份"
+                            >
+                                資料管理
+                                <span data-icon="arrow_drop_down"></span>
+                            </button>
+                            <div
+                                class="export-menu"
+                                id="add-menu"
+                                role="menu"
+                                hidden
+                            >
+                                <button
+                                    class="export-menu__item"
+                                    type="button"
+                                    role="menuitem"
+                                    data-manager="members"
+                                >
+                                    成員
+                                </button>
+                                <button
+                                    class="export-menu__item"
+                                    type="button"
+                                    role="menuitem"
+                                    data-manager="factions"
+                                >
+                                    陣營
+                                </button>
+                                <button
+                                    class="export-menu__item"
+                                    type="button"
+                                    role="menuitem"
+                                    data-manager="races"
+                                >
+                                    種族
+                                </button>
+                                <button
+                                    class="export-menu__item"
+                                    type="button"
+                                    role="menuitem"
+                                    data-manager="panels"
+                                >
+                                    方框
+                                </button>
+                                <button
+                                    class="export-menu__item"
+                                    type="button"
+                                    role="menuitem"
+                                    data-manager="years"
+                                >
+                                    圖表年份
+                                </button>
+                            </div>
+                        </div>
+                        <button
+                            class="btn"
+                            id="edit-toggle"
+                            type="button"
+                            aria-pressed="false"
                         >
-                        <span class="sub-line sub-line--note" id="view-sub-note"
-                            >人物卡片顏色代表種族；連線顏色代表關係類型。箭頭表示關係方向。</span
+                            <span data-icon="edit"></span>
+                            編輯模式
+                        </button>
+                        <button
+                            class="btn primary"
+                            id="export-json"
+                            type="button"
                         >
-                    </p>
+                            匯出 JSON
+                        </button>
+                        <span
+                            class="save-status saved"
+                            id="edit-status"
+                            role="status"
+                            aria-live="polite"
+                            hidden
+                        ></span>
+                    </div>
                 </div>
                 <div class="top__actions">
                     <button
@@ -130,95 +215,12 @@
                     <button class="btn" id="reset-view" type="button">
                         重設視野
                     </button>
-                    <span
-                        class="save-status saved"
-                        id="edit-status"
-                        role="status"
-                        aria-live="polite"
-                        hidden
-                    ></span>
                     <div class="spacer"></div>
-                    <div class="export-wrap" id="add-menu-wrap">
-                        <button
-                            class="btn"
-                            id="add-menu-toggle"
-                            type="button"
-                            aria-haspopup="menu"
-                            aria-expanded="false"
-                            title="成員、陣營、種族、方框與圖表年份"
-                        >
-                            資料管理
-                            <span data-icon="arrow_drop_down"></span>
-                        </button>
-                        <div
-                            class="export-menu"
-                            id="add-menu"
-                            role="menu"
-                            hidden
-                        >
-                            <button
-                                class="export-menu__item"
-                                type="button"
-                                role="menuitem"
-                                data-manager="members"
-                            >
-                                成員
-                            </button>
-                            <button
-                                class="export-menu__item"
-                                type="button"
-                                role="menuitem"
-                                data-manager="factions"
-                            >
-                                陣營
-                            </button>
-                            <button
-                                class="export-menu__item"
-                                type="button"
-                                role="menuitem"
-                                data-manager="races"
-                            >
-                                種族
-                            </button>
-                            <button
-                                class="export-menu__item"
-                                type="button"
-                                role="menuitem"
-                                data-manager="panels"
-                            >
-                                方框
-                            </button>
-                            <button
-                                class="export-menu__item"
-                                type="button"
-                                role="menuitem"
-                                data-manager="years"
-                            >
-                                圖表年份
-                            </button>
-                        </div>
-                    </div>
-                    <button
-                        class="btn"
-                        id="edit-toggle"
-                        type="button"
-                        aria-pressed="false"
-                    >
-                        <span data-icon="edit"></span>
-                        編輯模式
-                    </button>
-                    <button class="btn primary" id="export-json" type="button">
-                        匯出 JSON
-                    </button>
-                    <button
-                        class="btn icon-btn"
-                        id="info-toggle"
-                        type="button"
-                        aria-label="使用說明"
-                        title="使用說明"
-                    >
-                        <span data-icon="info"></span>
-                    </button>
+                    <div
+                        class="race-legend"
+                        id="race-legend"
+                        aria-label="種族顏色圖例"
+                    ></div>
                 </div>
                 <div class="toolbar-row filter-row" id="graph-filter-row">
                     <input
@@ -269,23 +271,19 @@
                     >
                         敵對／衝突
                     </button>
-                    <div class="spacer"></div>
-                    <div
-                        class="race-legend"
-                        id="race-legend"
-                        aria-label="種族顏色圖例"
-                    ></div>
                 </div>
                 <div class="toolbar-row filter-row" id="map-info-row" hidden>
+                    <div
+                        class="map-tray"
+                        id="map-tray"
+                        role="group"
+                        aria-label="未定位人物"
+                        hidden
+                    ></div>
+                    <div class="spacer"></div>
                     <span class="map-status" id="map-status" role="status"
                         >尚未在地圖上標記任何人物</span
                     >
-                    <div class="spacer"></div>
-                    <div
-                        class="race-legend"
-                        id="map-race-legend"
-                        aria-label="種族顏色圖例"
-                    ></div>
                 </div>
             </nav>
 
@@ -455,16 +453,21 @@
                         </header>
                         <div class="info-figure" aria-hidden="true">
                             <div class="ig-window">
-                                <div class="ig-window__bar">
-                                    <span class="ig-tabs">
-                                        <span class="ig-tab is-active">角色關係圖</span>
-                                        <span class="ig-tab">世界地圖</span>
-                                    </span>
-                                    <span class="ig-tools">
+                                <div class="ig-window__bar ig-window__bar--stack">
+                                    <div class="ig-bar-row">
+                                        <span class="ig-brand">亡國之戰 劇情圖表</span>
+                                        <span class="ig-info-mark"><span data-icon="info"></span></span>
+                                        <span class="ig-tabs">
+                                            <span class="ig-tab is-active">角色關係圖</span>
+                                            <span class="ig-tab">世界地圖</span>
+                                        </span>
+                                    </div>
+                                    <div class="ig-bar-row ig-tools">
+                                        <span class="ig-btn">資料管理 <span data-icon="arrow_drop_down"></span></span>
                                         <span class="ig-btn ig-btn--accent">編輯模式</span>
                                         <span class="ig-btn">匯出 JSON</span>
-                                        <span class="ig-btn">資料管理 <span data-icon="arrow_drop_down"></span></span>
-                                    </span>
+                                        <span class="ig-status">沒有未匯出的變更</span>
+                                    </div>
                                 </div>
                                 <div class="ig-window__body">
                                     <div class="ig-year-rail">
@@ -573,7 +576,6 @@
                                     </div>
                                     <div class="ig-chip-row">
                                         <span class="ig-btn"><span data-icon="image"></span>大頭貼</span>
-                                        <span class="ig-btn"><span data-icon="image"></span>全身照</span>
                                     </div>
                                     <div class="ig-lines"><i style="width: 92%"></i><i style="width: 68%"></i></div>
                                     <div class="ig-rel-list">
@@ -721,7 +723,7 @@
                                         <span class="ig-info-tile__icon"><span data-icon="delete"></span></span>
                                         <div>
                                             <strong>刪除模式</strong>
-                                            <span>用左上角開關切換；點標記移出地圖，人物會保留</span>
+                                            <span>用上方候選列開關切換；點標記移出地圖，人物會保留</span>
                                         </div>
                                     </div>
                                 </div>
@@ -859,7 +861,7 @@
                                         <span class="ig-folder__icon"><span data-icon="folder"></span></span>
                                         <div>
                                             <code>public/character/full_body/</code>
-                                            <span>全身照／三視圖：點擊資訊卡頭像開啟預覽</span>
+                                            <span>全身照／三視圖：保留於人物資料，供角色列表使用</span>
                                         </div>
                                     </div>
                                 </div>

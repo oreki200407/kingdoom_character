@@ -237,6 +237,9 @@ function renderPreviewDialog() {
         .querySelectorAll("[data-preview-tab]")
         .forEach((element) => {
             const button = /** @type {HTMLElement} */ (element);
+            button.hidden =
+                button.dataset.previewTab === "fullbody" &&
+                !previewSources.fullbody;
             const active = button.dataset.previewTab === previewTab;
             button.classList.toggle("active", active);
             button.setAttribute("aria-selected", String(active));

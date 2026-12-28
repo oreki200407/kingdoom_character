@@ -149,21 +149,23 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 - Read-only dialogs (image preview, info guide, manager lists) also close via backdrop click or Escape.
 - Node editor footer order: 「刪除人物」 on the left, then 「取消」 and submit on the right. Never show delete for newly created nodes.
 
-### 5.2 Graph & map
+### 5.2 Top chrome, graph & map
 
+- Header layout: title row = brand + ⓘ info button + view tabs; `.top__tools` row directly below the title = 資料管理 menu, 編輯模式, 匯出 JSON, unsaved-changes indicator. No description copy under the title (help lives in the info dialog).
+- Toolbar row 1 = zoom controls/reset on the left, race legend on the right. Graph row 2 = search + relation filters. Map row 2 = edit-mode placement candidates (switch + hint + unplaced list) on the left, map status pinned right. A future character-list tab hides the toolbar rows.
 - Graph supports mouse wheel zoom, drag-to-pan, two-finger pinch zoom on touch. Do not hijack scrolling inside scrollable UI regions on touch devices.
 - Relation type filters are multi-select toggle buttons (`state.activeFilters`, `aria-pressed`), no 「全部關係」 button. Clicking an active type clears it; empty selection shows all relation types (including `identity`, which has no filter button).
 - World map shares selection/profile card with the graph, but its card is read-only: follows the map's own global year, no custom-year selector, no edit actions (even in edit mode).
 - Map markers are constant screen size: race-colored dots below 160% zoom, circular avatars (image or initial) from 160% and above. Clicking a marker toggles the profile card.
-- Edit-mode map tray: icon-only switch (`role="switch"`, location pin = place mode, trash = delete mode) with a short hint.
+- Edit-mode map candidates row (inside the toolbar, not overlaying the canvas): icon-only switch (`role="switch"`, location pin = place mode, trash = delete mode) with a short hint.
   - Place mode lists unplaced characters; pick one, click the map to place; placed markers can be dragged to adjust.
   - Delete mode hides the unplaced list entirely, disables dragging, and clicking/activating a placed marker immediately removes it from the map by clearing `mapX`/`mapY` (keeps character and edges, shows toast, returns them to unplaced list).
-- The graph view shows only 「編輯人物」 in edit mode; the map card never shows edit/remove actions.
+- The profile card never shows edit/remove-character actions. Graph edit mode edits connections only (add/edit/delete edge, node drag); node editing is reached through 資料管理 → 成員 until the character-list tab provides the dedicated edit entry.
 - The info dialog's world-map diagram wraps its side tiles below the map when the figure is too narrow instead of squeezing or overlapping them.
 
 ### 5.3 Profile card & year layer
 
-- Profile card layout: own full-width top row with `CHARACTER PROFILE` eyebrow; permanent name/race header below with avatar on the left; clickable avatar whose hover overlay shows a fullscreen icon opening the image preview modal; edit action 「編輯人物」 as a gradient pill button below the description only on the graph in edit mode.
+- Profile card layout: own full-width top row with `CHARACTER PROFILE` eyebrow; permanent name/race header below with avatar on the left; clickable avatar whose hover overlay shows a fullscreen icon opening an avatar-only image preview modal (full-body preview belongs to the future character-list tab).
 - Graph custom-year dropdown (`aria-label="角色年份"`) sits in the top row beside `CHARACTER PROFILE`, rendered only when `customYearsOf()` is non-empty:
   - Trigger shows 「目前」 (follows `state.graphYearId`) or the selected custom year's short number.
   - Indicator-style menu lists 「目前」 plus one option per non-global change year (short numbers with full `自訂年份：…` titles).
@@ -175,7 +177,7 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
   - Follow-global mode: `unborn` / `hidden` show the status message instead of photo, intro, and relations.
   - `dead` shows the grayscale photo and keeps the relation list; renders the character's content (role prefixed 「已故．」, intro, age labelled 「終年」, faction, photo) as resolved at the death year (last record before death), with no deceased status message.
 - Global year layer (`.year-layer`, `#year-picker` / `#year-tabs`):
-  - Vertical tab list with active indicator overlaying the top-left of the canvas (`.graph-shell`) for both graph and map; the map's unplaced-character tray sits below it using `--year-layer-height`.
+  - Vertical tab list with active indicator overlaying the top-left of the canvas (`.graph-shell`) for both graph and map.
   - Always rendered for both views (empty `<span class="year-layer__empty">` if a document somehow has no years).
   - Lists only configured global years (no all-years option, no `<select>`); compact year number (`yearLabelShort`) shown, full label in `title` and `aria-label`; always one active year.
   - Each view keeps its own active year (`state.graphYearId` / `state.mapYearId`), both defaulting to the first year in `data/years.json` (currently `聖曆1827年`).
@@ -184,7 +186,7 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 ### 5.4 Preview modal & info dialog
 
 - Image preview modal:
-  - Tab selector in the title bar (大頭貼 / 全身照); image constrained to a size-limited stage (no scrolling).
+  - Tab selector in the title bar (大頭貼 / 全身照); the full-body tab is hidden when the caller passes no full-body source (the profile card opens avatar-only). Image constrained to a size-limited stage (no scrolling).
   - Avatar tab uses compact dialog (`is-avatar-preview`) with a larger avatar.
   - Full-body tab uses a larger fixed stage with wheel/pinch zoom, drag panning, double-click toggle, and zoom controls (`#preview-tools`) overlaid inside the stage bottom edge (no extra footer row), plus a short wheel/double-click hint hidden on touch/mobile.
   - Backdrop and panel use light translucent frosted blur; stage/image backgrounds stay transparent so transparent-background artwork remains visible in both themes.

@@ -1,11 +1,12 @@
 /**
  * Profile card: renders the selected character, dispatches card actions
- * (edit/add/delete/open), and supports dragging via the three-dot handle.
+ * (relations/add/delete/open preview), and supports dragging via the
+ * three-dot handle.
  */
 import { deleteEdgeWithConfirm } from "./actions.js";
 import { openImagePreview } from "./dialogs.js";
 import { dom } from "../core/dom.js";
-import { openEdgeEditor, openNewEdge, openNodeEditor } from "./editors.js";
+import { openEdgeEditor, openNewEdge } from "./editors.js";
 import { esc } from "../core/html.js";
 import { icon } from "../core/icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
@@ -213,7 +214,7 @@ export function renderProfileCard() {
         showsCharacter &&
         shown.image &&
         !hasImageFailed(shown.image)
-            ? `<button class="profile-card__photo-btn" type="button" data-profile-action="open-preview" aria-label="檢視${esc(rawNode.name)}的圖片" title="檢視圖片"><img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(shown.image)}" src="${esc(imageSrc(shown.image))}" alt="${esc(rawNode.name)}"><span class="profile-card__photo-icon" aria-hidden="true">${icon("expand_content")}</span></button>`
+            ? `<button class="profile-card__photo-btn" type="button" data-profile-action="open-preview" aria-label="檢視${esc(rawNode.name)}的大頭貼" title="檢視大頭貼"><img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(shown.image)}" src="${esc(imageSrc(shown.image))}" alt="${esc(rawNode.name)}"><span class="profile-card__photo-icon" aria-hidden="true">${icon("expand_content")}</span></button>`
             : "";
     const age = showsCharacter ? shownAge : "";
     const customYears = model.customYearsOf(rawDoc, rawNode);
@@ -258,12 +259,6 @@ export function renderProfileCard() {
         : "";
 
     const canEdit = state.editMode && !isMap;
-    const editActions = canEdit
-        ? `<div class="profile-card__edit-row">
-         <button class="profile-card__edit-btn" type="button" data-profile-action="edit-node" data-node-id="${esc(rawNode.id)}"><span>${icon("edit")}編輯人物</span></button>
-       </div>`
-        : "";
-
     const relationsExpanded = expandedRelations.has(rawNode.id);
     const relationRows = relations
         .map((edge) => {
@@ -338,23 +333,12 @@ export function renderProfileCard() {
       </div>
     </div>
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
-    ${editActions}
     <section class="profile-card__section">
       ${relationsHead}
       <div class="profile-card__relations" id="profile-relations-list"${relationsExpanded ? "" : " hidden"}>${relationHtml}</div>
     </section>`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
-    const fullBodyUrl = showsCharacter ? shown.fullBodyImage : undefined;
-    if (fullBodyUrl && !hasImageFailed(fullBodyUrl)) {
-        const probe = new Image();
-        probe.addEventListener(
-            "error",
-            () => markImageFailed(fullBodyUrl),
-            { once: true },
-        );
-        probe.src = imageSrc(fullBodyUrl);
-    }
 }
 
 dom.profileCard.addEventListener("click", (event) => {
@@ -392,24 +376,8 @@ dom.profileCard.addEventListener("click", (event) => {
         if (!rawNode || !cardYearId) return;
         const profile = cardProfileFor(doc, rawNode, cardYearId);
         const avatar = profile.node.image ?? "";
-        const fullbody =
-            profile.status === "present"
-                ? profile.node.fullBodyImage ?? ""
-                : "";
-        if (!avatar && !fullbody) return;
-        const showFullbody =
-            Boolean(fullbody) && !hasImageFailed(fullbody);
-        openImagePreview(
-            { avatar, fullbody },
-            showFullbody ? "fullbody" : "avatar",
-        );
-        return;
-    }
-    if (action === "edit-node") {
-        const node = doc.nodes.find(
-            (item) => item.id === button.dataset.nodeId,
-        );
-        if (node) openNodeEditor(node, false);
+        if (!avatar) return;
+        openImagePreview({ avatar }, "avatar");
         return;
     }
     if (action === "toggle-relations") {

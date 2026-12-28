@@ -22,7 +22,6 @@ import {
     showToast,
     syncFilterButtons,
     syncViewUi,
-    syncYearLayerHeight,
     updateEditUi,
 } from "./ui/render.js";
 import {
@@ -119,7 +118,7 @@ function initGraph() {
 
 function initMap() {
     setMapView(
-        new MapView(dom.mapView, {
+        new MapView(dom.mapView, dom.mapTray, {
             onSelect(id) {
                 selectNode(id, { toggle: true });
             },
@@ -302,10 +301,6 @@ document.querySelectorAll("[data-filter]").forEach((element) => {
         refreshGraphOnly();
     });
 });
-
-if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(syncYearLayerHeight).observe(dom.yearLayer);
-}
 
 dom.search.addEventListener("input", () => {
     state.search = dom.search.value;

@@ -220,14 +220,6 @@ h1 {
   letter-spacing: 0.01em;
 }
 
-.sub {
-  font-size: 13px;
-  color: var(--muted);
-  margin: 0;
-  line-height: 1.65;
-  max-width: 88ch;
-}
-
 /* ---------- Toolbar ---------- */
 .toolbar {
   display: flex;
@@ -398,6 +390,19 @@ h1 {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+.top__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.top__tools .export-menu {
+  right: auto;
+  left: 0;
 }
 
 .top .top__link {
@@ -987,15 +992,6 @@ body.dark .race-swatch {
   white-space: nowrap;
 }
 
-.profile-card__edit-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin-top: 10px;
-}
-
 .profile-card__desc {
   margin: 14px 0 0;
   font-size: 13px;
@@ -1003,76 +999,6 @@ body.dark .race-swatch {
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.profile-card__edit-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  height: 30px;
-  padding: 0 14px;
-  overflow: hidden;
-  border: 1px solid rgba(13, 148, 136, 0.5);
-  border-radius: 999px;
-  background: linear-gradient(110deg, #2dd4bf 0%, #5eead4 35%, #7ee8c9 65%, #a7f3d0 100%);
-  color: #064e4a;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  box-shadow: 0 6px 18px rgba(20, 184, 166, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  cursor: pointer;
-  isolation: isolate;
-  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
-}
-
-.profile-card__edit-btn > span {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.profile-card__edit-btn > span .icon {
-  font-size: 15px;
-}
-
-.profile-card__edit-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 45%, transparent 60%);
-  background-size: 250% 100%;
-  animation: lbShine 3.5s ease-in-out infinite;
-}
-
-.profile-card__edit-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.05) saturate(1.08);
-  box-shadow: 0 9px 22px rgba(20, 184, 166, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
-.profile-card__edit-btn:active {
-  transform: translateY(0);
-  filter: brightness(0.97);
-}
-
-.profile-card__edit-btn:focus-visible {
-  outline: 2px solid var(--focus-border);
-  outline-offset: 2px;
-}
-
-@keyframes lbShine {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
 }
 
 .profile-card__section {
@@ -2881,6 +2807,55 @@ dialog.dialog--info {
   background: var(--soft);
 }
 
+.ig-window__bar--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.ig-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ig-brand {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.ig-info-mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+.ig-info-mark .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.ig-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ig-status::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .ig-tabs {
   display: inline-flex;
   gap: 2px;
@@ -4142,25 +4117,6 @@ dialog.dialog--info {
   white-space: nowrap;
 }
 
-/* ---------- Subtitle: keep the interaction hint and colour note on separate lines ---------- */
-.sub {
-  max-width: 78ch;
-}
-
-.sub-line {
-  display: block;
-  text-wrap: pretty;
-}
-
-.sub-line + .sub-line {
-  margin-top: 3px;
-}
-
-.sub-line--note {
-  color: var(--faint);
-  font-size: 12px;
-}
-
 /* ---------- Header title + view switch (relationship graph / world map) ---------- */
 .top__title-row {
   display: flex;
@@ -4404,25 +4360,13 @@ dialog.dialog--info {
 }
 
 .map-tray {
-  position: absolute;
-  top: calc(12px + var(--year-layer-height, 70px) + 8px);
-  left: 12px;
-  z-index: 7;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
-  max-width: calc(100% - 24px);
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  gap: 6px 8px;
+  min-width: 0;
+  max-width: 100%;
   color: var(--ink);
-  box-shadow: var(--shadow-panel);
-  cursor: default;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
 .map-tray__switch {
@@ -4601,14 +4545,6 @@ dialog.dialog--info {
   .map-empty {
     padding: 10px 12px;
     font-size: 11.5px;
-  }
-
-  .map-tray {
-    top: calc(8px + var(--year-layer-height, 60px) + 8px);
-    left: 8px;
-    gap: 0;
-    max-width: calc(100% - 16px);
-    padding: 6px 8px;
   }
 
   .map-tray__tip {
