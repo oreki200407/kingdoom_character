@@ -219,10 +219,13 @@ export function renderManager() {
       ${previewHint}
       ${view.rows ? `<div class="manager-list">${view.rows}</div>` : `<div class="empty-state">${esc(view.empty)}</div>`}
     </div>
-    <div class="dialog__foot">
-      <button class="btn" type="button" data-manager-close>關閉</button>
-      ${state.editMode ? `<button class="btn primary" type="button" data-manager-action="add">${icon("add")}${esc(view.addLabel)}</button>` : ""}
-    </div>`;
+    ${
+        state.editMode
+            ? `<div class="dialog__foot">
+      <button class="btn primary" type="button" data-manager-action="add">${icon("add")}${esc(view.addLabel)}</button>
+    </div>`
+            : ""
+    }`;
 }
 
 /**

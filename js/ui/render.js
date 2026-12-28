@@ -132,6 +132,11 @@ export function updateEditUi() {
         ? "有未匯出的變更"
         : "沒有未匯出的變更";
     dom.editStatus.className = `save-status ${state.dirty ? "dirty" : "saved"}`;
+    dom.editManagerHint.hidden = state.editMode;
+    dom.editDialog.querySelectorAll("[data-manager]").forEach((element) => {
+        if (!(element instanceof HTMLButtonElement)) return;
+        element.disabled = !state.editMode;
+    });
     const hints = CANVAS_HINTS[state.activeView];
     dom.canvasHint.textContent = state.editMode ? hints.edit : hints.browse;
 }
