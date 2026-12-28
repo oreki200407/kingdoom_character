@@ -392,19 +392,6 @@ h1 {
   margin-left: auto;
 }
 
-.top__tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.top__tools .export-menu {
-  right: auto;
-  left: 0;
-}
-
 .top .top__link {
   flex: none;
   background: #00d564;
@@ -1297,60 +1284,6 @@ body.edit-mode .node {
   stroke-width: 3.2;
 }
 
-/* ---------- Export menu ---------- */
-.export-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.export-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 190px;
-  padding: 6px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--shadow-panel);
-  transform-origin: top right;
-  animation: menu-in 0.12s ease-out;
-}
-
-.export-menu__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
-}
-
-.export-menu__item:hover,
-.export-menu__item:focus-visible {
-  background: var(--soft);
-}
-
-.export-menu__item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* ---------- Native dialogs ---------- */
 dialog.dialog {
   width: min(680px, calc(100vw - 28px));
@@ -1467,6 +1400,67 @@ dialog.dialog::backdrop {
 .dialog__error:empty,
 .dialog__hint:empty {
   display: none;
+}
+
+/* Edit panel */
+dialog.dialog--edit {
+  width: min(460px, calc(100vw - 28px));
+}
+
+.dialog--edit .dialog__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog--edit .dialog__title .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.edit-menu__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-menu__section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.edit-menu__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.edit-menu__label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.edit-menu__hint {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.edit-menu__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.edit-menu__grid .btn {
+  width: 100%;
+  justify-content: center;
 }
 
 .life-status {
@@ -2317,12 +2311,6 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
     width: 100%;
     justify-content: flex-start;
   }
-
-  .export-menu {
-    right: auto;
-    left: 0;
-    transform-origin: top left;
-  }
 }
 
 /* ---------- Reduced motion ---------- */
@@ -2337,7 +2325,6 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
   }
 
   .profile-card,
-  .export-menu,
   .info-slide,
   .toast,
   .life-status--present .life-status__dot {
@@ -2807,12 +2794,6 @@ dialog.dialog--info {
   background: var(--soft);
 }
 
-.ig-window__bar--stack {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 5px;
-}
-
 .ig-bar-row {
   display: flex;
   flex-wrap: wrap;
@@ -2836,24 +2817,6 @@ dialog.dialog--info {
 .ig-info-mark .icon {
   width: 13px;
   height: 13px;
-}
-
-.ig-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--success);
-  font-size: 9.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.ig-status::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .ig-tabs {
@@ -4359,13 +4322,17 @@ dialog.dialog--info {
   box-shadow: 0 0 0 2px var(--panel), 0 0 0 4.5px var(--focus), 0 4px 12px rgba(0, 0, 0, 0.42);
 }
 
+#map-info-row {
+  flex-wrap: nowrap;
+}
+
 .map-tray {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 8px;
   min-width: 0;
-  max-width: 100%;
   color: var(--ink);
 }
 
@@ -4435,7 +4402,8 @@ dialog.dialog--info {
 }
 
 .map-tray__tip {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4448,10 +4416,12 @@ dialog.dialog--info {
 
 .map-tray__list {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 5px;
   min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
@@ -4521,9 +4491,12 @@ dialog.dialog--info {
 }
 
 .map-status {
+  flex: none;
+  margin-left: auto;
   font-size: 12px;
   color: var(--muted);
   line-height: 1.5;
+  white-space: nowrap;
 }
 
 .map-coord-hint {

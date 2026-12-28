@@ -250,42 +250,30 @@ async function boot() {
 
 /* ------------------------------ Static events ----------------------------- */
 
-/* ---- Add / list menu ---- */
+/* ---- Edit panel ---- */
 
-/**
- * @param {boolean} open
- */
-function setAddMenuOpen(open) {
-    dom.addMenu.hidden = !open;
-    dom.addMenuToggle.setAttribute("aria-expanded", String(open));
-}
-
-dom.addMenuToggle.addEventListener("click", (event) => {
-    event.stopPropagation();
-    setAddMenuOpen(Boolean(dom.addMenu.hidden));
+dom.editMenuToggle.addEventListener("click", () => {
+    if (!dom.editDialog.open) dom.editDialog.showModal();
 });
 
-dom.addMenu.addEventListener("click", (event) => {
+dom.editDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
-    const item = /** @type {HTMLElement | null} */ (
-        event.target.closest("[data-manager]")
-    );
-    if (!item) return;
-    setAddMenuOpen(false);
-    // The menu carries data-manager="members" | "factions" | "races" | "panels" | "years".
-    openManager(/** @type {import("./core/types.js").ManagerKind} */ (
-        item.dataset.manager
-    ));
-});
-
-document.addEventListener("pointerdown", (event) => {
     if (
-        !dom.addMenu.hidden &&
-        event.target instanceof Node &&
-        !dom.addMenuWrap.contains(event.target)
+        event.target === dom.editDialog ||
+        event.target.closest("[data-edit-menu-close]")
     ) {
-        setAddMenuOpen(false);
+        dom.editDialog.close();
+        return;
     }
+    const managerButton = event.target.closest("[data-manager]");
+    if (!(managerButton instanceof HTMLButtonElement) || managerButton.disabled) {
+        return;
+    }
+    dom.editDialog.close();
+    // Manager buttons carry data-manager="members" | "factions" | "races" | "panels" | "years".
+    openManager(/** @type {import("./core/types.js").ManagerKind} */ (
+        managerButton.dataset.manager
+    ));
 });
 
 /* ---- Relation filters & search ---- */
@@ -437,10 +425,6 @@ window
 
 window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (!dom.addMenu.hidden) {
-        setAddMenuOpen(false);
-        return;
-    }
     if (state.activeView === "map" && mapView?.cancelPlacing()) return;
     if (!state.selectedId) return;
     if (document.querySelector("dialog[open]")) return;

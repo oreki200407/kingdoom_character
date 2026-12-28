@@ -146,12 +146,14 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 ### 5.1 Dialogs & editors
 
 - Editor dialogs may close **only** via their header close button (Material `close` icon) or 「取消」; backdrop click and Escape must not close them (use `cancel` event + `preventDefault()`).
-- Read-only dialogs (image preview, info guide, manager lists) also close via backdrop click or Escape.
+- Read-only dialogs (image preview, manager lists, edit panel) also close via backdrop click or Escape.
+- Read-only modals (manager lists, preview, edit panel) have no footer 「關閉」 button — the header X (and backdrop/Escape) closes them. Only the info guide keeps its footer (pager + 關閉); manager dialogs render a footer only in edit mode (for the add button).
 - Node editor footer order: 「刪除人物」 on the left, then 「取消」 and submit on the right. Never show delete for newly created nodes.
 
 ### 5.2 Top chrome, graph & map
 
-- Header layout: title row = brand + ⓘ info button + view tabs; `.top__tools` row directly below the title = 資料管理 menu, 編輯模式, 匯出 JSON, unsaved-changes indicator. No description copy under the title (help lives in the info dialog).
+- Header layout: title row = brand + ⓘ info button + view tabs; top-right actions = theme toggle, 編輯 (primary style, opens `#edit-dialog`), WEBTOON link. No description copy under the title (help lives in the info dialog).
+- Edit panel (`#edit-dialog`, no footer): contains the edit-mode toggle, 匯出 JSON, unsaved-changes indicator, and five manager buttons (成員／陣營／種族／方框／圖表年份) disabled outside edit mode with a short hint. Closes via header X, backdrop, or Escape; choosing a manager button closes it and opens the manager dialog.
 - Toolbar row 1 = zoom controls/reset on the left, race legend on the right. Graph row 2 = search + relation filters. Map row 2 = edit-mode placement candidates (switch + hint + unplaced list) on the left, map status pinned right. A future character-list tab hides the toolbar rows.
 - Graph supports mouse wheel zoom, drag-to-pan, two-finger pinch zoom on touch. Do not hijack scrolling inside scrollable UI regions on touch devices.
 - Relation type filters are multi-select toggle buttons (`state.activeFilters`, `aria-pressed`), no 「全部關係」 button. Clicking an active type clears it; empty selection shows all relation types (including `identity`, which has no filter button).
@@ -160,7 +162,7 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 - Edit-mode map candidates row (inside the toolbar, not overlaying the canvas): icon-only switch (`role="switch"`, location pin = place mode, trash = delete mode) with a short hint.
   - Place mode lists unplaced characters; pick one, click the map to place; placed markers can be dragged to adjust.
   - Delete mode hides the unplaced list entirely, disables dragging, and clicking/activating a placed marker immediately removes it from the map by clearing `mapX`/`mapY` (keeps character and edges, shows toast, returns them to unplaced list).
-- The profile card never shows edit/remove-character actions. Graph edit mode edits connections only (add/edit/delete edge, node drag); node editing is reached through 資料管理 → 成員 until the character-list tab provides the dedicated edit entry.
+- The profile card never shows edit/remove-character actions. Graph edit mode edits connections only (add/edit/delete edge, node drag); node editing is reached through the edit panel → 成員 until the character-list tab provides the dedicated edit entry.
 - The info dialog's world-map diagram wraps its side tiles below the map when the figure is too narrow instead of squeezing or overlapping them.
 
 ### 5.3 Profile card & year layer

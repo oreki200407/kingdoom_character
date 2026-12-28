@@ -79,91 +79,6 @@
                             </button>
                         </nav>
                     </div>
-                    <div class="top__tools" role="group" aria-label="資料與編輯">
-                        <div class="export-wrap" id="add-menu-wrap">
-                            <button
-                                class="btn"
-                                id="add-menu-toggle"
-                                type="button"
-                                aria-haspopup="menu"
-                                aria-expanded="false"
-                                title="成員、陣營、種族、方框與圖表年份"
-                            >
-                                資料管理
-                                <span data-icon="arrow_drop_down"></span>
-                            </button>
-                            <div
-                                class="export-menu"
-                                id="add-menu"
-                                role="menu"
-                                hidden
-                            >
-                                <button
-                                    class="export-menu__item"
-                                    type="button"
-                                    role="menuitem"
-                                    data-manager="members"
-                                >
-                                    成員
-                                </button>
-                                <button
-                                    class="export-menu__item"
-                                    type="button"
-                                    role="menuitem"
-                                    data-manager="factions"
-                                >
-                                    陣營
-                                </button>
-                                <button
-                                    class="export-menu__item"
-                                    type="button"
-                                    role="menuitem"
-                                    data-manager="races"
-                                >
-                                    種族
-                                </button>
-                                <button
-                                    class="export-menu__item"
-                                    type="button"
-                                    role="menuitem"
-                                    data-manager="panels"
-                                >
-                                    方框
-                                </button>
-                                <button
-                                    class="export-menu__item"
-                                    type="button"
-                                    role="menuitem"
-                                    data-manager="years"
-                                >
-                                    圖表年份
-                                </button>
-                            </div>
-                        </div>
-                        <button
-                            class="btn"
-                            id="edit-toggle"
-                            type="button"
-                            aria-pressed="false"
-                        >
-                            <span data-icon="edit"></span>
-                            編輯模式
-                        </button>
-                        <button
-                            class="btn primary"
-                            id="export-json"
-                            type="button"
-                        >
-                            匯出 JSON
-                        </button>
-                        <span
-                            class="save-status saved"
-                            id="edit-status"
-                            role="status"
-                            aria-live="polite"
-                            hidden
-                        ></span>
-                    </div>
                 </div>
                 <div class="top__actions">
                     <button
@@ -174,6 +89,15 @@
                     >
                         <span data-icon="light_mode"></span>
                         淺色模式
+                    </button>
+                    <button
+                        class="btn primary"
+                        id="edit-menu-toggle"
+                        type="button"
+                        aria-haspopup="dialog"
+                    >
+                        <span data-icon="edit"></span>
+                        編輯
                     </button>
                     <a
                         class="btn top__link"
@@ -280,7 +204,6 @@
                         aria-label="未定位人物"
                         hidden
                     ></div>
-                    <div class="spacer"></div>
                     <span class="map-status" id="map-status" role="status"
                         >尚未在地圖上標記任何人物</span
                     >
@@ -348,6 +271,78 @@
             class="dialog dialog--wide"
             aria-label="資料列表"
         ></dialog>
+        <dialog id="edit-dialog" class="dialog dialog--edit" aria-label="編輯">
+            <div class="dialog__head">
+                <h2 class="dialog__title">
+                    <span data-icon="edit"></span>編輯
+                </h2>
+                <button
+                    class="dialog__close"
+                    type="button"
+                    data-edit-menu-close
+                    aria-label="關閉"
+                >
+                    <span data-icon="close"></span>
+                </button>
+            </div>
+            <div class="dialog__body edit-menu">
+                <div class="edit-menu__row">
+                    <button
+                        class="btn"
+                        id="edit-toggle"
+                        type="button"
+                        aria-pressed="false"
+                        autofocus
+                    >
+                        <span data-icon="edit"></span>
+                        編輯模式
+                    </button>
+                    <button class="btn primary" id="export-json" type="button">
+                        匯出 JSON
+                    </button>
+                    <span
+                        class="save-status saved"
+                        id="edit-status"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    ></span>
+                </div>
+                <div class="edit-menu__section">
+                    <div class="edit-menu__section-head">
+                        <span class="edit-menu__label">資料管理</span>
+                        <span class="edit-menu__hint" id="edit-manager-hint"
+                            >開啟編輯模式後可使用</span
+                        >
+                    </div>
+                    <div class="edit-menu__grid">
+                        <button
+                            class="btn"
+                            type="button"
+                            data-manager="members"
+                        >
+                            成員
+                        </button>
+                        <button
+                            class="btn"
+                            type="button"
+                            data-manager="factions"
+                        >
+                            陣營
+                        </button>
+                        <button class="btn" type="button" data-manager="races">
+                            種族
+                        </button>
+                        <button class="btn" type="button" data-manager="panels">
+                            方框
+                        </button>
+                        <button class="btn" type="button" data-manager="years">
+                            圖表年份
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </dialog>
         <dialog
             id="editor-dialog"
             class="dialog"
@@ -453,7 +448,7 @@
                         </header>
                         <div class="info-figure" aria-hidden="true">
                             <div class="ig-window">
-                                <div class="ig-window__bar ig-window__bar--stack">
+                                <div class="ig-window__bar">
                                     <div class="ig-bar-row">
                                         <span class="ig-brand">亡國之戰 劇情圖表</span>
                                         <span class="ig-info-mark"><span data-icon="info"></span></span>
@@ -462,12 +457,9 @@
                                             <span class="ig-tab">世界地圖</span>
                                         </span>
                                     </div>
-                                    <div class="ig-bar-row ig-tools">
-                                        <span class="ig-btn">資料管理 <span data-icon="arrow_drop_down"></span></span>
-                                        <span class="ig-btn ig-btn--accent">編輯模式</span>
-                                        <span class="ig-btn">匯出 JSON</span>
-                                        <span class="ig-status">沒有未匯出的變更</span>
-                                    </div>
+                                    <span class="ig-tools">
+                                        <span class="ig-btn ig-btn--accent">編輯</span>
+                                    </span>
                                 </div>
                                 <div class="ig-window__body">
                                     <div class="ig-year-rail">
@@ -522,9 +514,8 @@
                         </div>
                         <ul class="info-points">
                             <li><span class="info-points__icon"><span data-icon="layers"></span></span>左上角目前年份：切換要查看的年份</li>
-                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：修改資料、位置與連線</li>
-                            <li><span class="info-points__icon"><span data-icon="share"></span></span>匯出 JSON：下載 modification.json</li>
-                            <li><span class="info-points__icon"><span data-icon="list"></span></span>資料管理：成員／陣營／種族／方框／圖表年份</li>
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>右上角編輯：開關編輯模式、匯出 JSON、管理五類資料</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>標題旁資訊圖示：打開這份使用說明</li>
                         </ul>
                     </section>
 
