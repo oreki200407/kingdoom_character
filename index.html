@@ -91,13 +91,16 @@
                         淺色模式
                     </button>
                     <button
-                        class="btn primary"
+                        class="btn primary edit-menu-btn"
                         id="edit-menu-toggle"
                         type="button"
                         aria-haspopup="dialog"
                     >
-                        <span data-icon="edit"></span>
-                        編輯
+                        <span
+                            class="edit-menu-btn__lamp"
+                            aria-hidden="true"
+                        ></span>
+                        編輯模式：<span id="edit-menu-state">OFF</span>
                     </button>
                     <a
                         class="btn top__link"
@@ -267,79 +270,67 @@
         </div>
 
         <dialog
-            id="manager-dialog"
-            class="dialog dialog--wide"
-            aria-label="資料列表"
-        ></dialog>
-        <dialog id="edit-dialog" class="dialog dialog--edit" aria-label="編輯">
+            id="edit-dialog"
+            class="dialog dialog--edit"
+            aria-label="編輯模式"
+        >
             <div class="dialog__head">
                 <h2 class="dialog__title">
-                    <span data-icon="edit"></span>編輯
+                    <span data-icon="edit"></span>編輯模式
                 </h2>
-                <button
-                    class="dialog__close"
-                    type="button"
-                    data-edit-menu-close
-                    aria-label="關閉"
-                >
-                    <span data-icon="close"></span>
-                </button>
+                <div class="edit-panel__head-actions">
+                    <label class="edit-switch">
+                        <input
+                            class="edit-switch__input"
+                            id="edit-switch"
+                            type="checkbox"
+                            role="switch"
+                            aria-label="編輯模式"
+                        />
+                        <span
+                            class="edit-switch__track"
+                            aria-hidden="true"
+                        ></span>
+                    </label>
+                    <button
+                        class="dialog__close"
+                        type="button"
+                        data-edit-panel-close
+                        aria-label="關閉"
+                    >
+                        <span data-icon="close"></span>
+                    </button>
+                </div>
             </div>
-            <div class="dialog__body edit-menu">
-                <div class="edit-menu__row">
+            <div
+                class="edit-tabs"
+                id="edit-tabs"
+                role="tablist"
+                aria-label="資料管理"
+            ></div>
+            <div
+                class="dialog__body edit-panel__body"
+                id="edit-panel"
+                role="tabpanel"
+            ></div>
+            <div class="dialog__foot edit-panel__foot">
+                <span
+                    class="save-status saved"
+                    id="edit-status"
+                    role="status"
+                    aria-live="polite"
+                ></span>
+                <div class="edit-panel__actions">
                     <button
                         class="btn"
-                        id="edit-toggle"
+                        id="edit-add"
                         type="button"
-                        aria-pressed="false"
-                        autofocus
-                    >
-                        <span data-icon="edit"></span>
-                        編輯模式
-                    </button>
+                        data-manager-action="add"
+                        hidden
+                    ></button>
                     <button class="btn primary" id="export-json" type="button">
                         匯出 JSON
                     </button>
-                    <span
-                        class="save-status saved"
-                        id="edit-status"
-                        role="status"
-                        aria-live="polite"
-                        hidden
-                    ></span>
-                </div>
-                <div class="edit-menu__section">
-                    <div class="edit-menu__section-head">
-                        <span class="edit-menu__label">資料管理</span>
-                        <span class="edit-menu__hint" id="edit-manager-hint"
-                            >開啟編輯模式後可使用</span
-                        >
-                    </div>
-                    <div class="edit-menu__grid">
-                        <button
-                            class="btn"
-                            type="button"
-                            data-manager="members"
-                        >
-                            成員
-                        </button>
-                        <button
-                            class="btn"
-                            type="button"
-                            data-manager="factions"
-                        >
-                            陣營
-                        </button>
-                        <button class="btn" type="button" data-manager="races">
-                            種族
-                        </button>
-                        <button class="btn" type="button" data-manager="panels">
-                            方框
-                        </button>
-                        <button class="btn" type="button" data-manager="years">
-                            圖表年份
-                        </button>
-                    </div>
                 </div>
             </div>
         </dialog>
@@ -458,7 +449,7 @@
                                         </span>
                                     </div>
                                     <span class="ig-tools">
-                                        <span class="ig-btn ig-btn--accent">編輯</span>
+                                        <span class="ig-btn ig-btn--accent">編輯模式：OFF</span>
                                     </span>
                                 </div>
                                 <div class="ig-window__body">
@@ -514,7 +505,7 @@
                         </div>
                         <ul class="info-points">
                             <li><span class="info-points__icon"><span data-icon="layers"></span></span>左上角目前年份：切換要查看的年份</li>
-                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>右上角編輯：開關編輯模式、匯出 JSON、管理五類資料</li>
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>右上角「編輯模式」：切換開關、五類資料分頁、匯出 JSON</li>
                             <li><span class="info-points__icon"><span data-icon="info"></span></span>標題旁資訊圖示：打開這份使用說明</li>
                         </ul>
                     </section>
@@ -804,7 +795,7 @@
                             <div class="ig-hint-row">
                                 <span class="ig-tag">姓名・種族・座標不變</span>
                                 <span class="ig-tag">連線可設生效期間與內容變更</span>
-                                <span class="ig-tag ig-tag--accent">新增圖表年份：資料管理 → 圖表年份</span>
+                                <span class="ig-tag ig-tag--accent">新增圖表年份：編輯模式 → 圖表年份分頁</span>
                             </div>
                         </div>
                         <ul class="info-points">
