@@ -145,7 +145,7 @@
                             type="button"
                             aria-haspopup="menu"
                             aria-expanded="false"
-                            title="成員、陣營、種族、方框與全局年份"
+                            title="成員、陣營、種族、方框與圖表年份"
                         >
                             資料管理
                             <span data-icon="arrow_drop_down"></span>
@@ -194,7 +194,7 @@
                                 role="menuitem"
                                 data-manager="years"
                             >
-                                全局年份
+                                圖表年份
                             </button>
                         </div>
                     </div>
@@ -315,21 +315,21 @@
                         class="year-layer"
                         id="year-picker"
                         role="group"
-                        aria-label="全局年份"
+                        aria-label="目前年份"
                     >
                         <div class="year-layer__head">
                             <span
                                 class="year-layer__icon"
                                 data-icon="layers"
                             ></span>
-                            <span class="year-layer__title">全局年份</span>
+                            <span class="year-layer__title">目前年份</span>
                         </div>
                         <div
                             class="year-layer__tabs"
                             id="year-tabs"
                             role="tablist"
                             aria-orientation="vertical"
-                            aria-label="全局年份"
+                            aria-label="目前年份"
                         ></div>
                     </div>
                     <section
@@ -518,10 +518,10 @@
                             </div>
                         </div>
                         <ul class="info-points">
-                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>左上角全局年份：切換全局時間線</li>
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>左上角目前年份：切換要查看的年份</li>
                             <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：修改資料、位置與連線</li>
                             <li><span class="info-points__icon"><span data-icon="share"></span></span>匯出 JSON：下載 modification.json</li>
-                            <li><span class="info-points__icon"><span data-icon="list"></span></span>資料管理：成員／陣營／種族／方框／全局年份</li>
+                            <li><span class="info-points__icon"><span data-icon="list"></span></span>資料管理：成員／陣營／種族／方框／圖表年份</li>
                         </ul>
                     </section>
 
@@ -564,7 +564,7 @@
                                         <div>
                                             <div class="ig-profile__name">霍華德 <span class="ig-badge">克里格</span></div>
                                             <div class="ig-chip-row">
-                                                <span class="ig-chip is-active">全局</span>
+                                                <span class="ig-chip is-active">目前</span>
                                                 <span class="ig-chip">1820</span>
                                                 <span class="ig-chip">1830</span>
                                                 <span class="ig-soft">年齡 28</span>
@@ -599,7 +599,7 @@
                         <ul class="info-points">
                             <li><span class="info-points__icon"><span data-icon="info"></span></span>點人物開啟資訊卡；再點一次關閉</li>
                             <li><span class="info-points__icon"><span data-icon="arrow_forward"></span></span>點關係列的人物名稱可跳到對方</li>
-                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>資訊卡上方是自訂年份分頁，只影響卡片內容</li>
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>資訊卡上方可切換「目前」或自訂年份，只影響卡片內容</li>
                             <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：鉛筆改連線、垃圾桶刪除</li>
                         </ul>
                     </section>
@@ -678,7 +678,7 @@
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="map"></span></span>
                             <div class="info-slide__text">
                                 <h3 class="info-slide__title" id="info-title-4">世界地圖</h3>
-                                <p class="info-slide__lead">關係圖與地圖各自記住自己的全局年份；地圖資訊卡唯讀。</p>
+                                <p class="info-slide__lead">關係圖與地圖各自記住自己的目前年份；地圖資訊卡唯讀。</p>
                             </div>
                         </header>
                         <div class="info-figure" aria-hidden="true">
@@ -731,7 +731,7 @@
                             <li><span class="info-points__icon"><span data-icon="map"></span></span>縮小顯示種族色點，160% 以上變成圓形頭貼</li>
                             <li><span class="info-points__icon"><span data-icon="drag_indicator"></span></span>編輯模式：未定位人物 → 點地圖放置，拖曳微調</li>
                             <li><span class="info-points__icon"><span data-icon="delete"></span></span>刪除模式：點標記移出地圖，人物回到未定位清單</li>
-                            <li><span class="info-points__icon"><span data-icon="info"></span></span>地圖資訊卡固定跟隨地圖的全局年份且唯讀</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>地圖資訊卡固定跟隨地圖的目前年份且唯讀</li>
                         </ul>
                     </section>
 
@@ -740,21 +740,21 @@
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="history"></span></span>
                             <div class="info-slide__text">
                                 <h3 class="info-slide__title" id="info-title-5">年份與時間線</h3>
-                                <p class="info-slide__lead">關係圖與地圖各自切換全局年份；人物資料以「各年份變動」與年份圖片組管理。</p>
+                                <p class="info-slide__lead">關係圖與地圖各自切換目前年份；人物資料以「各年份變動」與年份圖片組管理。</p>
                             </div>
                         </header>
                         <div class="info-figure" aria-hidden="true">
                             <div class="ig-years-sync">
                                 <div class="ig-sync-group">
-                                    <span class="ig-sync-label">畫布左上角（全局年份）</span>
+                                    <span class="ig-sync-label">畫布左上角（目前年份）</span>
                                     <span class="ig-chip">1827</span>
                                     <span class="ig-chip is-active">1830</span>
                                     <span class="ig-chip">1840</span>
                                 </div>
                                 <span class="ig-sync-link"><span data-icon="swap_horiz"></span></span>
                                 <div class="ig-sync-group">
-                                    <span class="ig-sync-label">關係圖資訊卡（自訂年份）</span>
-                                    <span class="ig-chip is-active">全局</span>
+                                    <span class="ig-sync-label">關係圖資訊卡（目前／自訂年份）</span>
+                                    <span class="ig-chip is-active">目前</span>
                                     <span class="ig-chip">1820</span>
                                     <span class="ig-chip">1835</span>
                                 </div>
@@ -811,13 +811,13 @@
                             <div class="ig-hint-row">
                                 <span class="ig-tag">姓名・種族・座標不變</span>
                                 <span class="ig-tag">連線可設生效期間與內容變更</span>
-                                <span class="ig-tag ig-tag--accent">新增全局年份：資料管理 → 全局年份</span>
+                                <span class="ig-tag ig-tag--accent">新增圖表年份：資料管理 → 圖表年份</span>
                             </div>
                         </div>
                         <ul class="info-points">
-                            <li><span class="info-points__icon"><span data-icon="swap_horiz"></span></span>關係圖與地圖的全局年份各自獨立，在左上角切換</li>
-                            <li><span class="info-points__icon"><span data-icon="info"></span></span>關係圖資訊卡可切自訂年份；地圖資訊卡固定跟隨地圖年份且唯讀</li>
-                            <li><span class="info-points__icon"><span data-icon="history"></span></span>各年份變動可選全域年份或自填年份；預設自動跟隨目前全域年份</li>
+                            <li><span class="info-points__icon"><span data-icon="swap_horiz"></span></span>關係圖與地圖的目前年份各自獨立，在左上角切換</li>
+                            <li><span class="info-points__icon"><span data-icon="info"></span></span>關係圖資訊卡可切自訂年份；地圖資訊卡固定跟隨地圖目前年份且唯讀</li>
+                            <li><span class="info-points__icon"><span data-icon="history"></span></span>各年份變動可選圖表年份或自填年份；預設自動跟隨目前年份</li>
                             <li><span class="info-points__icon"><span data-icon="image"></span></span>圖片依年份分組，缺圖時用最近年份，距離相同取較新</li>
                         </ul>
                     </section>
