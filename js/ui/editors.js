@@ -819,7 +819,11 @@ function renderNodeYearPreview(form, rawNode, doc) {
             const showsAge =
                 resolved.status === "present" ||
                 resolved.status === "hidden";
-            hint.textContent = `目前年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[resolved.status]}${showsAge && resolved.age ? ` · 年齡 ${resolved.age}` : ""}`;
+            const age =
+                showsAge && resolved.age
+                    ? ` · 年齡 ${esc(resolved.age)}`
+                    : "";
+            hint.innerHTML = `目前年份 ${esc(model.yearLabelFull(activeYear))}：<span class="life-status life-status--${esc(resolved.status)}"><span class="life-status__dot" aria-hidden="true"></span>${esc(STATUS_LABELS[resolved.status])}</span>${age}`;
         }
     }
     const rows = previewYearsFor(doc, previewNode, activeYear ?? {
@@ -1038,7 +1042,7 @@ export function openNodeEditor(node, isNew) {
         { open: false },
     )}
     ${formSection(
-        "關係圖",
+        "圖表座標",
         `<div class="form-grid">
           ${inputField("關係圖 X 座標", "x", node.x, { type: "number" })}
           ${inputField("關係圖 Y 座標", "y", node.y, { type: "number" })}

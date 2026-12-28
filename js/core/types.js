@@ -88,7 +88,7 @@
  * @property {number} [mapX] World map X in native map pixels (0–MAP_W)
  * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
  * @property {number} [birthYear] Story calendar year of birth
- * @property {number} [deathYear] Story calendar year of death (grayed out on the graph after it, hidden on the map)
+ * @property {number} [deathYear] Story calendar year of death (grayed out on the graph from it, hidden on the map)
  * @property {CharacterYearChange[]} changes Year-keyed change entries sorted by year (at least one required)
  * @property {CharacterImageSet[]} [images] Year-keyed image sets sorted by year
  * @property {string} [role] Resolved role at the active year (derived, not stored)
