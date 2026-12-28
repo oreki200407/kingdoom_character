@@ -25,6 +25,14 @@
 - **No `console.log` or dead code.** Annotate new exported functions/objects with JSDoc so `npm run typecheck` stays green.
 - **Do not commit, push, or open a PR unless the user explicitly asks.**
 
+### Context budget
+
+- **Delegate large reads and broad searches to a subagent** (Explore for locating code, general-purpose for reading/summarizing). This covers `story.txt`, full files over ~20 KB (`styles.css`, `js/ui/editors.js`, `js/data/model.js`), images (`public/character/**`, screenshots), and multi-file sweeps. Ask for file:line references and a short summary, not long excerpts.
+- Read directly only small files or targeted excerpts: `Grep` first, then `Read` with `offset`/`limit` (~200 lines max). Never `Read` a large file or more than one image without delegating.
+- Use `preview_inspect` / `preview_snapshot` / `preview_eval` for routine UI checks instead of `preview_screenshot`; screenshots and images stay in the context for the rest of the session.
+- Start a new session per feature/PR and avoid bare "go ahead" approvals in an already-large (>100K token) context.
+- **Re-discussion means discussion only.** When the user says they want to reconsider or redesign something (「重新商量」「重新設計」), stay in planning: compare options, agree on decisions, and write them down (short spec or memory); do not start editing in the same turn. Implement from that spec in a fresh session.
+
 ### "I need to change…" map
 
 | Area | Files |
