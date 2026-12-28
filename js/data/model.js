@@ -170,11 +170,11 @@ function assertYear(year) {
  */
 function linkedYearProblem(globalYearId, entry, doc) {
   if (globalYearId === undefined) return null;
-  if (typeof globalYearId !== 'string') return '連結的全域年份格式錯誤';
+  if (typeof globalYearId !== 'string') return '連結的圖表年份格式錯誤';
   const global = (doc.years ?? []).find((year) => year.id === globalYearId);
-  if (!global) return `指向不存在的全域年份：${globalYearId}`;
+  if (!global) return `指向不存在的圖表年份：${globalYearId}`;
   if (String(global.era).trim() !== entry.era || global.year !== entry.year) {
-    return `連結的全域年份 ${globalYearId} 與年號／年份不一致`;
+    return `連結的圖表年份 ${globalYearId} 與年號／年份不一致`;
   }
   return null;
 }

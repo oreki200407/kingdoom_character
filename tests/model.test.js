@@ -370,7 +370,7 @@ test("validateDocument rejects invalid nodes and legacy fields", () => {
 
     const badLinked = makeDoc();
     badLinked.nodes[0].changes[0].globalYearId = "nope";
-    assert.match(model.validateDocument(badLinked), /不存在的全域年份/);
+    assert.match(model.validateDocument(badLinked), /不存在的圖表年份/);
 
     const mismatchedLinked = makeDoc();
     mismatchedLinked.nodes[0].changes[0].year = 1820;
@@ -434,7 +434,7 @@ test("validateDocument validates image sets", () => {
 
     const badLinked = makeDoc();
     badLinked.nodes[0].images[0].globalYearId = "missing";
-    assert.match(model.validateDocument(badLinked), /圖片指向不存在的全域年份/);
+    assert.match(model.validateDocument(badLinked), /圖片指向不存在的圖表年份/);
 });
 
 test("validateDocument accepts optional map positions within map bounds", () => {
@@ -1263,7 +1263,7 @@ test("addNode and replaceNode preserve lifecycles and normalize year entries", (
                 y: 2,
                 changes: [baseChange({ globalYearId: "missing" })],
             }),
-        /不存在的全域年份/,
+        /不存在的圖表年份/,
     );
 });
 

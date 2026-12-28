@@ -239,7 +239,7 @@ function formSubsection(title, body, options = {}) {
 /* ------------------------------- Node editor ------------------------------ */
 
 const NODE_CHANGES_HINT =
-    "以年份為主體：每筆可選擇全域年份或自訂年號／年份，陣營需明確選擇；年齡、身分與介紹留空時沿用前一個設定。清單中離目前全域年份最近的一筆會自動標記為「預設」，作為其他年份的底稿；切換全域年份時「預設」也會跟著移動。種族、姓名與座標不隨年份改變。";
+    "以年份為主體：每筆可選擇圖表年份或自訂年號／年份，陣營需明確選擇；年齡、身分與介紹留空時沿用前一個設定。清單中離目前年份最近的一筆會自動標記為「預設」，作為其他年份的底稿；切換目前年份時「預設」也會跟著移動。種族、姓名與座標不隨年份改變。";
 
 const NODE_IMAGES_HINT =
     "圖片與年份變動分開管理：每組自行填寫年份與大頭貼／全身照。某年份沒有圖片時，使用離該年最近的一組，距離相同時取較新的那組。只填檔名時，大頭貼自動補上 ./public/character/avatar/，全身照（三視圖）補上 ./public/character/full_body/；外部圖片請填完整網址（https://…）；留空則該欄不顯示圖片。";
@@ -272,7 +272,7 @@ function yearSourceOptions(doc, selectedValue) {
         `<option value="custom"${selectedValue === "custom" ? " selected" : ""}>自訂年份</option>`,
         ...(doc.years ?? []).map(
             (year) =>
-                `<option value="${esc(year.id)}"${year.id === selectedValue ? " selected" : ""}>全域：${esc(model.yearLabelFull(year))}</option>`,
+                `<option value="${esc(year.id)}"${year.id === selectedValue ? " selected" : ""}>圖表年份：${esc(model.yearLabelFull(year))}</option>`,
         ),
     ].join("");
 }
@@ -782,7 +782,7 @@ function renderNodeYearPreview(form, rawNode, doc) {
             const showsAge =
                 resolved.status === "present" ||
                 resolved.status === "hidden";
-            hint.textContent = `目前全域年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[resolved.status]}${showsAge && resolved.age ? ` · 年齡 ${resolved.age}` : ""}。未填出生年不會自動換算年齡或隱藏人物。`;
+            hint.textContent = `目前年份 ${model.yearLabelFull(activeYear)}：${STATUS_LABELS[resolved.status]}${showsAge && resolved.age ? ` · 年齡 ${resolved.age}` : ""}。未填出生年不會自動換算年齡或隱藏人物。`;
         }
     }
     const rows = previewYearsFor(doc, previewNode, activeYear ?? {
@@ -813,7 +813,7 @@ function renderNodeYearPreview(form, rawNode, doc) {
                 activeYear?.year === year.year;
             return `<tr${active ? ' class="is-active-year"' : ""}>
               <th scope="row" title="${esc(model.yearLabelFull(year))}">${esc(model.yearLabelShort(year))}</th>
-              <td><span class="year-kind-badge${global ? " is-global" : ""}">${global ? "全域" : "自訂"}</span></td>
+              <td><span class="year-kind-badge${global ? " is-global" : ""}">${global ? "圖表年份" : "自訂年份"}</span></td>
               <td>${esc(STATUS_LABELS[status])}</td>
               <td>${esc(age || "—")}</td>
               <td>${esc(faction || "—")}</td>
@@ -1010,11 +1010,11 @@ export function openNodeEditor(node, isNew) {
       <div class="timeline-cards" id="node-change-cards">${changeCardsHtml}</div>
       <div class="form-field--full timeline-section__actions">
         <button class="btn" type="button" id="add-change-btn">${icon("add")}新增年份變動</button>
-        <button class="btn" type="button" id="open-add-year">${icon("add")}新增全域年份</button>
+        <button class="btn" type="button" id="open-add-year">${icon("add")}新增圖表年份</button>
       </div>
       ${formSubsection(
           "各年份預覽",
-          `<p class="dialog__hint">依年份變動與圖片設定即時推算各年份狀態；清單來自全域年份與自訂年份，並自動標記哪些年份屬於全域年份。</p>
+          `<p class="dialog__hint">依年份變動與圖片設定即時推算各年份狀態；清單來自圖表年份與自訂年份，並自動標記哪些年份屬於圖表年份。</p>
       <div class="year-preview-wrap">
         <table class="year-preview-table">
           <thead>
@@ -1439,7 +1439,7 @@ export function openEdgeEditor(edge, isNew) {
           ${selectField("起始年份", "fromYear", edge.fromYear ?? "", fromYearOptions)}
           ${selectField("結束年份", "toYear", edge.toYear ?? "", toYearOptions)}
         </div>
-        <p class="dialog__hint">起始與結束年份都包含在內；留空表示不限制。新連線會預設自目前全局年份起生效。</p>`,
+        <p class="dialog__hint">起始與結束年份都包含在內；留空表示不限制。新連線會預設自目前年份起生效。</p>`,
     )}
     ${formSection(
         "關係內容變更",
@@ -1727,7 +1727,7 @@ export function openRaceEditor(race, isNew) {
  */
 export function openYearEditor(year, isNew, onCreated) {
     const html = `
-    <p class="dialog__hint">全域年份是整份文件的時間線分頁：關係圖與世界地圖各自記住自己選取的全域年份，互不影響，切換後會套用該年份的人物狀態、圖片與連線。人物在各年份的身分、陣營、介紹與圖片，請在人物編輯器的「各年份變動」與「圖片」設定，可選擇全域年份或自填年號／年份。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個全域年份。</p>
+    <p class="dialog__hint">圖表年份是整份文件的時間線分頁：關係圖與世界地圖各自記住自己選取的圖表年份，互不影響，切換後會套用該年份的人物狀態、圖片與連線。人物在各年份的身分、陣營、介紹與圖片，請在人物編輯器的「各年份變動」與「圖片」設定，可選擇圖表年份或自填年號／年份。年號與年份數字組成完整名稱（例如「聖曆1827年」），選單等精簡處只顯示年份數字。年份依數字排序，且至少要保留一個圖表年份。</p>
     <div class="form-grid">
       ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
       ${inputField("年號", "era", year.era, { placeholder: "例如：聖曆" })}

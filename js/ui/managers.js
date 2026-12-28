@@ -147,9 +147,9 @@ function managerView(kind, doc) {
     if (kind === "years") {
         const years = doc.years ?? [];
         return {
-            title: `全局年份列表 · ${years.length}`,
-            addLabel: "新增全局年份",
-            empty: "目前沒有任何全局年份。新增後可在畫布左上角切換不同時間線檢視。",
+            title: `圖表年份列表 · ${years.length}`,
+            addLabel: "新增圖表年份",
+            empty: "目前沒有任何圖表年份。新增後可在畫布左上角切換不同時間線檢視。",
             rows: years
                 .map((year) => {
                     const nodeCount = doc.nodes.filter(

@@ -192,12 +192,12 @@ export function renderProfileCard() {
         ? `<div class="profile-card__photo-actions">${fullPhoto}</div>`
         : "";
     const age = isPresent ? profile.age : "";
-    const globalTabTitle = `跟隨全局年份：${model.yearLabelFull(cardYear)}`;
+    const globalTabTitle = `跟隨目前年份：${model.yearLabelFull(cardYear)}`;
     const globalTabActive = selectedYearKey === null;
     const yearTabs = isMap
         ? ""
         : [
-              `<button class="profile-card__year-tab profile-card__year-tab--global${globalTabActive ? " active" : ""}" type="button" role="tab" aria-selected="${globalTabActive}" tabindex="${globalTabActive ? "0" : "-1"}" title="${esc(globalTabTitle)}" aria-label="${esc(globalTabTitle)}" data-profile-action="select-card-year" data-year-key="">全局</button>`,
+              `<button class="profile-card__year-tab profile-card__year-tab--global${globalTabActive ? " active" : ""}" type="button" role="tab" aria-selected="${globalTabActive}" tabindex="${globalTabActive ? "0" : "-1"}" title="${esc(globalTabTitle)}" aria-label="${esc(globalTabTitle)}" data-profile-action="select-card-year" data-year-key="">目前</button>`,
               ...model.customYearsOf(rawDoc, rawNode).map((year) => {
                   const key = model.yearKeyOf(year);
                   const active = key === selectedYearKey;
@@ -280,7 +280,7 @@ export function renderProfileCard() {
       </div>
       <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
       <div class="profile-card__year-row">
-        ${!isMap ? `<div class="profile-card__year-tabs" role="tablist" aria-label="角色自訂年份">${yearTabs}</div>` : ""}
+        ${!isMap ? `<div class="profile-card__year-tabs" role="tablist" aria-label="角色年份">${yearTabs}</div>` : ""}
         ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
         ${factionBadge}
       </div>
