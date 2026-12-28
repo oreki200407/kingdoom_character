@@ -81,7 +81,7 @@ function managerView(kind, doc) {
         return {
             title: `成員列表 · ${doc.nodes.length}`,
             addLabel: "新增成員",
-            empty: "目前沒有任何成員。",
+            empty: "目前沒有成員。",
             rows: doc.nodes
                 .map((node) => {
                     const resolved = model.resolveNodeForYear(
@@ -112,7 +112,7 @@ function managerView(kind, doc) {
         return {
             title: `陣營列表 · ${doc.factions.length}`,
             addLabel: "新增陣營",
-            empty: "目前沒有任何陣營。",
+            empty: "目前沒有陣營。",
             rows: doc.factions
                 .map(
                     (faction) => `<div class="manager-row">
@@ -130,7 +130,7 @@ function managerView(kind, doc) {
         return {
             title: `種族列表 · ${doc.races.length}`,
             addLabel: "新增種族",
-            empty: "目前沒有任何種族。",
+            empty: "目前沒有種族。",
             rows: doc.races
                 .map((race) => {
                     return `<div class="manager-row">
@@ -149,7 +149,7 @@ function managerView(kind, doc) {
         return {
             title: `圖表年份列表 · ${years.length}`,
             addLabel: "新增圖表年份",
-            empty: "目前沒有任何圖表年份。新增後可在畫布左上角切換不同時間線檢視。",
+            empty: "目前沒有圖表年份。",
             rows: years
                 .map((year) => {
                     const nodeCount = doc.nodes.filter(
@@ -173,7 +173,7 @@ function managerView(kind, doc) {
                     return `<div class="manager-row">
           <div class="manager-row__main">
             <div class="manager-row__title">${esc(label)} <span class="manager-row__id">${esc(year.id)}</span></div>
-            <div class="manager-row__meta">${nodeCount} 位人物連結到這個年份的變更或圖片 · ${edgeCount} 條連線有期間或內容設定</div>
+            <div class="manager-row__meta">${nodeCount} 位人物 · ${edgeCount} 條連線</div>
           </div>
           ${actions(year.id, label, { deletable: years.length > 1 })}
         </div>`;
@@ -184,7 +184,7 @@ function managerView(kind, doc) {
     return {
         title: `陣營方框列表 · ${doc.panels.length}`,
         addLabel: "新增方框",
-        empty: "目前沒有任何方框。",
+        empty: "目前沒有方框。",
         rows: doc.panels
             .map(
                 (panel) => `<div class="manager-row">
@@ -208,8 +208,8 @@ export function renderManager() {
     const previewHint = state.editMode
         ? ""
         : isMobileViewport()
-          ? '<p class="dialog__hint">目前是預覽模式，只能查看列表。手機版不支援編輯，請到電腦版編輯。</p>'
-          : '<p class="dialog__hint">目前是預覽模式，只能查看列表。開啟編輯模式後可新增、編輯與刪除。</p>';
+          ? '<p class="dialog__hint">手機版不支援編輯，請到電腦版編輯。</p>'
+          : '<p class="dialog__hint">預覽模式僅供檢視；開啟編輯模式後可編輯。</p>';
     dom.managerDialog.innerHTML = `
     <div class="dialog__head">
       <h2 class="dialog__title">${esc(view.title)}</h2>
