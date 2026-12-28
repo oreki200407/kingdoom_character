@@ -1357,7 +1357,7 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
     assert.equal(refEarly.node.note, "少年時期");
 });
 
-test("lifecycle uses unborn, death-year, and dead boundaries", () => {
+test("lifecycle uses unborn and dead boundaries with the death year already dead", () => {
     const node = {
         id: "x",
         name: "測試者",
@@ -1376,7 +1376,7 @@ test("lifecycle uses unborn, death-year, and dead boundaries", () => {
         );
     assert.equal(resolve(1814).status, "unborn");
     assert.equal(resolve(1815).status, "present");
-    assert.equal(resolve(1830).status, "present");
+    assert.equal(resolve(1830).status, "dead");
     assert.equal(resolve(1830).age, "15");
     assert.equal(resolve(1831).status, "dead");
     assert.equal(resolve(1814).age, "");
@@ -1520,6 +1520,14 @@ test("characterStatus and ageTextForYear wrappers honor the reference year", () 
     assert.equal(
         model.resolveNodeForYear(doc, doc.nodes[0], "y1", "y2").role,
         "少年",
+    );
+    doc.nodes[1].deathYear = 1827;
+    assert.equal(model.characterStatus(doc, doc.nodes[1], "y2"), "dead");
+    assert.equal(model.characterStatus(doc, doc.nodes[1], "y1"), "present");
+    assert.ok(
+        !model
+            .mapDocument(doc, "y2")
+            .nodes.some((node) => node.id === doc.nodes[1].id),
     );
 });
 

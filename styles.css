@@ -1543,6 +1543,43 @@ dialog.dialog::backdrop {
   display: none;
 }
 
+.life-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.life-status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.life-status--present {
+  color: var(--success);
+}
+
+.life-status--present .life-status__dot {
+  animation: status-pulse 1.1s ease-in-out infinite;
+  box-shadow: 0 0 0 3px var(--success-bg);
+}
+
+.life-status--dead {
+  color: var(--danger);
+}
+
+.life-status--unborn {
+  color: var(--faint);
+}
+
+.life-status--hidden {
+  color: var(--warn);
+}
+
 /* ---------- Forms ---------- */
 .form-grid {
   display: grid;
@@ -2376,7 +2413,8 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
   .profile-card,
   .export-menu,
   .info-slide,
-  .toast {
+  .toast,
+  .life-status--present .life-status__dot {
     animation: none;
   }
 }

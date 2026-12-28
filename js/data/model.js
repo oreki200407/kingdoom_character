@@ -952,7 +952,7 @@ export function resolveNodeAtYear(node, target, reference) {
   let status = 'present';
   if (node.birthYear !== undefined && target.year < node.birthYear) {
     status = 'unborn';
-  } else if (node.deathYear !== undefined && target.year > node.deathYear) {
+  } else if (node.deathYear !== undefined && target.year >= node.deathYear) {
     status = 'dead';
   } else if (hidden === true) {
     status = 'hidden';

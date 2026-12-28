@@ -22,28 +22,20 @@ import { selectNode, setCardYear } from "../data/store.js";
 /** @type {Set<string>} */
 const expandedRelations = new Set();
 
-/** @type {Record<CharacterStatus, string>} */
+/** @type {Record<Exclude<CharacterStatus, "present" | "dead">, string>} */
 const STATUS_LABELS = {
-    present: "",
     unborn: "尚未出生",
-    dead: "已故",
     hidden: "此年未登場",
 };
 
 /**
- * @param {CharacterStatus} status
+ * @param {Exclude<CharacterStatus, "present" | "dead">} status
  * @param {string} yearLabel
  * @returns {string}
  */
 function statusMessage(status, yearLabel) {
     if (status === "unborn") return `這位人物在${yearLabel}尚未出生。`;
-    if (status === "dead") {
-        return `這位人物在${yearLabel}已故，仍會留在關係圖，但不會出現在世界地圖。`;
-    }
-    if (status === "hidden") {
-        return `這位人物已設定為在${yearLabel}未登場。`;
-    }
-    return "";
+    return `這位人物已設定為在${yearLabel}未登場。`;
 }
 
 /**
@@ -187,18 +179,28 @@ export function renderProfileCard() {
     const selectedYearKey = customYearKeyFor(rawDoc, rawNode);
     const resolved = profile.node;
     const status = profile.status;
-    const isPresent = status === "present";
     const isDead = status === "dead";
-    const showsCharacter = isPresent || isDead;
+    const showsCharacter = status === "present" || isDead;
     const displayedYear = profile.customYear ?? cardYear;
     const fullYearLabel = model.yearLabelFull(displayedYear);
+    const lastRecord =
+        isDead && rawNode.deathYear !== undefined
+            ? model.resolveNodeAtYear(
+                  rawNode,
+                  { era: "", year: rawNode.deathYear },
+                  { era: "", year: rawNode.deathYear },
+              )
+            : null;
+    const shown = lastRecord?.node ?? resolved;
+    const shownAge = lastRecord?.age ?? profile.age;
     const race = rawDoc.races.find((item) => item.id === rawNode.race);
     const faction = showsCharacter
-        ? rawDoc.factions.find((item) => item.id === resolved.faction)
+        ? rawDoc.factions.find((item) => item.id === shown.faction)
         : undefined;
-    const intro = isPresent
-        ? resolved.note
-        : statusMessage(status, fullYearLabel);
+    const intro =
+        status === "unborn" || status === "hidden"
+            ? statusMessage(status, fullYearLabel)
+            : shown.note;
     const relations = showsCharacter
         ? model.relatedEdges(doc, rawNode.id)
         : [];
@@ -209,11 +211,11 @@ export function renderProfileCard() {
 
     const photo =
         showsCharacter &&
-        resolved.image &&
-        !hasImageFailed(resolved.image)
-            ? `<button class="profile-card__photo-btn" type="button" data-profile-action="open-preview" aria-label="檢視${esc(rawNode.name)}的圖片" title="檢視圖片"><img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(resolved.image)}" src="${esc(imageSrc(resolved.image))}" alt="${esc(rawNode.name)}"><span class="profile-card__photo-icon" aria-hidden="true">${icon("expand_content")}</span></button>`
+        shown.image &&
+        !hasImageFailed(shown.image)
+            ? `<button class="profile-card__photo-btn" type="button" data-profile-action="open-preview" aria-label="檢視${esc(rawNode.name)}的圖片" title="檢視圖片"><img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(shown.image)}" src="${esc(imageSrc(shown.image))}" alt="${esc(rawNode.name)}"><span class="profile-card__photo-icon" aria-hidden="true">${icon("expand_content")}</span></button>`
             : "";
-    const age = isPresent ? profile.age : "";
+    const age = showsCharacter ? shownAge : "";
     const customYears = model.customYearsOf(rawDoc, rawNode);
     const yearOptions = [
         {
@@ -324,11 +326,11 @@ export function renderProfileCard() {
             ${raceBadge}
           </div>
         </div>
-        <div class="profile-card__role">${esc(isPresent ? resolved.role || "未填寫身分" : STATUS_LABELS[status])}</div>
+        <div class="profile-card__role">${esc(status === "unborn" || status === "hidden" ? STATUS_LABELS[status] : `${isDead ? "已故．" : ""}${shown.role || "未填寫身分"}`)}</div>
         ${
             age || factionBadge
                 ? `<div class="profile-card__year-row">
-          ${age ? `<span class="profile-card__age">年齡 ${esc(age)}</span>` : ""}
+          ${age ? `<span class="profile-card__age">${isDead ? "終年" : "年齡"} ${esc(age)}</span>` : ""}
           ${factionBadge}
         </div>`
                 : ""
@@ -343,7 +345,7 @@ export function renderProfileCard() {
     </section>`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
-    const fullBodyUrl = isPresent ? resolved.fullBodyImage : undefined;
+    const fullBodyUrl = showsCharacter ? shown.fullBodyImage : undefined;
     if (fullBodyUrl && !hasImageFailed(fullBodyUrl)) {
         const probe = new Image();
         probe.addEventListener(
