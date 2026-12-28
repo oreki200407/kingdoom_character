@@ -16,7 +16,7 @@
 
 ### Non-negotiable invariants
 
-- **No frameworks, external fonts, CDNs, or npm runtime dependencies.** The only allowed exception is locally vendored GSAP under `vendor/gsap/` (see §7), and only once character-profile work starts.
+- **No frameworks, external fonts, CDNs, or npm runtime dependencies.** The only allowed exception is locally vendored GSAP under `vendor/gsap/` (see `docs/character-page-plan.md`), and only once character-profile work starts.
 - **Static files only:** HTML, CSS, vanilla JS (ES Modules). `npm` packages are dev-only (`typescript`, Node test runner); never commit `node_modules/`.
 - **Never mutate the raw document.** All model operations return new objects; `state.doc` stays raw and views are derived with `viewDocument()` / `mapDocument()`.
 - **Every document change must pass `model.validateDocument()`.** Faction/race IDs must exist; years must stay valid.
@@ -29,9 +29,10 @@
 
 - **Delegate large reads and broad searches to a subagent** (Explore for locating code, general-purpose for reading/summarizing). This covers `story.txt`, full files over ~20 KB (`styles.css`, `js/ui/editors.js`, `js/data/model.js`), images (`public/character/**`, screenshots), and multi-file sweeps. Ask for file:line references and a short summary, not long excerpts.
 - Read directly only small files or targeted excerpts: `Grep` first, then `Read` with `offset`/`limit` (~200 lines max). Never `Read` a large file or more than one image without delegating.
-- Use `preview_inspect` / `preview_snapshot` / `preview_eval` for routine UI checks instead of `preview_screenshot`; screenshots and images stay in the context for the rest of the session.
-- Start a new session per feature/PR and avoid bare "go ahead" approvals in an already-large (>100K token) context.
+- **Batch UI checks**: accumulate small visual fixes into one list and apply them in one batch; run `verify-ui` at milestones, not after every edit. Use `preview_inspect` / `preview_snapshot` / `preview_eval` text output for routine checks and take `preview_screenshot` sparingly — screenshots and images stay in the context for the rest of the session.
+- **Session hygiene is the agent's job too**: start a new session per feature/PR and avoid bare "go ahead" approvals in an already-large (>100K token) context. When the context is already large or a feature/PR wraps up, the agent should say so and suggest continuing in a fresh session with a short spec — don't wait for auto-compaction. Group git housekeeping (commit/push/PR) into one short step, ideally in a fresh session. On routine tweak-only sessions, suggest lowering reasoning effort.
 - **Re-discussion means discussion only.** When the user says they want to reconsider or redesign something (「重新商量」「重新設計」), stay in planning: compare options, agree on decisions, and write them down (short spec or memory); do not start editing in the same turn. Implement from that spec in a fresh session.
+- **Keep AGENTS.md lean** (target under ~30 KB): durable rules only; research notes, long plans, and per-file reference live in `docs/` and are linked from here. When adding a rule, merge it into the existing section instead of appending; drop anything the code already makes obvious.
 
 ### "I need to change…" map
 
@@ -51,13 +52,13 @@
 | Manager lists, add/delete actions | `js/ui/managers.js`, `js/ui/actions.js` |
 | Data files | `data/*.json` (split format) |
 | Character images | `public/character/` |
-| Character profile pages + GSAP motion (planned) | See §7 |
+| Character profile pages + GSAP motion (planned) | See `docs/character-page-plan.md` |
 | Tests & CI | `tests/*.test.js`, `.github/workflows/` |
 
 ## 1. Tech Stack & Constraints
 
 - HTML, CSS, vanilla JavaScript (ES Modules), no build step, no backend.
-- The only runtime dependency allowance is the future vendored GSAP ESM files under `vendor/gsap/` (no CDN, no `gsap` entry in `package.json`). See §7.
+- The only runtime dependency allowance is the future vendored GSAP ESM files under `vendor/gsap/` (no CDN, no `gsap` entry in `package.json`). See `docs/character-page-plan.md`.
 - Dev-only tooling: `typescript` (`tsc --noEmit` with strict `checkJs` over JSDoc in `.js` files; nothing compiled or shipped) and the built-in `node:test` runner.
 - `node_modules/` is gitignored and must never be committed or deployed.
 - CI (`.github/workflows/check.yml`) runs `npm ci`, `npm run typecheck`, and `npm test` on PRs to `main`; keep `Type Check & Test` green. `static.yml` deploys `main` to GitHub Pages.
@@ -65,65 +66,7 @@
 
 ## 2. Repository Map
 
-### `js/core/` — shared foundations
-
-| File | Responsibility |
-| --- | --- |
-| `js/core/dom.js` | Cached DOM element references; fails loudly on a missing `id`. |
-| `js/core/state.js` | Shared `state`, live `graph` / `mapView` refs (`setGraph` / `setMapView`), independent `graphYearId` / `mapYearId`, `cardYearByNode` (keyed by `yearKeyOf()`), `viewYearId(view?)`, `snapshotOf()`, `THEME_STORAGE_KEY`, `MOBILE_VIEWPORT_QUERY`, `isMobileViewport()`. |
-| `js/core/constants.js` | Shared constants, `SCHEMA_VERSION = 1`, relation types + labels, default colors, canvas/map dimensions, image bases (`AVATAR_IMAGE_BASE`, `FULL_BODY_IMAGE_BASE`), `isRelationType()`. |
-| `js/core/types.js` | Shared JSDoc `@typedef`s (`KingdomDocument`, `CharacterNode`, `CharacterChange`, `EdgeChange`, `RelationEdge`, `Panel`, `Faction`, `Race`, `StoryYear`, `Colors`, `ViewKind`, etc.); type-only, no runtime code. |
-| `js/core/html.js` | `esc()` HTML/SVG escape helper. |
-| `js/core/images.js` | `imageSrc()` appends a cache-busting version query; bump `IMAGE_VERSION` when replacing a file at the same path. Failed URLs are remembered for the session (`hasImageFailed` / `markImageFailed`) so missing images are not re-requested. Keep data paths clean. |
-| `js/core/icons.js` | Inline Material Icons SVG paths: `icon()` for dynamic templates, `hydrateIcons()` for `<span data-icon="…">` placeholders. No external icon fonts/packages. |
-
-### `js/data/` — document model & persistence
-
-| File | Responsibility |
-| --- | --- |
-| `js/data/model.js` | Validation and all add/replace/delete operations (including `addYear` / `replaceYear` / `deleteYear`); year and resolution helpers (`activeYearOf`, `yearLabelFull`, `yearLabelShort`, `yearKeyOf`, `isGlobalYear`, `globalYearOf`, `customYearsOf`, `resolveNodeAtYear`, `characterStatus`, `ageTextForYear`, `resolveNodeForYear`, `edgeCoversYear`, `resolveEdgeForYear`, `viewDocument`, `mapDocument`, `resolveProfileNode`); split-file helpers (`DOCUMENT_DATA_FILES`, `combineDocument`, `splitDocument`). All operations are immutable. |
-| `js/data/session.js` | `localStorage` edit-session draft read/persist/schedule/flush/clear. |
-| `js/data/store.js` | Orchestrates document application and re-renders: `applyDoc`, `renderEverything`, `selectNode`, `refreshGraphOnly`, `setActiveView`, `setActiveYear` (updates only the current view's year), `setCardYear`, `toggleEditMode`, `exportJson`. `applyDoc` stores the raw doc, renders the graph from `viewDocument(doc, graphYearId)` and the map from `mapDocument(doc, mapYearId)`, falls back to the first year when a view year is missing, and clears invalid `cardYearByNode` entries. `setActiveView` re-renders the year picker for the new view's year. |
-| `js/data/load.js` *(planned)* | Shared `loadPublishedDocument()` extracted from `js/app.js`; see §7. |
-
-### `js/views/` — canvases & geometry
-
-| File | Responsibility |
-| --- | --- |
-| `js/views/graph.js` | SVG graph rendering, pan/zoom, two-finger pinch zoom, canvas drag interactions. |
-| `js/views/map.js` | World map over `public/world_map.webp`: renders characters at `mapX`/`mapY` (race-colored dots, switching to circular avatars from 160% zoom), pan/zoom/pinch, marker selection, edit-mode marker dragging, and the edit-mode tray with an icon switch (`role="switch"`, `data-map-mode-toggle`, location-pin / trash icons) toggling place mode (lists unplaced characters; pick one then click the map) and delete mode (hides the unplaced list; clicking a placed marker reports `onNodeRemove`). |
-| `js/views/geometry.js` | Edge path, fit-to-view, and drag-threshold calculations plus shared canvas helpers (`round1`, `avatarInitial`, `clientPoint`). |
-| `js/views/character-motion.js` *(planned)* | GSAP timelines for character-page entrance/switch/roster/reveal; no data or DOM rendering. See §7. |
-| `js/views/character-page.js` *(planned)* | Character profile controller/entry: data mapping, rendering, URL `?id=`, prev/next & roster switching. See §7. |
-
-### `js/ui/` — rendering, cards, dialogs, editors
-
-| File | Responsibility |
-| --- | --- |
-| `js/ui/render.js` | Theme/edit-mode chrome, view-tab/subtitle/toolbar sync, year picker (`renderYearPicker` / `syncYearLayerHeight`), relation filter legend, race legends, map status, `showToast()`, graph/map state snapshots derived from `viewDocument`. |
-| `js/ui/profile-card.js` | Profile card rendering, custom-year dropdown, relation list, action dispatch, three-dot-handle dragging. Detailed rules in §5.3. |
-| `js/ui/dialogs.js` | Generic editor dialog shell (supports stacked editor dialogs), image preview modal (avatar / full-body tabs), paged info dialog navigation (slides, prev/next, dots, keyboard). |
-| `js/ui/forms.js` | Form field builders, validators, image path helpers (`imageFieldValue`, `resolveImageUrl`, `requiredImageUrl`), `optionalNumber()`. |
-| `js/ui/editors.js` | Node, edge, panel, faction, race, and year editors. Node editor includes 「各年份變動」 change cards, 「圖片」 image-set cards, and 「各年份預覽」 table; edge editor has period/content changes; year editor takes era + year number. Layout details in §5.5. |
-| `js/ui/managers.js` | Member / faction / race / panel / year list dialogs and manager actions. |
-| `js/ui/actions.js` | Add helpers (new node/panel) and delete-with-confirm helpers (node, edge, faction, race, panel, year). |
-
-### Static files, data & tooling
-
-| Path | Responsibility |
-| --- | --- |
-| `index.html` | Page skeleton and `<dialog>` templates. |
-| `styles.css` | All main-app styles, including dark/light themes and responsive layouts. |
-| `js/app.js` | Entry point: initializes `GraphView` / `MapView`, loads data, wires static tabs, toolbar, search, keyboard, page-lifecycle events. |
-| `data/*.json` | Single source of truth, split by topic: `document.json` (`schemaVersion`, `relationColors`), `fallbacks.json` (`{ faction, race }` fallback IDs), `years.json`, `factions.json`, `races.json`, `panels.json`, `nodes.json`, `edges.json`. `DOCUMENT_DATA_FILES` in `model.js` lists them; app loads them in parallel and combines via `combineDocument()`. |
-| `modification.json` | Single-file export format (`schemaVersion: 1`, downloaded by 「匯出 JSON」); gitignored at repo root as an intermediate file. Apply with `npm run split`. |
-| `tools/split-data.mjs` | `npm run split [-- path]`: validates an exported `modification.json` and rewrites `data/*.json` via `splitDocument()`. |
-| `public/character/` | Character images served with the site: `avatar/` portraits, `full_body/` full-body images (also used as three-view sheets). Reference in `data/nodes.json` as relative `./public/character/...` URLs (not external hosts). |
-| `tests/model.test.js` | `node:test` tests for `model.js`: validation, immutable CRUD, year resolution/default-reference rules, nearest-year images, global/custom year helpers, view derivation. |
-| `tests/forms.test.js` | Tests for image path helpers and `optionalNumber()` in `forms.js`. |
-| `tests/images.test.js` | Tests for cache-busting image URLs and failed-image tracking in `images.js`. |
-| `package.json`, `package-lock.json`, `tsconfig.json` | Dev-only type-check/test config; not needed to run the site. |
-| `.github/workflows/check.yml` / `static.yml` | PR CI (`npm ci`, typecheck, tests) / GitHub Pages deploy of `main`. |
+Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/architecture.md) — read the relevant section before touching a module. The quick "I need to change…" map is in §0.
 
 ## 3. Code Style
 
@@ -271,7 +214,7 @@
   - Saved edit sessions restore read-only on mobile; crossing into mobile while editing exits edit mode.
   - Manager dialogs show the mobile read-only hint.
   - Edit-only UI stays hidden because `state.editMode` remains false.
-- Do not force animations into the graph/map views; see §7 for the character-page motion plan.
+- Do not force animations into the graph/map views; see `docs/character-page-plan.md`.
 
 ## 6. Design Principles
 
@@ -286,82 +229,9 @@ These came out of UI review discussions and apply to every view, dialog, editor,
 - **Make scope and state obvious at a glance.** Visual signals convey meaning without extra text: grayscale avatars for deceased characters, 「預設」 badges on the entry nearest the active year, highlighted active row, controls placed where their scope reads naturally (year selector in the profile card's top row because the card is year-scoped). A first-time viewer should understand each control without a manual.
 - **Docs follow the same rules.** README and other user-facing docs: short introduction, diagrams/tables where they help, long technical detail folded into `<details>` instead of a text wall.
 
-## 7. Character Profile Pages & GSAP Motion (research notes, planned)
+## 7. Character Profile Pages & GSAP Motion (planned)
 
-### 7.1 Scope
-
-- Do **not** force animations into `graph.js` / `map.js`: their SVG/HTML is re-rendered on every selection, drag, search, filter, and year change; per-render animation would fight interactions and replay constantly.
-- The motion showcase will be dedicated full-page character profile pages styled after `https://kinioto-anime.com/character/mitsuki.html` (full-screen hero, directional character-switch transitions, sticky character roster).
-- Use the reference for layout rhythm and motion study only. Never copy its images, fonts, CSS files, or copy. All UI copy here is Traditional Chinese and uses existing theme tokens and Material Icons.
-
-### 7.2 Reference page breakdown
-
-- **Layout (desktop):** full-viewport hero with (1) centered strip of tall character cards behind everything, (2) current character's full-body visual + circular "switch visual" button, (3) info column with huge index number (`01`), name, role/CV, meta list, profile text, (4) sticky vertical roster at right showing current/previous/next characters with active item enlarged and a rolling `01/07` counter between prev/next arrow buttons. Mobile narrows the card strip and turns roster into a compact row.
-- **Entrance sequence** (initial load and switch-in). The reference uses CSS keyframes; GSAP should reproduce the rhythm with timelines, not chained delays:
-
-| Element | Motion | Reference timing / easing |
-| --- | --- | --- |
-| Background card strip | On `next` slides in from the right; on `prev` from the left; no slide on initial load | `0.9s`, `cubic-bezier(0.645, 0.045, 0.355, 1)` |
-| Rotating card art | Continuous rotation: initial `0° → 50°`; each `next` adds `+50°`, each `prev` subtracts `-50°` | `1.5s`; initial `cubic-bezier(0.22, 1, 0.36, 1)`; switch `cubic-bezier(0.4, 0.6, 0.4, 1)` delayed `0.1s` |
-| Big index number | Mask reveal from bottom (`translateY(100%) → 0`) in `overflow: hidden` | `0.6s`, delay `0.5s`, `cubic-bezier(0.86, 0, 0.07, 1)` |
-| Main visual | Slides slightly from the right (`translateX(5%) → 0`) while fading in | `0.4s`, delay `0.3s`, `cubic-bezier(0.455, 0.03, 0.515, 0.955)` |
-| Name / role (CV) | Two-layer `scaleX(0) → 1` wipe with overlay sweeping away | `0.5s` reveal / `0.3s` overlay sweep, `cubic-bezier(0.86, 0, 0.07, 1)`; role starts slightly earlier than name |
-| Info list / meta rows | Unroll from left + fade | `0.5s`, delay `0.3s`, `cubic-bezier(1, 0, 0, 1)` |
-| Roster column | Items shift one step from travel direction to `0`; new active grows, old shrinks; exiting off-screen card slides out opposite travel direction | Movement `0.5s cubic-bezier(0.645, 0.045, 0.355, 1)`; size `0.5s ease`; exit `0.5s ease` |
-| Pagination counter | Old number rolls out, new rolls in vertically | `0.5s ease` |
-| Visual switch button | Rotates `180°` per click; visuals crossfade | Button `0.35s cubic-bezier(0.86, 0, 0.07, 1)`, visuals `0.4s ease` |
-| Scroll gesture | Each scroll gesture adds another `+50°` to card art, eased ~`1.5s` (reference tracks `--cd-scroll-rotation`) | Custom rAF cubic ease-out; optional for our page |
-
-  Reference keyframe names for matching feel: `cdBgInNext` / `cdBgInPrev`, `cdBgRollingIn`, `charaInR`, `charaNumIn`, `characterTextInScaleX`, `itemOutScaleX`, `characterListMoveNext` / `characterListMovePrev`, `characterListGrow` / `characterListShrink`, `characterListExitNext` / `characterListExitPrev`, `characterPaginationCurrentEnter` / `characterPaginationCurrentExit`.
-
-- **Direction & rotation handoff (key trick):** the reference is multi-page.
-  - On prev/next click it stores `{ direction, fromRotation, toRotation, targetPath }` in `sessionStorage` (`direction` = `prev` or `next`; `toRotation = fromRotation ± 50`).
-  - The next page reads and clears it before first paint, sets a body state class (`-chara-initial` / `-chara-from-prev` / `-chara-from-next`) and CSS variables (`--cd-rotation-from`, `--cd-rotation-to`) so it enters from the right side/angle instead of replaying a neutral intro.
-  - It also sets `data-character-transition`, `data-character-rotation-from`, `data-character-rotation`, `data-character-rotation-count`.
-  - Card arts continue the same rotation chain across pages, making separate HTML pages feel like one continuous slide.
-- **Our approach:** prefer **in-page character switching** first (update DOM, swap content, play directional entrance with GSAP; no reload/flash; keep URL in sync with `?id=…` via `history.replaceState`).
-  - Keep `rotation` in page state (initial `50`, `+50` per next, `-50` per prev) and pass `direction`, `rotationFrom`, `rotationTo` into the entrance timeline.
-  - If separate static character pages are ever needed, reuse the `sessionStorage` handoff with a project key (e.g. `kingdom-character-transition`) and same validation (direction, finite rotations, matching target path); read before page becomes visible so there is no neutral-intro flash.
-  - Reference guards rapid navigation and locks body position during mobile Chrome navigation; our in-page version must lock or use `overwrite` during the ~0.8s entrance and ignore clicks until it settles.
-
-### 7.3 Planned files & implementation
-
-- **Skills:** official GSAP skills are installed locally under `.claude/skills/gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-utils`, `gsap-performance` (+ `gsap-react` / `gsap-frameworks` for reference). `.claude/` is gitignored; in a fresh clone reinstall with `npx skills add https://github.com/greensock/gsap-skills` or copy the repo's `skills/*` folders into `.claude/skills/`. Read `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-performance`, and `gsap-plugins` before motion work.
-- **Vendor GSAP locally:** copy GSAP `3.15.1` ESM files from the npm `gsap` package into `vendor/gsap/`: `index.js` (entry), `gsap-core.js`, `CSSPlugin.js`, `Observer.js`, `ScrollTrigger.js`, plus `README.md` with version/license note (GreenSock standard "no charge" license, https://gsap.com/standard-license). Do not add `gsap` to `package.json`, do not use a CDN, no build step. If `tsc` walks into vendor JS, add `// @ts-nocheck` at the top of each vendored file rather than excluding project modules. Import as `../../vendor/gsap/index.js` and `../../vendor/gsap/ScrollTrigger.js`; register only plugins actually used.
-- **`js/core/motion.js`** (shared foundation, no page-specific selectors): import/export `gsap` and `ScrollTrigger`, call `gsap.registerPlugin(ScrollTrigger)` once, export shared eases/durations and helpers:
-  - `prefersReducedMotion()` (media query).
-  - `revealOnScroll(targets, options)` using `ScrollTrigger.batch` / `once` for below-the-fold sections.
-  - Optional small generic helpers (`animateDialogOpen`, etc.) only if a future task asks for main-app polish.
-  - Respect `prefers-reduced-motion` via `gsap.matchMedia()` or an early duration-0 branch; never leave content hidden when motion is reduced.
-- **`js/data/load.js`:** extract `loadPublishedDocument()` from `js/app.js` (uses `DOCUMENT_DATA_FILES`, `combineDocument()`, `validateDocument()`), import from both `js/app.js` and the character page entry. Keep error messages Traditional Chinese.
-- **`js/views/character-motion.js`** (timelines only, no data/DOM rendering):
-  - `playCharacterEntrance(root, { direction, rotationFrom, rotationTo, reducedMotion })` → timeline; animates via semantic hooks `data-character-bg-track`, `data-character-card-art`, `data-character-visual`, `data-character-index`, `data-character-name`, `data-character-meta`, `data-character-roster`, `data-character-counter`.
-  - `playRosterShift(...)`, `playCharacterExit(...)` if an out-transition is wanted, and `revealCharacterSections(root)` for ScrollTrigger sections.
-  - Wrap work in `gsap.context(..., root)`; revert/kill previous context before each switch.
-- **`js/views/character-page.js`** (entry + controller):
-  - Load combined document via `js/data/load.js`; roster order = `doc.nodes` order; current index shown `01 / NN`.
-  - Use `model.resolveProfileNode(doc, node, yearId, null)` or `resolveNodeForYear` for role/faction/age/note/images at active global year (for now first `doc.years` entry, e.g. `聖曆1827年`); `model.viewDocument(doc, yearId)` + `model.relatedEdges()` for relations; `doc.races` / `doc.factions` for badges.
-  - Map from data model, not hardcoded content: name, role, race, faction, note, `image` / `fullBodyImage`, `changes` history (`node.changes`), `birthYear` / `deathYear`.
-  - Use `esc()` for all HTML, `imageSrc()` for URLs, `hasImageFailed()` / `onerror` fallback to initial-letter monogram. Most nodes have no image file in `public/character/` yet, so missing art must still look intentional.
-  - Default URL to `?id=TM` when present, otherwise first node; keep `?id=` synced with `history.replaceState`; wrap prev/next; roster items and relation rows switch characters in-page; support ArrowLeft/ArrowRight; theme follows `THEME_STORAGE_KEY` and reuses existing dark/light tokens.
-- **`character.html` + `character.css`:** new static page linking `./styles.css` for tokens/base and `./character.css` for page styles (`character-page__…` / `cp-…` BEM classes, 2-space CSS). Keep 650px mobile / 768px tablet / 1440px desktop breakpoints in mind; no horizontal overflow; use `styles.css` color tokens, not a separate palette.
-- **Optional later hook:** once the prototype is accepted, add a 「角色頁」 link from the graph profile card; do not modify graph/map animation behavior as part of that.
-
-### 7.4 Motion & implementation rules
-
-- Animate **transform and opacity only** (`x`, `y`, `scale`, `scaleX`, `rotation`, `autoAlpha`). Avoid the reference's layout-animating `width` / `height` / `flex-basis` grow/shrink — use fixed roster slots and animate `scale` instead (no layout thrash). Use `will-change` sparingly only on elements that actually animate; use CSS `overflow: hidden` masks for index/name reveals.
-- Use **one GSAP timeline per entrance** with position parameters/labels and `defaults: { ease, duration }`, not chained `delay`s.
-- Lock rapid prev/next clicks or use `overwrite` so overlapping timelines cannot leave elements mid-state; end with clean final styles (`clearProps` for temporary transforms if CSS hover states must resume).
-- Avoid flash before JS runs: initial hidden states only when motion is active (early class or CSS gated by `prefers-reduced-motion`); if JS fails, content must remain visible/readable. On `prefers-reduced-motion: reduce`, skip timelines and render final state immediately.
-- Below-the-fold sections use `ScrollTrigger` with `once` / batch reveals and `ScrollTrigger.refresh()` after swapping character content; kill/revert contexts on switch; never create ScrollTriggers inside a parent timeline.
-- Accessibility & layout: prev/next and roster entries are real `<button>`/`<a>` elements with `aria-label`, `aria-current` or `aria-pressed`, visible `:focus-visible`; decorative duplicate background/exit cards are `aria-hidden="true"`; text stays selectable; character page itself is read-only.
-
-### 7.5 Quick start checklist for the first character page
-
-1. Read `.claude/skills/gsap-core/SKILL.md`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-performance`.
-2. Vendor GSAP 3.15.1 ESM into `vendor/gsap/` and add `js/core/motion.js`; move the loader from `js/app.js` into `js/data/load.js`.
-3. Add `js/views/character-motion.js`, `js/views/character-page.js`, `character.html`, `character.css` for hero + roster + info + relation/history sections from `data/nodes.json` via model helpers.
-4. Verify like `verify-ui`: `npm run typecheck`, `npm test`, `node --check` on new/changed JS, serve with `python -m http.server 8080`, check `/character.html` at 390 / 768 / 1440 widths in both themes; test initial entrance, prev/next both directions (art rotation continues ±50°), roster/counter updates, keyboard arrows, reduced-motion final state, missing-image fallback, no console errors or horizontal overflow.
+Research notes, reference-page breakdown, planned files (`js/core/motion.js`, `js/data/load.js`, `js/views/character-motion.js`, `js/views/character-page.js`, `character.html`, `character.css`), motion rules, and the quick-start checklist live in [`docs/character-page-plan.md`](docs/character-page-plan.md). Read it before starting character-page work.
 
 ## 8. Local Skills (gitignored, not committed)
 
@@ -370,7 +240,7 @@ These came out of UI review discussions and apply to every view, dialog, editor,
 - `verify-ui`: run once at the end of a UI milestone for a batched check (types, tests, page at 390 / 768 / 1440 widths). Adapt to this repo: use `npm run typecheck` (not `vue-tsc`), `npm test`, and `python -m http.server 8080` (not port 5173); skip checklist items that do not exist here (tabs, statistics, tab rail).
 - `ui-ux-pro-max`: UI/UX reviews of layout, accessibility, interaction, responsive behavior, typography, and color in both themes.
 - `ui-styling`: reference for accessibility, theming, and layout patterns only; ignore Tailwind / shadcn / Radix recommendations (plain CSS + vanilla JS repo).
-- `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-utils`, `gsap-performance` (plus `gsap-react` / `gsap-frameworks` for reference): official GreenSock skills from `https://github.com/greensock/gsap-skills`; use for any GSAP motion work (see §7). If missing, copy the repo's `skills/*` folders into `.claude/skills/` or run `npx skills add https://github.com/greensock/gsap-skills`.
+- `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-utils`, `gsap-performance` (plus `gsap-react` / `gsap-frameworks` for reference): official GreenSock skills from `https://github.com/greensock/gsap-skills`; use for any GSAP motion work (see `docs/character-page-plan.md`). If missing, copy the repo's `skills/*` folders into `.claude/skills/` or run `npx skills add https://github.com/greensock/gsap-skills`.
 
 The other locally installed skills (`banner-design`, `brand`, `design`, `design-system`, `slides`) target branding, slides, or frameworks not used here — do not apply them, and ignore `.claude/design-system/` and `.claude/ux-refinement/` data. Never commit `.claude/` or add packages suggested by those skills to this project (GSAP is the only allowed motion dependency, and only as vendored files in `vendor/gsap/`).
 

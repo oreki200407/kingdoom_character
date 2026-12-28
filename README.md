@@ -113,7 +113,7 @@ tools/split-data.mjs     npm run split 的指令碼
 tests/                   model／forms／images 的單元測試
 ```
 
-各模組的詳細職責見 `AGENTS.md`。
+各模組的詳細職責見 `docs/architecture.md`。
 
 </details>
 
