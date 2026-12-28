@@ -4656,8 +4656,7 @@ dialog.dialog--info {
   margin-bottom: 0;
 }
 
-.form-section__title,
-.form-subsection__title {
+.form-section__title {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4672,8 +4671,7 @@ dialog.dialog--info {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.form-section__title::before,
-.form-subsection__title::before {
+.form-section__title::before {
   content: "";
   flex: none;
   width: 4px;
@@ -4695,25 +4693,20 @@ dialog.dialog--info {
   border-bottom-color: var(--line);
 }
 
-.form-section__title::-webkit-details-marker,
-.form-subsection__title::-webkit-details-marker {
+.form-section__title::-webkit-details-marker {
   display: none;
 }
 
 .form-section__title:hover,
-.form-section__title:hover::before,
-.form-subsection__title:hover,
-.form-subsection__title:hover::before {
+.form-section__title:hover::before {
   color: var(--accent);
 }
 
-.form-section__title:hover::before,
-.form-subsection__title:hover::before {
+.form-section__title:hover::before {
   opacity: 1;
 }
 
-.form-section__title:focus-visible,
-.form-subsection__title:focus-visible {
+.form-section__title:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
@@ -4732,43 +4725,12 @@ dialog.dialog--info {
   height: 18px;
 }
 
-.form-section[open] > .form-section__title .form-section__chevron,
-.form-subsection[open] > .form-subsection__title .form-section__chevron {
+.form-section[open] > .form-section__title .form-section__chevron {
   transform: rotate(180deg);
 }
 
 .form-section__body {
   padding: 14px 15px 16px;
-}
-
-.form-subsection {
-  margin: 12px 0 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-}
-
-.form-subsection__title {
-  padding: 10px 12px;
-  background: var(--soft);
-  border-bottom: 1px solid transparent;
-  font-size: 11.5px;
-  letter-spacing: 0.05em;
-}
-
-.form-subsection__title::before {
-  width: 3px;
-  height: 12px;
-  opacity: 0.5;
-}
-
-.form-subsection[open] > .form-subsection__title {
-  border-bottom-color: var(--line);
-}
-
-.form-subsection__body {
-  padding: 13px 12px 14px;
 }
 
 /* ---------- Timeline year layer tabs & per-year editor ---------- */
@@ -4905,6 +4867,70 @@ dialog.dialog--info {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+.timeline-card__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timeline-card__summary::-webkit-details-marker {
+  display: none;
+}
+
+.timeline-card__summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.timeline-card__chevron {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.timeline-card__chevron .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.timeline-card[open] > .timeline-card__summary .timeline-card__chevron {
+  transform: rotate(180deg);
+}
+
+.timeline-card__summary-label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.4;
+  transition: color 0.15s ease;
+}
+
+.timeline-card__preview {
+  flex: none;
+}
+
+.timeline-card__summary .timeline-card__badge {
+  margin-left: auto;
+}
+
+.timeline-card__summary:hover .timeline-card__summary-label,
+.timeline-card__summary:hover .timeline-card__chevron {
+  color: var(--accent);
+}
+
+.timeline-card__body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
 .timeline-card__custom-year {
   display: inline-flex;
   align-items: center;
@@ -5012,11 +5038,6 @@ dialog.dialog--info {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
   background: var(--input-bg-focus);
-}
-
-.timeline-card__actions {
-  align-self: end;
-  justify-content: flex-end;
 }
 
 .year-preview-wrap {

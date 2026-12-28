@@ -76,10 +76,10 @@ export function deleteNodeWithConfirm(node) {
     const more =
         relations.length > 6 ? `\n…以及其他 ${relations.length - 6} 條` : "";
     const message =
-        `確定刪除成員「${node.name}」嗎？` +
+        `確定刪除成員「${node.name}」？` +
         (relations.length
-            ? `\n\n這會一併刪除 ${relations.length} 條相關連線：\n${preview}${more}`
-            : "\n\n目前沒有相關連線。");
+            ? `\n\n將一併刪除 ${relations.length} 條連線：\n${preview}${more}`
+            : "");
     if (!window.confirm(message)) return false;
     applyDoc(model.deleteNode(doc, node.id));
     showToast(`已刪除成員「${node.name}」`);
@@ -120,9 +120,7 @@ export function deleteEdgeWithConfirm(edge) {
         doc.nodes.find((node) => node.id === edge.from)?.name ?? edge.from;
     const to = doc.nodes.find((node) => node.id === edge.to)?.name ?? edge.to;
     if (
-        !window.confirm(
-            `確定刪除「${from} — ${edge.label} — ${to}」這條連線嗎？`,
-        )
+        !window.confirm(`確定刪除連線「${from} — ${edge.label} — ${to}」？`)
     )
         return;
     applyDoc(model.deleteEdge(doc, edge.id));
@@ -155,11 +153,7 @@ export function openAddPanel() {
  * @param {Panel} panel
  */
 export function deletePanelWithConfirm(panel) {
-    if (
-        !window.confirm(
-            `確定刪除方框「${panel.title}」嗎？方框內的人物與連線不會被刪除。`,
-        )
-    )
+    if (!window.confirm(`確定刪除方框「${panel.title}」？人物與連線會保留。`))
         return;
     const doc = state.doc;
     if (!doc) return;
@@ -185,9 +179,9 @@ export function deleteFactionWithConfirm(faction) {
         node.changes.some((entry) => entry.faction === faction.id),
     ).length;
     const note = affected
-        ? `\n\n目前有 ${affected} 位成員的年份資料使用這個陣營，刪除後會改歸「${fallback}」。`
-        : "\n\n目前沒有成員屬於這個陣營。";
-    if (!window.confirm(`確定刪除陣營「${faction.name}」嗎？${note}`)) return;
+        ? `\n\n${affected} 位成員會改歸「${fallback}」。`
+        : "";
+    if (!window.confirm(`確定刪除陣營「${faction.name}」？${note}`)) return;
     applyDoc(model.deleteFaction(doc, faction.id));
     showToast(`已刪除陣營「${faction.name}」`);
 }
@@ -207,9 +201,9 @@ export function deleteRaceWithConfirm(race) {
     }
     const affected = doc.nodes.filter((node) => node.race === race.id).length;
     const note = affected
-        ? `\n\n目前有 ${affected} 位成員屬於這個種族，刪除後會改歸「${fallback}」。`
-        : "\n\n目前沒有成員屬於這個種族。";
-    if (!window.confirm(`確定刪除種族「${race.name}」嗎？${note}`)) return;
+        ? `\n\n${affected} 位成員會改歸「${fallback}」。`
+        : "";
+    if (!window.confirm(`確定刪除種族「${race.name}」？${note}`)) return;
     applyDoc(model.deleteRace(doc, race.id));
     showToast(`已刪除種族「${race.name}」`);
 }
@@ -253,22 +247,16 @@ export function deleteYearWithConfirm(year) {
     }).length;
     const details = [];
     if (nodeCount) {
-        details.push(
-            `${nodeCount} 位人物連結到這個年份的變更或圖片會改為自訂年份保留。`,
-        );
+        details.push(`${nodeCount} 位人物將改為自訂年份保留。`);
     }
     if (removedEdges) {
-        details.push(`${removedEdges} 條只屬於這個年份的連線會被刪除。`);
+        details.push(`${removedEdges} 條僅屬此年份的連線將被刪除。`);
     }
     if (adjustedEdges) {
-        details.push(
-            `${adjustedEdges} 條連線的期間或內容變更會一併移除或調整。`,
-        );
+        details.push(`${adjustedEdges} 條連線的期間或內容將調整。`);
     }
-    const note = details.length
-        ? `\n\n${details.join("\n")}`
-        : "\n\n目前沒有使用這個年份的設定。";
-    if (!window.confirm(`確定刪除年份「${label}」嗎？${note}`)) return;
+    const note = details.length ? `\n\n${details.join("\n")}` : "";
+    if (!window.confirm(`確定刪除年份「${label}」？${note}`)) return;
     applyDoc(next);
     showToast(`已刪除年份「${label}」`);
 }
