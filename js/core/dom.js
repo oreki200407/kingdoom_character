@@ -28,6 +28,7 @@ export const dom = {
     graphFilterRow: byId("graph-filter-row"),
     mapInfoRow: byId("map-info-row"),
     mapTray: byId("map-tray"),
+    mapTrayControls: byId("map-tray-controls"),
     mapStatus: byId("map-status"),
     raceLegend: byId("race-legend"),
     toast: byId("toast"),

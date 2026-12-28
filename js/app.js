@@ -118,7 +118,7 @@ function initGraph() {
 
 function initMap() {
     setMapView(
-        new MapView(dom.mapView, dom.mapTray, {
+        new MapView(dom.mapView, dom.mapTray, dom.mapTrayControls, {
             onSelect(id) {
                 selectNode(id, { toggle: true });
             },

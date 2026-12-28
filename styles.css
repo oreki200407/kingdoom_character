@@ -1423,22 +1423,19 @@ dialog.dialog--edit[open] {
   color: var(--muted);
 }
 
-.edit-panel__head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
+.dialog--edit .dialog__head {
+  gap: 18px;
 }
 
 .dialog--edit .dialog__close {
-  margin-left: 14px;
+  margin-left: auto;
 }
 
 .edit-switch {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   flex: none;
   cursor: pointer;
 }
@@ -4458,6 +4455,15 @@ dialog.dialog--info {
 
 #map-info-row {
   flex-wrap: nowrap;
+}
+
+.map-tray-controls {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink);
 }
 
 .map-tray {

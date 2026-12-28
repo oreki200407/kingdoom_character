@@ -104,13 +104,16 @@ export class MapView {
     /**
      * @param {HTMLElement} container
      * @param {HTMLElement} tray
+     * @param {HTMLElement} controls
      * @param {MapCallbacks} callbacks
      */
-    constructor(container, tray, callbacks) {
+    constructor(container, tray, controls, callbacks) {
         /** @type {HTMLElement} */
         this.container = container;
         /** @type {HTMLElement} */
         this.tray = tray;
+        /** @type {HTMLElement} */
+        this.controls = controls;
         /** @type {MapCallbacks} */
         this.callbacks = callbacks;
         /** @type {MapState} */
@@ -153,9 +156,11 @@ export class MapView {
             this.container.querySelector("[data-map-empty]")
         );
 
-        this.tray.addEventListener("click", (event) =>
-            this.onTrayClick(event),
-        );
+        for (const element of [this.tray, this.controls]) {
+            element.addEventListener("click", (event) =>
+                this.onTrayClick(event),
+            );
+        }
         this.container.addEventListener("pointerdown", (event) =>
             this.onPointerDown(event),
         );
@@ -370,6 +375,8 @@ export class MapView {
             this.markers.innerHTML = "";
             this.tray.hidden = true;
             this.tray.innerHTML = "";
+            this.controls.hidden = true;
+            this.controls.innerHTML = "";
             this.empty.hidden = true;
             return;
         }
@@ -442,11 +449,15 @@ export class MapView {
             this.trayMode = "place";
             this.tray.hidden = true;
             this.tray.innerHTML = "";
+            this.controls.hidden = true;
+            this.controls.innerHTML = "";
             return;
         }
         if (!doc.nodes.length) {
             this.tray.hidden = true;
             this.tray.innerHTML = "";
+            this.controls.hidden = true;
+            this.controls.innerHTML = "";
             return;
         }
         const deleteMode = this.trayMode === "delete";
@@ -455,7 +466,6 @@ export class MapView {
             ? unplaced.find((node) => node.id === this.placingId)
             : undefined;
         if (!placing) this.placingId = null;
-        this.tray.hidden = false;
         const tip = deleteMode
             ? "點擊標記移出地圖，人物與連線會保留"
             : placing
@@ -472,12 +482,15 @@ export class MapView {
                       )
                       .join("")}</div>`
                 : "";
-        this.tray.innerHTML = `<button class="map-tray__switch${deleteMode ? " is-delete" : ""}" type="button" data-map-mode-toggle role="switch" aria-checked="${deleteMode}" aria-label="刪除模式" title="${deleteMode ? "切換為放置模式" : "切換為刪除模式"}">
+        this.controls.hidden = false;
+        this.controls.innerHTML = `<button class="map-tray__switch${deleteMode ? " is-delete" : ""}" type="button" data-map-mode-toggle role="switch" aria-checked="${deleteMode}" aria-label="刪除模式" title="${deleteMode ? "切換為放置模式" : "切換為刪除模式"}">
               <span class="map-tray__thumb" aria-hidden="true"></span>
               <span class="map-tray__option map-tray__option--place" aria-hidden="true">${icon("location_on")}</span>
               <span class="map-tray__option map-tray__option--delete" aria-hidden="true">${icon("delete")}</span>
             </button>
-          <span class="map-tray__tip">${tip}</span>${list}`;
+          <span class="map-tray__tip">${tip}</span>`;
+        this.tray.hidden = !list;
+        this.tray.innerHTML = list;
     }
 
     /* ------------------------ Coordinates & captures ------------------------ */
