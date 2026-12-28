@@ -42,7 +42,7 @@ Per-module and per-file responsibilities for 《亡國之戰》．劇情圖表. 
 | `js/ui/dialogs.js` | Generic editor dialog shell (supports stacked editor dialogs), image preview modal (avatar / full-body tabs), paged info dialog navigation (slides, prev/next, dots, keyboard). |
 | `js/ui/forms.js` | Form field builders, validators, image path helpers (`imageFieldValue`, `resolveImageUrl`, `requiredImageUrl`), `optionalNumber()`. |
 | `js/ui/editors.js` | Node, edge, panel, faction, race, and year editors. Node editor includes 「各年份變動」 change cards, 「圖片」 image-set cards, and 「各年份預覽」 table; edge editor has period/content changes; year editor takes era + year number. Layout details in §5.5. |
-| `js/ui/managers.js` | Member / faction / race / panel / year list dialogs and manager actions. |
+| `js/ui/managers.js` | Member / faction / race / panel / year tabs and manager actions inside the edit panel. |
 | `js/ui/actions.js` | Add helpers (new node/panel) and delete-with-confirm helpers (node, edge, faction, race, panel, year). |
 
 ## Static files, data & tooling

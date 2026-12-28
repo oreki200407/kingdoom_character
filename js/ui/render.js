@@ -119,24 +119,22 @@ export function applyTheme() {
 
 export function updateEditUi() {
     document.body.classList.toggle("edit-mode", state.editMode);
-    dom.editToggle.innerHTML = `${icon("edit")}編輯模式：${state.editMode ? "ON" : "OFF"}`;
-    dom.editToggle.classList.toggle("active", state.editMode);
-    dom.editToggle.setAttribute("aria-pressed", String(state.editMode));
-    dom.editToggle.title = isMobileViewport()
+    dom.editMenuToggle.classList.toggle("is-on", state.editMode);
+    dom.editMenuState.textContent = state.editMode ? "ON" : "OFF";
+    dom.editSwitch.checked = state.editMode;
+    const switchLabel = isMobileViewport()
         ? "手機版不支援編輯，請到電腦版編輯"
-        : "";
+        : state.editMode
+          ? "關閉編輯模式"
+          : "開啟編輯模式";
+    dom.editSwitch.title = switchLabel;
+    dom.editSwitch.setAttribute("aria-label", switchLabel);
     // Keep the unsaved badge visible after leaving edit mode too, until the
     // changes are exported or the page is closed.
-    dom.editStatus.hidden = !state.editMode && !state.dirty;
     dom.editStatus.textContent = state.dirty
         ? "有未匯出的變更"
         : "沒有未匯出的變更";
     dom.editStatus.className = `save-status ${state.dirty ? "dirty" : "saved"}`;
-    dom.editManagerHint.hidden = state.editMode;
-    dom.editDialog.querySelectorAll("[data-manager]").forEach((element) => {
-        if (!(element instanceof HTMLButtonElement)) return;
-        element.disabled = !state.editMode;
-    });
     const hints = CANVAS_HINTS[state.activeView];
     dom.canvasHint.textContent = state.editMode ? hints.edit : hints.browse;
 }

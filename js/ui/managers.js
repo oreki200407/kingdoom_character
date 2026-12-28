@@ -33,6 +33,34 @@ import { isMobileViewport, state } from "../core/state.js";
 /** @typedef {import("../core/types.js").ManagerKind} ManagerKind */
 
 /**
+ * Tabs of the edit panel, in display order.
+ * @type {readonly ManagerKind[]}
+ */
+const MANAGER_TABS = ["members", "factions", "races", "panels", "years"];
+
+/** @type {Record<ManagerKind, string>} */
+const MANAGER_LABELS = {
+    members: "成員",
+    factions: "陣營",
+    races: "種族",
+    panels: "方框",
+    years: "圖表年份",
+};
+
+/**
+ * @param {ManagerKind} kind
+ * @param {KingdomDocument} doc
+ * @returns {number}
+ */
+function managerCount(kind, doc) {
+    if (kind === "members") return doc.nodes.length;
+    if (kind === "factions") return doc.factions.length;
+    if (kind === "races") return doc.races.length;
+    if (kind === "years") return (doc.years ?? []).length;
+    return doc.panels.length;
+}
+
+/**
  * @param {ManagerKind} kind
  * @param {KingdomDocument} doc
  */
@@ -79,7 +107,6 @@ function managerView(kind, doc) {
             return "";
         };
         return {
-            title: `成員列表 · ${doc.nodes.length}`,
             addLabel: "新增成員",
             empty: "目前沒有成員。",
             rows: doc.nodes
@@ -110,7 +137,6 @@ function managerView(kind, doc) {
     }
     if (kind === "factions") {
         return {
-            title: `陣營列表 · ${doc.factions.length}`,
             addLabel: "新增陣營",
             empty: "目前沒有陣營。",
             rows: doc.factions
@@ -128,7 +154,6 @@ function managerView(kind, doc) {
     }
     if (kind === "races") {
         return {
-            title: `種族列表 · ${doc.races.length}`,
             addLabel: "新增種族",
             empty: "目前沒有種族。",
             rows: doc.races
@@ -147,7 +172,6 @@ function managerView(kind, doc) {
     if (kind === "years") {
         const years = doc.years ?? [];
         return {
-            title: `圖表年份列表 · ${years.length}`,
             addLabel: "新增圖表年份",
             empty: "目前沒有圖表年份。",
             rows: years
@@ -182,7 +206,6 @@ function managerView(kind, doc) {
         };
     }
     return {
-        title: `陣營方框列表 · ${doc.panels.length}`,
         addLabel: "新增方框",
         empty: "目前沒有方框。",
         rows: doc.panels
@@ -200,48 +223,49 @@ function managerView(kind, doc) {
 }
 
 export function renderManager() {
-    const kind = state.manager;
+    const kind = state.manager ?? "members";
     const doc = state.doc;
-    if (!kind || !doc) return;
+    if (!doc) return;
+    state.manager = kind;
     const view = managerView(kind, doc);
-    dom.managerDialog.setAttribute("aria-label", view.title);
+    dom.editTabs.innerHTML = MANAGER_TABS.map((tabKind) => {
+        const active = tabKind === kind;
+        return `<button class="edit-tab${active ? " active" : ""}" type="button" role="tab" id="edit-tab-${tabKind}" data-manager="${tabKind}" aria-selected="${active}" aria-controls="edit-panel" tabindex="${active ? "0" : "-1"}">${esc(MANAGER_LABELS[tabKind])}<span class="edit-tab__count">${managerCount(tabKind, doc)}</span></button>`;
+    }).join("");
     const previewHint = state.editMode
         ? ""
         : isMobileViewport()
           ? '<p class="dialog__hint">手機版不支援編輯，請到電腦版編輯。</p>'
           : '<p class="dialog__hint">預覽模式僅供檢視；開啟編輯模式後可編輯。</p>';
-    dom.managerDialog.innerHTML = `
-    <div class="dialog__head">
-      <h2 class="dialog__title">${esc(view.title)}</h2>
-      <button class="dialog__close" type="button" data-manager-close aria-label="關閉">${icon("close")}</button>
-    </div>
-    <div class="dialog__body">
-      ${previewHint}
-      ${view.rows ? `<div class="manager-list">${view.rows}</div>` : `<div class="empty-state">${esc(view.empty)}</div>`}
-    </div>
-    ${
-        state.editMode
-            ? `<div class="dialog__foot">
-      <button class="btn primary" type="button" data-manager-action="add">${icon("add")}${esc(view.addLabel)}</button>
-    </div>`
-            : ""
+    dom.editPanel.setAttribute("aria-labelledby", `edit-tab-${kind}`);
+    dom.editPanel.innerHTML = `${previewHint}${
+        view.rows
+            ? `<div class="manager-list">${view.rows}</div>`
+            : `<div class="empty-state">${esc(view.empty)}</div>`
     }`;
+    dom.editAdd.hidden = !state.editMode;
+    dom.editAdd.innerHTML = `${icon("add")}${esc(view.addLabel)}`;
 }
 
 /**
- * @param {ManagerKind} kind
+ * Opens the edit panel, optionally on a specific manager tab.
+ * @param {ManagerKind} [kind]
  */
 export function openManager(kind) {
     if (!state.doc) return;
-    state.manager = kind;
+    state.manager = kind ?? state.manager ?? "members";
     renderManager();
-    if (!dom.managerDialog.open) dom.managerDialog.showModal();
+    if (!dom.editDialog.open) dom.editDialog.showModal();
 }
 
-export function closeManager() {
-    state.manager = null;
-    if (dom.managerDialog.open) dom.managerDialog.close();
-    dom.managerDialog.innerHTML = "";
+/**
+ * @param {string | undefined} kind
+ */
+function switchManagerTab(kind) {
+    if (!MANAGER_TABS.includes(/** @type {ManagerKind} */ (kind))) return;
+    if (state.manager === kind) return;
+    state.manager = /** @type {ManagerKind} */ (kind);
+    renderManager();
 }
 
 /**
@@ -335,14 +359,13 @@ function handleManagerAction(action, id) {
     }
 }
 
-dom.managerDialog.addEventListener("click", (event) => {
+dom.editDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
-    if (event.target === dom.managerDialog) {
-        closeManager();
-        return;
-    }
-    if (event.target.closest("[data-manager-close]")) {
-        closeManager();
+    const tab = event.target.closest("[data-manager]");
+    if (tab instanceof HTMLElement && tab.dataset.manager) {
+        switchManagerTab(tab.dataset.manager);
+        const active = dom.editTabs.querySelector(".edit-tab.active");
+        if (active instanceof HTMLElement) active.focus();
         return;
     }
     const button = /** @type {HTMLElement | null} */ (
@@ -351,7 +374,36 @@ dom.managerDialog.addEventListener("click", (event) => {
     if (!button || !state.manager) return;
     handleManagerAction(button.dataset.managerAction, button.dataset.id);
 });
-dom.managerDialog.addEventListener("close", () => {
-    state.manager = null;
-    dom.managerDialog.innerHTML = "";
+
+dom.editTabs.addEventListener("keydown", (event) => {
+    if (
+        event.key !== "ArrowLeft" &&
+        event.key !== "ArrowRight" &&
+        event.key !== "Home" &&
+        event.key !== "End"
+    ) {
+        return;
+    }
+    const tabs = [...dom.editTabs.querySelectorAll("[data-manager]")];
+    const current =
+        event.target instanceof Element
+            ? event.target.closest("[data-manager]")
+            : null;
+    const index = current ? tabs.indexOf(current) : -1;
+    if (index < 0) return;
+    let nextIndex = index;
+    if (event.key === "ArrowRight") {
+        nextIndex = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+        nextIndex = 0;
+    } else {
+        nextIndex = tabs.length - 1;
+    }
+    event.preventDefault();
+    const next = /** @type {HTMLElement} */ (tabs[nextIndex]);
+    switchManagerTab(next.dataset.manager);
+    const active = dom.editTabs.querySelector(".edit-tab.active");
+    if (active instanceof HTMLElement) active.focus();
 });

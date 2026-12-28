@@ -253,27 +253,17 @@ async function boot() {
 /* ---- Edit panel ---- */
 
 dom.editMenuToggle.addEventListener("click", () => {
-    if (!dom.editDialog.open) dom.editDialog.showModal();
+    openManager();
 });
 
 dom.editDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     if (
         event.target === dom.editDialog ||
-        event.target.closest("[data-edit-menu-close]")
+        event.target.closest("[data-edit-panel-close]")
     ) {
         dom.editDialog.close();
-        return;
     }
-    const managerButton = event.target.closest("[data-manager]");
-    if (!(managerButton instanceof HTMLButtonElement) || managerButton.disabled) {
-        return;
-    }
-    dom.editDialog.close();
-    // Manager buttons carry data-manager="members" | "factions" | "races" | "panels" | "years".
-    openManager(/** @type {import("./core/types.js").ManagerKind} */ (
-        managerButton.dataset.manager
-    ));
 });
 
 /* ---- Relation filters & search ---- */
@@ -370,7 +360,11 @@ dom.themeToggle.addEventListener("click", () => {
     if (state.doc) refreshGraphOnly();
 });
 
-dom.editToggle.addEventListener("click", toggleEditMode);
+dom.editSwitch.addEventListener("change", () => {
+    toggleEditMode();
+    // A blocked toggle on mobile leaves edit mode off; put the switch back.
+    updateEditUi();
+});
 dom.exportJson.addEventListener("click", exportJson);
 dom.yearTabs.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
