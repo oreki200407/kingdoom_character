@@ -4466,6 +4466,10 @@ dialog.dialog--info {
   color: var(--ink);
 }
 
+body:not(.view-map) .map-tray-controls {
+  display: none;
+}
+
 .map-tray {
   display: flex;
   flex: 1 1 auto;
