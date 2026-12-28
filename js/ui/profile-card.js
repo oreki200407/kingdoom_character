@@ -209,7 +209,7 @@ export function renderProfileCard() {
         ? `<span class="badge profile-card__race" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
         : "";
     const factionBadge = faction
-        ? `<span class="badge" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span>`
+        ? `<span class="profile-card__faction"><span class="profile-card__faction-label">隸屬於</span><span class="badge" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span></span>`
         : "";
 
     const canEdit = state.editMode && !isMap;

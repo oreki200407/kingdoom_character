@@ -89,14 +89,9 @@ function clampPreviewZoom(zoom) {
 }
 
 /**
- * @param {number} zoom
- * @param {number} panX
- * @param {number} panY
- * @returns {{ zoom: number, panX: number, panY: number }}
+ * @returns {{ width: number, height: number }}
  */
-function clampPreviewPan(zoom, panX, panY) {
-    const img = previewImage();
-    if (!img || zoom <= 1) return { zoom, panX: 0, panY: 0 };
+function previewContentSize() {
     const style = getComputedStyle(dom.previewStage);
     const padX =
         Number.parseFloat(style.paddingLeft) +
@@ -104,10 +99,45 @@ function clampPreviewPan(zoom, panX, panY) {
     const padY =
         Number.parseFloat(style.paddingTop) +
         Number.parseFloat(style.paddingBottom);
-    const contentW = Math.max(1, dom.previewStage.clientWidth - padX);
-    const contentH = Math.max(1, dom.previewStage.clientHeight - padY);
-    const maxX = Math.max(0, (img.offsetWidth * zoom - contentW) / 2);
-    const maxY = Math.max(0, (img.offsetHeight * zoom - contentH) / 2);
+    return {
+        width: Math.max(1, dom.previewStage.clientWidth - padX),
+        height: Math.max(1, dom.previewStage.clientHeight - padY),
+    };
+}
+
+/**
+ * Size of the image at 100% zoom (fit inside the stage, never upscaled
+ * beyond its natural size).
+ * @returns {{ width: number, height: number } | null}
+ */
+function previewFitSize() {
+    const img = previewImage();
+    if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+    const content = previewContentSize();
+    const scale = Math.min(
+        1,
+        content.width / img.naturalWidth,
+        content.height / img.naturalHeight,
+    );
+    return {
+        width: img.naturalWidth * scale,
+        height: img.naturalHeight * scale,
+    };
+}
+
+/**
+ * @param {number} zoom
+ * @param {number} panX
+ * @param {number} panY
+ * @returns {{ zoom: number, panX: number, panY: number }}
+ */
+function clampPreviewPan(zoom, panX, panY) {
+    if (zoom <= 1) return { zoom, panX: 0, panY: 0 };
+    const fit = previewFitSize();
+    if (!fit) return { zoom, panX: 0, panY: 0 };
+    const content = previewContentSize();
+    const maxX = Math.max(0, (fit.width * zoom - content.width) / 2);
+    const maxY = Math.max(0, (fit.height * zoom - content.height) / 2);
     return {
         zoom,
         panX: Math.max(-maxX, Math.min(maxX, panX)),
@@ -118,11 +148,29 @@ function clampPreviewPan(zoom, panX, panY) {
 function updatePreviewViewUi() {
     const img = previewImage();
     if (img) {
-        img.style.transform =
-            previewView.zoom === 1
-                ? ""
-                : `translate(${previewView.panX}px, ${previewView.panY}px) scale(${previewView.zoom})`;
-        img.classList.toggle("is-zoomed", previewView.zoom > 1);
+        // Resize the element instead of scaling with CSS transform so the
+        // browser re-rasterizes the image at its zoomed size instead of
+        // upscaling a cached low-resolution bitmap.
+        const zoomed = previewView.zoom > 1;
+        const fit = zoomed ? previewFitSize() : null;
+        if (fit) {
+            img.style.width = `${fit.width * previewView.zoom}px`;
+            img.style.height = `${fit.height * previewView.zoom}px`;
+            img.style.maxWidth = "none";
+            img.style.maxHeight = "none";
+            img.style.left = "50%";
+            img.style.top = "50%";
+            img.style.transform = `translate(${previewView.panX}px, ${previewView.panY}px) translate(-50%, -50%)`;
+        } else {
+            img.style.width = "";
+            img.style.height = "";
+            img.style.maxWidth = "";
+            img.style.maxHeight = "";
+            img.style.left = "";
+            img.style.top = "";
+            img.style.transform = "";
+        }
+        img.classList.toggle("is-zoomed", Boolean(fit));
     }
     const value = dom.previewDialog.querySelector("#preview-zoom-value");
     if (value) value.textContent = `${Math.round(previewView.zoom * 100)}%`;
@@ -171,6 +219,9 @@ function renderPreviewDialog() {
     setPreviewZoomUi(previewTab === "fullbody" && Boolean(src));
     const img = previewImage();
     if (img) {
+        img.addEventListener("load", () => updatePreviewViewUi(), {
+            once: true,
+        });
         img.addEventListener(
             "error",
             () => {
