@@ -72,8 +72,17 @@
     }
   },
   {
-    "id": "SG",
-    "name": "西格爾",
+    "id": "krieger",
+    "name": "克里格國",
+    "colors": {
+      "fill": "#dceeff",
+      "stroke": "#3979c8",
+      "text": "#173e70"
+    }
+  },
+  {
+    "id": "sigurd",
+    "name": "西格爾國",
     "colors": {
       "fill": "#e6f6fc",
       "stroke": "#2499bd",
