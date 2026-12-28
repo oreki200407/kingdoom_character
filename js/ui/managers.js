@@ -334,6 +334,10 @@ function handleManagerAction(action, id) {
 
 dom.managerDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
+    if (event.target === dom.managerDialog) {
+        closeManager();
+        return;
+    }
     if (event.target.closest("[data-manager-close]")) {
         closeManager();
         return;
@@ -343,9 +347,6 @@ dom.managerDialog.addEventListener("click", (event) => {
     );
     if (!button || !state.manager) return;
     handleManagerAction(button.dataset.managerAction, button.dataset.id);
-});
-dom.managerDialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
 });
 dom.managerDialog.addEventListener("close", () => {
     state.manager = null;

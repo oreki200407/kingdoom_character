@@ -128,6 +128,7 @@ function wireImageFallback(container) {
                         "",
                 );
                 img.style.display = "none";
+                img.closest(".profile-card__photo-btn")?.remove();
             },
             { once: true },
         );
@@ -180,17 +181,8 @@ export function renderProfileCard() {
         showsCharacter &&
         resolved.image &&
         !hasImageFailed(resolved.image)
-            ? `<img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(resolved.image)}" src="${esc(imageSrc(resolved.image))}" alt="${esc(rawNode.name)}">`
+            ? `<button class="profile-card__photo-btn" type="button" data-profile-action="open-preview" aria-label="檢視${esc(rawNode.name)}的圖片" title="檢視圖片"><img class="profile-card__photo${isDead ? " profile-card__photo--dead" : ""}" data-image-url="${esc(resolved.image)}" src="${esc(imageSrc(resolved.image))}" alt="${esc(rawNode.name)}"><span class="profile-card__photo-icon" aria-hidden="true">${icon("expand_content")}</span></button>`
             : "";
-    const fullPhoto =
-        isPresent &&
-        resolved.fullBodyImage &&
-        !hasImageFailed(resolved.fullBodyImage)
-            ? `<button class="profile-card__image-btn" type="button" data-profile-action="show-fullphoto"><span>查看全身照</span></button>`
-            : "";
-    const photoActions = fullPhoto
-        ? `<div class="profile-card__photo-actions">${fullPhoto}</div>`
-        : "";
     const age = isPresent ? profile.age : "";
     const globalTabTitle = `跟隨目前年份：${model.yearLabelFull(cardYear)}`;
     const globalTabActive = selectedYearKey === null;
@@ -215,7 +207,7 @@ export function renderProfileCard() {
     const canEdit = state.editMode && !isMap;
     const editActions = canEdit
         ? `<div class="profile-card__name-actions">
-         <button class="btn small" type="button" data-profile-action="edit-node" data-node-id="${esc(rawNode.id)}">${icon("edit")}編輯人物</button>
+         <button class="profile-card__edit-btn" type="button" data-profile-action="edit-node" data-node-id="${esc(rawNode.id)}"><span>${icon("edit")}編輯人物</span></button>
        </div>`
         : "";
 
@@ -285,7 +277,6 @@ export function renderProfileCard() {
         ${factionBadge}
       </div>
     </div>
-    ${photoActions}
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
     <section class="profile-card__section">
       ${relationsHead}
@@ -293,27 +284,15 @@ export function renderProfileCard() {
     </section>`;
     dom.profileCard.hidden = false;
     wireImageFallback(dom.profileCard);
-    const imageChecks = [
-        [isPresent ? resolved.fullBodyImage : undefined, "show-fullphoto"],
-    ];
-    for (const [url, action] of imageChecks) {
-        if (!url || hasImageFailed(url)) continue;
+    const fullBodyUrl = isPresent ? resolved.fullBodyImage : undefined;
+    if (fullBodyUrl && !hasImageFailed(fullBodyUrl)) {
         const probe = new Image();
         probe.addEventListener(
             "error",
-            () => {
-                markImageFailed(url);
-                dom.profileCard
-                    .querySelector(`[data-profile-action="${action}"]`)
-                    ?.remove();
-                const container = dom.profileCard.querySelector(
-                    ".profile-card__photo-actions",
-                );
-                if (container && !container.children.length) container.remove();
-            },
+            () => markImageFailed(fullBodyUrl),
             { once: true },
         );
-        probe.src = imageSrc(url);
+        probe.src = imageSrc(fullBodyUrl);
     }
 }
 
@@ -339,20 +318,24 @@ dom.profileCard.addEventListener("click", (event) => {
         }
         return;
     }
-    if (action === "show-fullphoto") {
+    if (action === "open-preview") {
         const cardYearId = cardYearIdFor(doc);
         const rawNode = doc.nodes.find(
             (item) => item.id === state.selectedId,
         );
         if (!rawNode || !cardYearId) return;
         const profile = cardProfileFor(doc, rawNode, cardYearId);
-        if (profile.status !== "present") return;
+        const avatar = profile.node.image ?? "";
+        const fullbody =
+            profile.status === "present"
+                ? profile.node.fullBodyImage ?? ""
+                : "";
+        if (!avatar && !fullbody) return;
+        const showFullbody =
+            Boolean(fullbody) && !hasImageFailed(fullbody);
         openImagePreview(
-            {
-                avatar: profile.node.image ?? "",
-                fullbody: profile.node.fullBodyImage ?? "",
-            },
-            "fullbody",
+            { avatar, fullbody },
+            showFullbody ? "fullbody" : "avatar",
         );
         return;
     }
