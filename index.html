@@ -37,17 +37,7 @@
                                 height="2367"
                                 decoding="async"
                             />
-                            <span class="top__title-suffix">劇情圖表</span>
                         </h1>
-                        <button
-                            class="btn icon-btn"
-                            id="info-toggle"
-                            type="button"
-                            aria-label="使用說明"
-                            title="使用說明"
-                        >
-                            <span data-icon="info"></span>
-                        </button>
                         <nav
                             class="view-tabs"
                             id="view-tabs"
@@ -81,6 +71,10 @@
                     </div>
                 </div>
                 <div class="top__actions">
+                    <button class="btn" id="info-toggle" type="button">
+                        <span data-icon="info"></span>
+                        使用說明
+                    </button>
                     <button
                         class="btn"
                         id="theme-toggle"
@@ -297,14 +291,23 @@
                         aria-hidden="true"
                     ></span>
                 </label>
-                <button
-                    class="dialog__close"
-                    type="button"
-                    data-edit-panel-close
-                    aria-label="關閉"
-                >
-                    <span data-icon="close"></span>
-                </button>
+                <div class="dialog__head-actions">
+                    <button
+                        class="btn primary"
+                        id="edit-add"
+                        type="button"
+                        data-manager-action="add"
+                        hidden
+                    ></button>
+                    <button
+                        class="dialog__close"
+                        type="button"
+                        data-edit-panel-close
+                        aria-label="關閉"
+                    >
+                        <span data-icon="close"></span>
+                    </button>
+                </div>
             </div>
             <div
                 class="edit-tabs"
@@ -324,18 +327,9 @@
                     role="status"
                     aria-live="polite"
                 ></span>
-                <div class="edit-panel__actions">
-                    <button
-                        class="btn"
-                        id="edit-add"
-                        type="button"
-                        data-manager-action="add"
-                        hidden
-                    ></button>
-                    <button class="btn primary" id="export-json" type="button">
-                        匯出 JSON
-                    </button>
-                </div>
+                <button class="btn primary" id="export-json" type="button">
+                    匯出 JSON
+                </button>
             </div>
         </dialog>
         <dialog

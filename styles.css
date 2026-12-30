@@ -1427,8 +1427,16 @@ dialog.dialog--edit[open] {
   gap: 18px;
 }
 
-.dialog--edit .dialog__close {
+.dialog__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
   margin-left: auto;
+}
+
+.dialog__head-actions .btn {
+  height: 32px;
 }
 
 .edit-switch {
@@ -1569,14 +1577,6 @@ dialog.dialog--edit[open] {
 
 .edit-panel__foot {
   justify-content: space-between;
-}
-
-.edit-panel__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-left: auto;
 }
 
 .edit-menu-btn__lamp {
@@ -2340,10 +2340,6 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
     height: 30px;
   }
 
-  .top__title-suffix {
-    font-size: 19px;
-  }
-
   .toolbar {
     padding: 10px;
     gap: 6px;
@@ -2612,18 +2608,6 @@ body.edit-mode .panel-subtitle--edit {
 }
 
 /* ---------- Layout refinements: fixed profile card, scrollable relations, info ---------- */
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1;
-}
-
 .profile-card {
   position: fixed;
   top: auto;
@@ -4238,13 +4222,6 @@ dialog.dialog--info {
   width: auto;
   height: 40px;
   max-width: 100%;
-}
-
-.top__title-suffix {
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: 0.01em;
 }
 
 .view-tabs {

@@ -147,13 +147,13 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 
 - Editor dialogs may close **only** via their header close button (Material `close` icon) or 「取消」; backdrop click and Escape must not close them (use `cancel` event + `preventDefault()`).
 - Read-only dialogs (image preview, edit panel) also close via backdrop click or Escape.
-- Read-only modals (preview) have no footer 「關閉」 button — the header X (and backdrop/Escape) closes them. Only the info guide keeps a footer 關閉 button; the edit panel footer holds the unsaved-changes indicator, the active tab's add button (edit mode only), and 匯出 JSON.
+- Read-only modals (preview) have no footer 「關閉」 button — the header X (and backdrop/Escape) closes them. Only the info guide keeps a footer 關閉 button; the edit panel footer holds the unsaved-changes indicator and 匯出 JSON, while its edit-mode-only add button sits in the title bar beside the X.
 - Node editor footer order: 「刪除人物」 on the left, then 「取消」 and submit on the right. Never show delete for newly created nodes.
 
 ### 5.2 Top chrome, graph & map
 
-- Header layout: title row = brand + ⓘ info button + view tabs; top-right actions = theme toggle, 「編輯模式：ON／OFF」 button with a status lamp (primary style, opens `#edit-dialog`), WEBTOON link. No description copy under the title (help lives in the info dialog).
-- Edit panel (`#edit-dialog`, title 編輯模式): the edit-mode switch (`#edit-switch`, `role="switch"`) sits in the title bar; five tabs (成員／陣營／種族／方框／圖表年份) render the manager lists inline (read-only preview with a short hint outside edit mode); footer holds the unsaved-changes indicator, the active tab's add button (edit mode only), and 匯出 JSON. Closes via header X, backdrop, or Escape; there is no separate manager dialog.
+- Header layout: title row = brand logo + view tabs; top-right actions = 使用說明 (info), theme toggle, 「編輯模式：ON／OFF」 button with a status lamp (primary style, opens `#edit-dialog`), WEBTOON link. No description copy under the title (help lives in the info dialog).
+- Edit panel (`#edit-dialog`, title 編輯中控台): the edit-mode switch (`#edit-switch`, `role="switch"`) sits in the title bar; five tabs (成員／陣營／種族／方框／圖表年份) render the manager lists inline (read-only preview with a short hint outside edit mode); the active tab's add button (edit mode only) sits in the title bar beside the X, and the footer holds the unsaved-changes indicator and 匯出 JSON. Closes via header X, backdrop, or Escape; there is no separate manager dialog.
 - Toolbar row 1 = zoom controls/reset on the left, race legend on the right. Graph row 2 = search + relation filters. Map row 2 = edit-mode placement candidates (switch + hint + unplaced list) on the left, map status pinned right. A future character-list tab hides the toolbar rows.
 - Graph supports mouse wheel zoom, drag-to-pan, two-finger pinch zoom on touch. Do not hijack scrolling inside scrollable UI regions on touch devices.
 - Relation type filters are multi-select toggle buttons (`state.activeFilters`, `aria-pressed`), no 「全部關係」 button. Clicking an active type clears it; empty selection shows all relation types (including `identity`, which has no filter button).
