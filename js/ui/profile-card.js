@@ -169,7 +169,13 @@ export function renderProfileCard() {
         rawDoc && cardYearId
             ? model.activeYearOf(rawDoc, cardYearId)
             : null;
-    if (!rawDoc || !rawNode || !cardYearId || !cardYear) {
+    if (
+        state.activeView === "characters" ||
+        !rawDoc ||
+        !rawNode ||
+        !cardYearId ||
+        !cardYear
+    ) {
         dom.profileCard.hidden = true;
         dom.profileCard.innerHTML = "";
         return;

@@ -34,6 +34,10 @@ const CANVAS_HINTS = {
         edit: "編輯模式：上方候選列切換放置／刪除；點選人物後點擊地圖放置，點擊標記移出地圖",
         browse: "拖曳空白處平移・滾輪縮放・點選人物標記查看資訊卡",
     },
+    characters: {
+        edit: "",
+        browse: "",
+    },
 };
 
 /** @type {number | null} */
@@ -150,11 +154,15 @@ export function syncViewUi() {
         tab.tabIndex = active ? 0 : -1;
     });
     const isMap = view === "map";
+    const isGraph = view === "graph";
+    const isCharacters = view === "characters";
     document.body.classList.toggle("view-map", isMap);
-    dom.svg.toggleAttribute("hidden", isMap);
-    dom.graphFilterRow.hidden = isMap;
+    document.body.classList.toggle("view-characters", isCharacters);
+    dom.svg.toggleAttribute("hidden", !isGraph);
+    dom.graphFilterRow.hidden = !isGraph;
     dom.mapView.hidden = !isMap;
     dom.mapInfoRow.hidden = !isMap;
+    dom.characterView.hidden = !isCharacters;
     updateEditUi();
 }
 

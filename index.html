@@ -67,6 +67,18 @@
                             >
                                 <span data-icon="map"></span>世界地圖
                             </button>
+                            <button
+                                class="view-tab"
+                                type="button"
+                                role="tab"
+                                id="tab-characters"
+                                data-view="characters"
+                                aria-selected="false"
+                                aria-controls="character-view"
+                                tabindex="-1"
+                            >
+                                <span data-icon="groups"></span>角色列表
+                            </button>
                         </nav>
                     </div>
                 </div>
@@ -234,6 +246,12 @@
                         aria-label="互動式世界地圖"
                         hidden
                     ></div>
+                    <section
+                        id="character-view"
+                        class="character-view"
+                        aria-label="角色列表"
+                        hidden
+                    ></section>
                     <div
                         class="year-layer"
                         id="year-picker"
@@ -444,6 +462,7 @@
                                         <span class="ig-tabs">
                                             <span class="ig-tab is-active">角色關係圖</span>
                                             <span class="ig-tab">世界地圖</span>
+                                            <span class="ig-tab">角色列表</span>
                                         </span>
                                     </div>
                                     <span class="ig-tools">

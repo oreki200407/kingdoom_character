@@ -181,6 +181,13 @@
     "y": 743.9,
     "mapX": 648,
     "mapY": 393,
+    "stats": {
+      "intelligence": 6,
+      "agility": 10,
+      "stamina": 7,
+      "strength": 6,
+      "defense": 7
+    },
     "changes": [
       {
         "id": "c2",

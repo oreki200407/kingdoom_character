@@ -29,6 +29,8 @@ export function isMobileViewport() {
  * @property {string | null} selectedId
  * @property {string | null} graphYearId Active global year of the relationship graph
  * @property {string | null} mapYearId Active global year of the world map
+ * @property {string | null} characterYearKey Personal year key on the character list
+ * @property {string | null} characterId Selected character on the character list
  * @property {Record<string, string>} cardYearByNode Selected graph-card custom year key per character
  * @property {string} search
  * @property {Set<string>} activeFilters
@@ -47,6 +49,8 @@ export const state = {
     selectedId: null,
     graphYearId: null,
     mapYearId: null,
+    characterYearKey: null,
+    characterId: null,
     cardYearByNode: {},
     search: "",
     activeFilters: new Set(),
