@@ -5,16 +5,14 @@
     "race": "blitz",
     "x": 85.7,
     "y": 131.7,
-    "mapX": 396.5,
-    "mapY": 383.7,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "blitz",
         "globalYearId": "year-1827",
         "role": "沃爾特的隨從",
-        "faction": "blitz",
         "note": "沃爾特的隨從，負責傳達命令與協助安排提姆的行動，也曾親自向提姆說明國內局勢。"
       }
     ],
@@ -27,7 +25,17 @@
         "image": "./public/character/avatar/moritz.webp",
         "fullBodyImage": "./public/character/full_body/moritz.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 7,
+      "agility": 9,
+      "stamina": 6,
+      "strength": 5,
+      "defense": 10
+    },
+    "mapX": 396.5,
+    "mapY": 383.7,
+    "birthYear": 1800
   },
   {
     "id": "OL",
@@ -40,9 +48,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "blitz",
         "globalYearId": "year-1827",
         "role": "雷蒙的兒時玩伴",
-        "faction": "blitz",
         "note": "沃爾特麾下的人物，時常與雷蒙共事。後來在費博檔案館事件中身亡，雷蒙對他的死深受影響。"
       }
     ],
@@ -55,7 +63,16 @@
         "image": "./public/character/avatar/oliver.webp",
         "fullBodyImage": "./public/character/full_body/oliver.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 8,
+      "agility": 9,
+      "stamina": 8,
+      "strength": 6,
+      "defense": 3
+    },
+    "birthYear": 1801,
+    "deathYear": 1827
   },
   {
     "id": "RM",
@@ -63,16 +80,14 @@
     "race": "mixed",
     "x": 392.1,
     "y": 384.1,
-    "mapX": 564.7,
-    "mapY": 761,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "blitz",
         "globalYearId": "year-1827",
         "role": "邊境偵察團團長",
-        "faction": "blitz",
         "note": "邊境偵察團團長。奉沃爾特之命調查克里格人，也曾招攬密語人合作。"
       }
     ],
@@ -85,7 +100,17 @@
         "image": "./public/character/avatar/raymond-1827.webp",
         "fullBodyImage": "./public/character/full_body/raymond-1827.png"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 9,
+      "agility": 6,
+      "stamina": 5,
+      "strength": 7,
+      "defense": 7
+    },
+    "mapX": 564.7,
+    "mapY": 761,
+    "birthYear": 1801
   },
   {
     "id": "GS",
@@ -98,9 +123,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "blitz",
         "globalYearId": "year-1827",
         "role": "雷蒙的部下",
-        "faction": "blitz",
         "note": "雷蒙的部下，協助他執行調查與逮捕行動。出於某種原因，她長期留在雷蒙身邊支持他。"
       }
     ],
@@ -113,7 +138,15 @@
         "image": "./public/character/avatar/giselle.webp",
         "fullBodyImage": "./public/character/full_body/giselle.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 6,
+      "agility": 10,
+      "stamina": 7,
+      "strength": 4,
+      "defense": 9
+    },
+    "birthYear": 1803
   },
   {
     "id": "WT",
@@ -121,16 +154,14 @@
     "race": "blitz",
     "x": 926,
     "y": 99.1,
-    "mapX": 408.5,
-    "mapY": 384.1,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "blitz",
         "globalYearId": "year-1827",
         "role": "寶石代理人",
-        "faction": "blitz",
         "note": "布利茲的寶石代理人，掌握軍政權力，也是提姆與安娜的父親。提姆被派往西北部礦坑，是沃爾特安排的一部分。"
       }
     ],
@@ -143,7 +174,17 @@
         "image": "./public/character/avatar/walter.webp",
         "fullBodyImage": "./public/character/full_body/walter.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 9,
+      "agility": 9,
+      "stamina": 7,
+      "strength": 7,
+      "defense": 6
+    },
+    "mapX": 408.5,
+    "mapY": 384.1,
+    "birthYear": 1787
   },
   {
     "id": "AN",
@@ -156,9 +197,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "family",
         "globalYearId": "year-1827",
         "role": "提姆的姐姐",
-        "faction": "family",
         "note": "提姆的姐姐。她對戰爭與克里格人抱持強烈怨恨，也曾在提姆年幼時與他共同經歷村莊遭襲。"
       }
     ],
@@ -171,7 +212,8 @@
         "image": "./public/character/avatar/anna.webp",
         "fullBodyImage": "./public/character/full_body/anna.webp"
       }
-    ]
+    ],
+    "birthYear": 1809
   },
   {
     "id": "TM",
@@ -179,31 +221,22 @@
     "race": "blitz",
     "x": 1081.5,
     "y": 743.9,
-    "mapX": 648,
-    "mapY": 393,
-    "stats": {
-      "intelligence": 6,
-      "agility": 10,
-      "stamina": 7,
-      "strength": 6,
-      "defense": 7
-    },
     "changes": [
       {
         "id": "c2",
         "era": "聖曆",
         "year": 1818,
-        "role": "主角",
         "faction": "family",
+        "role": "主角",
         "note": "故事主角。沃爾特之子、安娜的弟弟。剛經歷母親被殺害的悲劇。"
       },
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "family",
         "globalYearId": "year-1827",
         "role": "主角",
-        "faction": "family",
         "note": "故事主角。沃爾特之子、安娜的弟弟；先被派往西北部礦坑，後來與霍華德、弗雷迪、亞絲翠等人建立關係。目標是通過測試並加入精英騎士團。"
       }
     ],
@@ -223,7 +256,17 @@
         "image": "./public/character/avatar/tim-1827.webp",
         "fullBodyImage": "./public/character/full_body/tim-1827.png"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 6,
+      "agility": 10,
+      "stamina": 7,
+      "strength": 6,
+      "defense": 7
+    },
+    "mapX": 648,
+    "mapY": 393,
+    "birthYear": 1812
   },
   {
     "id": "KC",
@@ -254,9 +297,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "mine",
         "globalYearId": "year-1827",
         "role": "礦工",
-        "faction": "mine",
         "note": "提姆抵達礦坑後最先接待他的礦工之一。後來為了保護提姆而墜落懸崖。"
       }
     ],
@@ -269,7 +312,8 @@
         "image": "./public/character/avatar/albert.webp",
         "fullBodyImage": "./public/character/full_body/albert.webp"
       }
-    ]
+    ],
+    "birthYear": 1810
   },
   {
     "id": "FR",
@@ -277,16 +321,14 @@
     "race": "krieger",
     "x": 862.4,
     "y": 1022,
-    "mapX": 638.1,
-    "mapY": 393,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "mine",
         "globalYearId": "year-1827",
         "role": "礦工",
-        "faction": "mine",
         "note": "在礦坑工作多年，與提姆多次同行。主張和平與不使用暴力。"
       }
     ],
@@ -299,7 +341,17 @@
         "image": "./public/character/avatar/freddie.webp",
         "fullBodyImage": "./public/character/full_body/freddie.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 8,
+      "agility": 6,
+      "stamina": 10,
+      "strength": 8,
+      "defense": 5
+    },
+    "mapX": 638.1,
+    "mapY": 393,
+    "birthYear": 1808
   },
   {
     "id": "AS",
@@ -307,16 +359,14 @@
     "race": "krieger",
     "x": 859.6,
     "y": 1188.4,
-    "mapX": 628.7,
-    "mapY": 392.6,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "mine",
         "globalYearId": "year-1827",
         "role": "霍華德照顧的孩子",
-        "faction": "mine",
         "note": "在鐵匠鋪生活的少女，與提姆成為朋友。長期受到霍華德的照顧和保護，也是克里格人，但8歲以前不知道自己的身份，直到有人找上家門。"
       }
     ],
@@ -329,7 +379,17 @@
         "image": "./public/character/avatar/astrid.webp",
         "fullBodyImage": "./public/character/full_body/astrid.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 4,
+      "agility": 8,
+      "stamina": 6,
+      "strength": 10,
+      "defense": 4
+    },
+    "mapX": 628.7,
+    "mapY": 392.6,
+    "birthYear": 1813
   },
   {
     "id": "HW",
@@ -337,24 +397,22 @@
     "race": "krieger",
     "x": 1234.3,
     "y": 1189.2,
-    "mapX": 527.4,
-    "mapY": 761.1,
     "changes": [
       {
         "id": "c2",
         "era": "聖曆",
         "year": 1821,
-        "role": "鐵匠鋪主人",
         "faction": "mine",
+        "role": "鐵匠鋪主人",
         "note": "鐵匠鋪主人、曾上過戰場的克里格人。與諾娃、斯圖爾、維克等人有過往關係。"
       },
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "mine",
         "globalYearId": "year-1827",
         "role": "鐵匠鋪主人",
-        "faction": "mine",
         "note": "鐵匠鋪主人、曾上過戰場的克里格人。指導提姆劍術並保護他。與諾娃、斯圖爾、維克等人有過往關係。"
       }
     ],
@@ -374,7 +432,17 @@
         "image": "./public/character/avatar/howard-1827.webp",
         "fullBodyImage": "./public/character/full_body/howard-1827.png"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 7,
+      "agility": 4,
+      "stamina": 6,
+      "strength": 8,
+      "defense": 10
+    },
+    "mapX": 527.4,
+    "mapY": 761.1,
+    "birthYear": 1773
   },
   {
     "id": "LJ",
@@ -438,16 +506,14 @@
     "race": "krieger",
     "x": 1659.4,
     "y": 406,
-    "mapX": 151.8,
-    "mapY": 327.8,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "nova",
         "globalYearId": "year-1827",
         "role": "關押於埃維格監獄",
-        "faction": "nova",
         "note": "與霍華德、諾娃是舊識。被關押在埃維格監獄，維克後來刻意入獄與他會合，並表示要帶他離開。"
       }
     ],
@@ -460,7 +526,17 @@
         "image": "./public/character/avatar/sture.webp",
         "fullBodyImage": "./public/character/full_body/sture.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 10,
+      "agility": 6,
+      "stamina": 8,
+      "strength": 8,
+      "defense": 5
+    },
+    "mapX": 151.8,
+    "mapY": 327.8,
+    "birthYear": 1775
   },
   {
     "id": "VK",
@@ -468,16 +544,14 @@
     "race": "krieger",
     "x": 1656,
     "y": 232.2,
-    "mapX": 163.1,
-    "mapY": 326.5,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "nova",
         "globalYearId": "year-1827",
         "role": "與諾娃合作",
-        "faction": "nova",
         "note": "克里格人，諾娃一方的重要行動者。他刻意被捕並進入埃維格監獄，與斯圖爾會合，表示要帶他離開。"
       }
     ],
@@ -490,7 +564,17 @@
         "image": "./public/character/avatar/vic.webp",
         "fullBodyImage": "./public/character/full_body/vic.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 10,
+      "agility": 5,
+      "stamina": 6,
+      "strength": 6,
+      "defense": 8
+    },
+    "mapX": 163.1,
+    "mapY": 326.5,
+    "birthYear": 1801
   },
   {
     "id": "NV",
@@ -503,9 +587,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "nova",
         "globalYearId": "year-1827",
         "role": "傭兵團團長",
-        "faction": "nova",
         "note": "傭兵團團長，領導拉爾斯、小編、月月等成員。與霍華德是舊識，並與馬庫斯之間存在交易合作。"
       }
     ],
@@ -518,7 +602,15 @@
         "image": "./public/character/avatar/nova.webp",
         "fullBodyImage": "./public/character/full_body/nova.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 9,
+      "agility": 8,
+      "stamina": 7,
+      "strength": 8,
+      "defense": 5
+    },
+    "birthYear": 1783
   },
   {
     "id": "LS",
@@ -531,9 +623,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "nova",
         "globalYearId": "year-1827",
         "role": "傭兵團成員",
-        "faction": "nova",
         "note": "諾娃傭兵團成員。脾氣暴躁。對維克的計畫抱持疑慮，但仍表示會為了團長挺身而出。"
       }
     ],
@@ -546,7 +638,15 @@
         "image": "./public/character/avatar/lars.webp",
         "fullBodyImage": "./public/character/full_body/lars.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 3,
+      "agility": 8,
+      "stamina": 10,
+      "strength": 8,
+      "defense": 4
+    },
+    "birthYear": 1805
   },
   {
     "id": "XB",
@@ -559,12 +659,20 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "nova",
         "globalYearId": "year-1827",
         "role": "傭兵團成員",
-        "faction": "nova",
         "note": "諾娃傭兵團成員。常參與團隊討論與行動安排。"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 8,
+      "agility": 7,
+      "stamina": 8,
+      "strength": 7,
+      "defense": 4
+    },
+    "birthYear": 1801
   },
   {
     "id": "YY",
@@ -577,12 +685,20 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "nova",
         "globalYearId": "year-1827",
         "role": "傭兵團成員",
-        "faction": "nova",
         "note": "諾娃傭兵團成員。個子高大，沉默寡言。"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 4,
+      "agility": 2,
+      "stamina": 9,
+      "strength": 10,
+      "defense": 9
+    },
+    "birthYear": 1779
   },
   {
     "id": "MA",
@@ -590,16 +706,14 @@
     "race": "blitz",
     "x": 1885.4,
     "y": 656.4,
-    "mapX": 419.9,
-    "mapY": 384.3,
     "changes": [
       {
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "marcus",
         "globalYearId": "year-1827",
         "role": "教主／隊長",
-        "faction": "marcus",
         "note": "具有教主與隊長雙重身分，主張與西格爾發動戰爭。與諾娃進行利益交換，也試圖利用提姆牽制或扳倒沃爾特。"
       }
     ],
@@ -612,7 +726,17 @@
         "image": "./public/character/avatar/marcus.webp",
         "fullBodyImage": "./public/character/full_body/marcus.webp"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 9,
+      "agility": 9,
+      "stamina": 6,
+      "strength": 8,
+      "defense": 5
+    },
+    "mapX": 419.9,
+    "mapY": 384.3,
+    "birthYear": 1785
   },
   {
     "id": "RL",
@@ -625,9 +749,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "marcus",
         "globalYearId": "year-1827",
         "role": "馬庫斯的部下",
-        "faction": "marcus",
         "note": "馬庫斯的部下。曾與霍華德交手，右手遭霍華德斬斷，因此對霍華德懷有敵意。"
       }
     ],
@@ -640,7 +764,8 @@
         "image": "./public/character/avatar/roland.webp",
         "fullBodyImage": "./public/character/full_body/roland.webp"
       }
-    ]
+    ],
+    "birthYear": 1799
   },
   {
     "id": "KT",
@@ -653,9 +778,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "marcus",
         "globalYearId": "year-1827",
         "role": "馬庫斯的部下",
-        "faction": "marcus",
         "note": "馬庫斯的部下。"
       }
     ],
@@ -668,7 +793,8 @@
         "image": "./public/character/avatar/kurt.webp",
         "fullBodyImage": "./public/character/full_body/kurt.webp"
       }
-    ]
+    ],
+    "birthYear": 1800
   },
   {
     "id": "GL",
@@ -681,12 +807,20 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "market",
         "globalYearId": "year-1827",
         "role": "鼠窩走私犯",
-        "faction": "market",
         "note": "鼠窩走私犯，重視利益與妹妹米娜的安全。雷蒙以保護他們兄妹為條件招攬他合作；他並非一開始就成為雷蒙的正式部下。"
       }
-    ]
+    ],
+    "stats": {
+      "intelligence": 8,
+      "agility": 10,
+      "stamina": 7,
+      "strength": 6,
+      "defense": 6
+    },
+    "birthYear": 1811
   },
   {
     "id": "MN",
@@ -699,9 +833,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "market",
         "globalYearId": "year-1827",
         "role": "密語人的妹妹",
-        "faction": "market",
         "note": "密語人的妹妹。密語人長期在黑市冒險討生活，很大一部分原因是希望她能過得安穩。"
       }
     ],
@@ -714,7 +848,8 @@
         "image": "./public/character/avatar/minna.webp",
         "fullBodyImage": "./public/character/full_body/minna.webp"
       }
-    ]
+    ],
+    "birthYear": 1817
   },
   {
     "id": "XV",
@@ -727,9 +862,9 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "sigurd",
         "globalYearId": "year-1827",
         "role": "西格爾人",
-        "faction": "sigurd",
         "note": "從霍華德藏放處偷走寶石，並留下寫著紙條，刻意引誘霍華德前往西格爾；他似乎很期待與克里格人真正見面。"
       }
     ],
@@ -742,7 +877,8 @@
         "image": "./public/character/avatar/xavier.webp",
         "fullBodyImage": "./public/character/full_body/xavier.webp"
       }
-    ]
+    ],
+    "birthYear": 1793
   },
   {
     "id": "YL",
@@ -755,11 +891,12 @@
         "id": "c1",
         "era": "聖曆",
         "year": 1827,
+        "faction": "sigurd",
         "globalYearId": "year-1827",
         "role": "西格爾人",
-        "faction": "sigurd",
         "note": "與澤維爾合作。曾和密語人交涉，接收他帶來的情報與文件。"
       }
-    ]
+    ],
+    "birthYear": 1797
   }
 ]
