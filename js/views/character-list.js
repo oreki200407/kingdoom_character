@@ -1,0 +1,586 @@
+/**
+ * 角色列表 tab: a read-only, full-page editorial character showcase.
+ * Direction A「戰記編集」: a paper editorial panel beside an always-dark 立繪
+ * stage (giant outlined index numeral, full-height front-view art, circular
+ * avatar roster rail). Each character follows its own personal years
+ * (change/image entry years), never the document's global year list.
+ */
+import { STAT_KEYS, STAT_LABELS, STAT_MAX } from "../core/constants.js";
+import { dom } from "../core/dom.js";
+import { esc } from "../core/html.js";
+import { icon } from "../core/icons.js";
+import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
+import * as model from "../data/model.js";
+import { state } from "../core/state.js";
+
+/** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
+/** @typedef {import("../core/types.js").CharacterStats} CharacterStats */
+/** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
+
+/** @param {number} value */
+function pad2(value) {
+    return String(value).padStart(2, "0");
+}
+
+/**
+ * Dark or light ink (black/white) that stays legible on the faction accent,
+ * used for the B-style highlighted name block.
+ * @param {string} hex
+ * @returns {string}
+ */
+function inkOn(hex) {
+    const match = /^#([0-9a-fA-F]{6})$/.exec(hex);
+    if (!match) return "#ffffff";
+    const value = parseInt(match[1], 16);
+    const r = (value >> 16) & 255;
+    const g = (value >> 8) & 255;
+    const b = value & 255;
+    const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+    return luminance > 150 ? "#17130c" : "#ffffff";
+}
+
+/**
+ * @param {string | null} key
+ * @returns {number | null}
+ */
+function yearOfKey(key) {
+    if (!key) return null;
+    const index = key.lastIndexOf("|");
+    if (index < 0) return null;
+    const year = Number(key.slice(index + 1));
+    return Number.isInteger(year) ? year : null;
+}
+
+/**
+ * @param {{ era: string, year: number }[]} years
+ * @param {number} reference
+ * @returns {{ era: string, year: number } | undefined}
+ */
+function nearestYear(years, reference) {
+    /** @type {{ era: string, year: number } | undefined} */
+    let best;
+    let bestDistance = Infinity;
+    for (const year of years) {
+        const distance = Math.abs(year.year - reference);
+        if (
+            distance < bestDistance ||
+            (distance === bestDistance && best && year.year > best.year)
+        ) {
+            best = year;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+
+/**
+ * @param {KingdomDocument} doc
+ * @returns {string | null}
+ */
+export function defaultCharacterId(doc) {
+    const preferred = doc.nodes.find((node) => node.id === "TM");
+    return preferred?.id ?? doc.nodes[0]?.id ?? null;
+}
+
+/**
+ * Character showcase order: Tim first, then everyone else by shortest edge
+ * distance from Tim (BFS over the relationship graph, ties keep data order);
+ * unreachable characters go last.
+ * @param {KingdomDocument} doc
+ * @returns {CharacterNode[]}
+ */
+export function orderedCharacterNodes(doc) {
+    const start = defaultCharacterId(doc);
+    /** @type {Map<string, CharacterNode>} */
+    const byId = new Map(doc.nodes.map((node) => [node.id, node]));
+    if (!start || !byId.has(start)) return [...doc.nodes];
+    /** @type {Map<string, number>} */
+    const dataIndex = new Map(
+        doc.nodes.map((node, index) => [node.id, index]),
+    );
+    /** @type {Map<string, Set<string>>} */
+    const adjacency = new Map(
+        doc.nodes.map((node) => [node.id, new Set()]),
+    );
+    for (const edge of doc.edges) {
+        const from = adjacency.get(edge.from);
+        const to = adjacency.get(edge.to);
+        if (!from || !to) continue;
+        from.add(edge.to);
+        to.add(edge.from);
+    }
+    const startNode = byId.get(start);
+    if (!startNode) return [...doc.nodes];
+    /** @type {CharacterNode[]} */
+    const ordered = [startNode];
+    const visited = new Set([start]);
+    const queue = [start];
+    while (queue.length > 0) {
+        const id = /** @type {string} */ (queue.shift());
+        const neighbors = [...(adjacency.get(id) ?? [])].sort(
+            (a, b) =>
+                /** @type {number} */ (dataIndex.get(a)) -
+                /** @type {number} */ (dataIndex.get(b)),
+        );
+        for (const neighbor of neighbors) {
+            if (visited.has(neighbor)) continue;
+            const node = byId.get(neighbor);
+            if (!node) continue;
+            visited.add(neighbor);
+            ordered.push(node);
+            queue.push(neighbor);
+        }
+    }
+    for (const node of doc.nodes) {
+        if (!visited.has(node.id)) ordered.push(node);
+    }
+    return ordered;
+}
+
+/**
+ * @param {string} nodeId
+ */
+export function setCharacter(nodeId) {
+    const doc = state.doc;
+    if (!doc || !doc.nodes.some((node) => node.id === nodeId)) return;
+    if (state.characterId === nodeId) return;
+    state.characterId = nodeId;
+    renderCharacterView();
+}
+
+/**
+ * @param {CharacterStats} stats
+ * @returns {string}
+ */
+function radarSvg(stats) {
+    const cx = 150;
+    const cy = 144;
+    const radius = 98;
+    const angles = STAT_KEYS.map(
+        (_, index) => -Math.PI / 2 + (index * Math.PI * 2) / 5,
+    );
+    /**
+     * @param {number} index
+     * @param {number} ratio
+     * @returns {string}
+     */
+    const point = (index, ratio) => {
+        const x = cx + Math.cos(angles[index]) * radius * ratio;
+        const y = cy + Math.sin(angles[index]) * radius * ratio;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+    };
+    const rings = [0.2, 0.4, 0.6, 0.8, 1]
+        .map((ratio) => {
+            const points = STAT_KEYS.map((_, index) =>
+                point(index, ratio),
+            ).join(" ");
+            return `<polygon class="cv-radar__ring" points="${points}"/>`;
+        })
+        .join("");
+    const axes = STAT_KEYS.map(
+        (_, index) =>
+            `<line class="cv-radar__axis" x1="${cx}" y1="${cy}" x2="${cx + Math.cos(angles[index]) * radius}" y2="${cy + Math.sin(angles[index]) * radius}"/>`,
+    ).join("");
+    const values = STAT_KEYS.map((key) =>
+        Math.max(0, Math.min(STAT_MAX, stats[key])),
+    );
+    const area = STAT_KEYS.map((_, index) =>
+        point(index, values[index] / STAT_MAX),
+    ).join(" ");
+    const dots = STAT_KEYS.map((_, index) => {
+        const [x, y] = point(index, values[index] / STAT_MAX).split(",");
+        return `<circle class="cv-radar__dot" cx="${x}" cy="${y}" r="3.2"/>`;
+    }).join("");
+    const labels = STAT_KEYS.map((key, index) => {
+        const x = cx + Math.cos(angles[index]) * (radius + 27);
+        const y = cy + Math.sin(angles[index]) * (radius + 24);
+        const anchor =
+            Math.abs(x - cx) < 8 ? "middle" : x > cx ? "start" : "end";
+        return `<text class="cv-radar__label" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}">${esc(STAT_LABELS[key])}</text>`;
+    }).join("");
+    const summary = STAT_KEYS.map(
+        (key) => `${STAT_LABELS[key]} ${stats[key]}`,
+    ).join("、");
+    return `<svg class="cv-radar__svg" viewBox="0 0 300 288" role="img" aria-label="能力雷達：${esc(summary)}">
+        <g class="cv-radar__grid">${rings}${axes}</g>
+        <polygon class="cv-radar__area" points="${area}"/>
+        <g class="cv-radar__dots">${dots}</g>
+        <g class="cv-radar__labels">${labels}</g>
+      </svg>`;
+}
+
+/**
+ * Stage bottom-right radar panel: chart with five score cells underneath.
+ * @param {CharacterStats | undefined} stats
+ * @returns {string}
+ */
+function abilityPanelHtml(stats) {
+    if (!stats) return "";
+    const scores = STAT_KEYS.map(
+        (key) =>
+            `<li><span>${esc(STAT_LABELS[key])}</span><strong>${esc(String(stats[key]))}</strong></li>`,
+    ).join("");
+    return `<section class="cv-ability" aria-label="戰力雷達">
+          <h3 class="cv-ability__title"><span>戰力數值</span><small>· ABILITIES</small></h3>
+          <div class="cv-ability__radar">${radarSvg(stats)}</div>
+          <ul class="cv-ability__scores">${scores}</ul>
+        </section>`;
+}
+
+export function renderCharacterView() {
+    const view = dom.characterView;
+    const doc = state.doc;
+    if (!doc) {
+        view.innerHTML = "";
+        return;
+    }
+    const nodes = orderedCharacterNodes(doc);
+    if (!nodes.length) {
+        view.innerHTML =
+            '<div class="cv-empty">尚未建立人物資料。</div>';
+        return;
+    }
+    const panelScroll =
+        view.querySelector(".cv-panel")?.scrollTop ?? 0;
+    const currentId =
+        state.characterId &&
+        nodes.some((node) => node.id === state.characterId)
+            ? state.characterId
+            : defaultCharacterId(doc);
+    state.characterId = currentId;
+    const rawNode =
+        nodes.find((node) => node.id === currentId) ?? nodes[0];
+    const index = nodes.findIndex((node) => node.id === rawNode.id);
+
+    const personalYears = model.personalYearsOf(rawNode);
+    let activeYear = personalYears.find(
+        (year) => model.yearKeyOf(year) === state.characterYearKey,
+    );
+    if (!activeYear) {
+        const reference =
+            yearOfKey(state.characterYearKey) ??
+            doc.years?.[0]?.year ??
+            personalYears[personalYears.length - 1]?.year ??
+            0;
+        activeYear = nearestYear(personalYears, reference) ?? {
+            era: doc.years?.[0]?.era ?? "",
+            year: reference,
+        };
+        state.characterYearKey = model.yearKeyOf(activeYear);
+    }
+
+    const profile = model.resolveNodeAtYear(
+        rawNode,
+        activeYear,
+        activeYear,
+    );
+    const status = profile.status;
+    const isDead = status === "dead";
+    const showsCharacter = status === "present" || isDead;
+    const lastRecord =
+        isDead && rawNode.deathYear !== undefined
+            ? model.resolveNodeAtYear(
+                  rawNode,
+                  { era: "", year: rawNode.deathYear },
+                  { era: "", year: rawNode.deathYear },
+              )
+            : null;
+    const shown = lastRecord?.node ?? profile.node;
+    const shownAge = lastRecord?.age ?? profile.age;
+    const race = doc.races.find((item) => item.id === rawNode.race);
+    const faction = showsCharacter
+        ? doc.factions.find((item) => item.id === shown.faction)
+        : undefined;
+    const accent = race?.colors.stroke ?? "#6f8aa3";
+    const fullYearLabel = model.yearLabelFull(activeYear);
+    const indexLabel = pad2(index + 1);
+    const totalLabel = pad2(nodes.length);
+    const statusLabel =
+        status === "unborn"
+            ? "尚未出生"
+            : status === "hidden"
+              ? "此年未登場"
+              : isDead
+                ? "已故"
+                : "在世";
+    const roleText =
+        status === "unborn" || status === "hidden"
+            ? statusLabel
+            : `${isDead ? "已故．" : ""}${shown.role || "未填寫身分"}`;
+    const intro =
+        status === "unborn"
+            ? `這位人物在${fullYearLabel}尚未出生。`
+            : status === "hidden"
+              ? `這位人物已設定為在${fullYearLabel}未登場。`
+              : shown.note || "目前尚未填寫人物介紹。";
+    const avatarSrc =
+        showsCharacter &&
+        shown.image &&
+        !hasImageFailed(shown.image)
+            ? shown.image
+            : "";
+    const avatarHtml = avatarSrc
+        ? `<img class="cv-avatar__img${isDead ? " cv-avatar__img--dead" : ""}" data-image-url="${esc(avatarSrc)}" src="${esc(imageSrc(avatarSrc))}" alt="${esc(rawNode.name)} 大頭貼">`
+        : `<span class="cv-avatar__monogram" aria-hidden="true">${showsCharacter ? esc(rawNode.name.trim().slice(0, 1) || "？") : esc(icon("history"))}</span>`;
+    const fullBody =
+        showsCharacter &&
+        shown.fullBodyImage &&
+        !hasImageFailed(shown.fullBodyImage)
+            ? shown.fullBodyImage
+            : "";
+    const visualHtml = fullBody
+        ? `<img class="cv-stage__art${isDead ? " cv-stage__art--dead" : ""}" data-image-url="${esc(fullBody)}" src="${esc(imageSrc(fullBody))}" alt="${esc(rawNode.name)} 立繪">`
+        : `<div class="cv-stage__fallback${showsCharacter ? "" : " cv-stage__fallback--status"}">
+            <span class="cv-stage__monogram" aria-hidden="true">${showsCharacter ? esc(rawNode.name.trim().slice(0, 1) || "？") : esc(icon("history"))}</span>
+            <span class="cv-stage__fallback-text">${showsCharacter ? "立繪尚未收錄" : statusLabel}</span>
+          </div>`;
+    const racePill = race
+        ? `<span class="cv-pill" style="background:${esc(race.colors.fill)};border-color:${esc(race.colors.stroke)};color:${esc(race.colors.text)}">${esc(race.name)}</span>`
+        : "—";
+    const factionPill = faction
+        ? `<span class="cv-pill" style="background:${esc(faction.colors.fill)};border-color:${esc(faction.colors.stroke)};color:${esc(faction.colors.text)}">${esc(faction.name)}</span>`
+        : "—";
+    /** @type {[string, string, string?][]} */
+    const metaCells = [
+        ["種族", racePill],
+        ["陣營", factionPill],
+    ];
+    if (showsCharacter && shownAge) {
+        metaCells.push([isDead ? "終年" : "年齡", esc(shownAge)]);
+    }
+    metaCells.push([
+        "狀態",
+        esc(statusLabel),
+        isDead ? " cv-meta__value--dead" : "",
+    ]);
+    const metaRows = metaCells
+        .map(
+            ([label, value, extra = ""]) =>
+                `<div class="cv-meta__row"><dt>${esc(label)}</dt><dd class="cv-meta__value${extra}">${value}</dd></div>`,
+        )
+        .join("");
+    const habits = rawNode.habits ?? [];
+    const habitsBlock = habits.length
+        ? `<ul class="cv-habits">${habits.map((habit) => `<li>${esc(habit)}</li>`).join("")}</ul>`
+        : '<p class="cv-empty-line">尚未記錄習慣。</p>';
+    const prev = nodes[(index - 1 + nodes.length) % nodes.length];
+    const next = nodes[(index + 1) % nodes.length];
+    const yearTabs = personalYears
+        .map((year) => {
+            const key = model.yearKeyOf(year);
+            const active = key === state.characterYearKey;
+            const full = model.yearLabelFull(year);
+            const title = `年份：${full}`;
+            return `<button class="cv-years__tab${active ? " active" : ""}" type="button" role="tab" aria-selected="${active}" tabindex="${active ? "0" : "-1"}" data-character-year="${esc(key)}" title="${esc(title)}" aria-label="${esc(title)}">${esc(model.yearLabelShort(year))}</button>`;
+        })
+        .join("");
+    const rosterHtml = nodes
+        .map((node, itemIndex) => {
+            const active = node.id === rawNode.id;
+            const resolved = model.resolveNodeAtYear(
+                node,
+                { era: "", year: activeYear.year },
+                { era: "", year: activeYear.year },
+            ).node;
+            const avatar =
+                resolved.image && !hasImageFailed(resolved.image)
+                    ? resolved.image
+                    : "";
+            const nodeRace = doc.races.find(
+                (item) => item.id === node.race,
+            );
+            const ringColor = nodeRace?.colors.stroke ?? "#8a95a1";
+            const label = `${pad2(itemIndex + 1)} ${node.name}`;
+            return `<li><button class="cv-ring__item${active ? " is-active" : ""}" type="button" data-character-id="${esc(node.id)}"${active ? ' aria-current="true"' : ""} aria-label="${esc(label)}" title="${esc(node.name)}" style="--cv-ring-color:${esc(ringColor)}">
+                ${
+                    avatar
+                        ? `<img class="cv-ring__img" data-image-url="${esc(avatar)}" src="${esc(imageSrc(avatar))}" alt="">`
+                        : `<span class="cv-ring__initial" aria-hidden="true">${esc(node.name.trim().slice(0, 1) || "？")}</span>`
+                }
+              </button></li>`;
+        })
+        .join("");
+
+    view.innerHTML = `<div class="cv-page" style="--cv-accent:${esc(accent)};--cv-accent-ink:${esc(inkOn(accent))}">
+      <section class="cv-panel" aria-label="${esc(rawNode.name)}的角色檔案">
+        <header class="cv-panel__top">
+          <p class="cv-eyebrow">CHARACTER FILE <span>· 角色檔案</span></p>
+          <div class="cv-panel__tools">
+            <div class="cv-years" role="group" aria-label="角色年份">
+              <div class="cv-years__tabs" role="tablist" aria-label="角色年份">${yearTabs}</div>
+            </div>
+          </div>
+        </header>
+        <div class="cv-titleblock">
+          <p class="cv-label">NAME</p>
+          <div class="cv-name-row">
+            <h2 class="cv-name">${esc(rawNode.name)}</h2>
+            <span class="cv-role">${esc(roleText)}</span>
+            ${
+                state.editMode
+                    ? `<button class="cv-edit-btn" type="button" data-character-edit="${esc(rawNode.id)}" title="編輯${esc(rawNode.name)}">${icon("edit")}<span>編輯人物</span></button>`
+                    : ""
+            }
+          </div>
+        </div>
+        <dl class="cv-meta" style="--cv-meta-cols:${metaCells.length}">${metaRows}</dl>
+        <div class="cv-about">
+          <figure class="cv-avatar">
+            ${avatarHtml}
+            <figcaption>大頭貼</figcaption>
+          </figure>
+          <div class="cv-about__body">
+            <p class="cv-section-label">ABOUT</p>
+            <p class="cv-note">${esc(intro)}</p>
+          </div>
+        </div>
+        <section class="cv-block" aria-label="習慣">
+          <h3 class="cv-section-label">習慣 · HABITS</h3>
+          ${habitsBlock}
+        </section>
+        <footer class="cv-panel__footer">
+          <div class="cv-pager-group">
+            <button class="cv-pager" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("arrow_back")}</button>
+            <span class="cv-counter" aria-label="第 ${index + 1} 位，共 ${nodes.length} 位"><strong>${indexLabel}</strong><span>/ ${totalLabel}</span></span>
+            <button class="cv-pager cv-pager--next" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("arrow_forward")}</button>
+          </div>
+          <span class="cv-panel__hint"><kbd>←</kbd><kbd>→</kbd> 切換人物</span>
+        </footer>
+      </section>
+      <section class="cv-stage" aria-label="${esc(rawNode.name)}的立繪">
+        <span class="cv-stage__numeral" aria-hidden="true">${indexLabel}</span>
+        <figure class="cv-stage__figure">
+          <svg class="cv-stage__backdrop" viewBox="0 0 900 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-linecap="round">
+              <circle cx="450" cy="360" r="330" stroke-width="1.2" opacity="0.30"/>
+              <circle cx="450" cy="360" r="292" stroke-width="1" opacity="0.24" stroke-dasharray="2 10"/>
+              <circle cx="450" cy="360" r="222" stroke-width="1" opacity="0.16"/>
+              <circle cx="450" cy="360" r="152" stroke-width="1" opacity="0.14" stroke-dasharray="44 14 6 14"/>
+              <path d="M700 -40 A420 420 0 0 1 940 380" stroke-width="1.6" opacity="0.30"/>
+              <path d="M-80 420 A360 360 0 0 0 260 800" stroke-width="1.4" opacity="0.28"/>
+              <path d="M120 -60 A380 380 0 0 0 -40 300" stroke-width="1" opacity="0.18" stroke-dasharray="3 9"/>
+              <ellipse cx="450" cy="380" rx="392" ry="150" transform="rotate(-18 450 380)" opacity="0.20" stroke-width="1"/>
+              <ellipse cx="450" cy="380" rx="356" ry="116" transform="rotate(24 450 380)" opacity="0.14" stroke-width="1" stroke-dasharray="1 8"/>
+              <g stroke-dasharray="3 7" opacity="0.26">
+                <line x1="450" y1="360" x2="450" y2="-40"/>
+                <line x1="450" y1="360" x2="820" y2="120"/>
+                <line x1="450" y1="360" x2="900" y2="420"/>
+                <line x1="450" y1="360" x2="760" y2="740"/>
+                <line x1="450" y1="360" x2="140" y2="740"/>
+                <line x1="450" y1="360" x2="-20" y2="430"/>
+                <line x1="450" y1="360" x2="90" y2="130"/>
+              </g>
+              <circle cx="770" cy="170" r="14" opacity="0.32"/>
+              <circle cx="770" cy="170" r="5" fill="currentColor" stroke="none" opacity="0.62"/>
+              <circle cx="165" cy="560" r="11" opacity="0.28"/>
+              <circle cx="165" cy="560" r="4" fill="currentColor" stroke="none" opacity="0.52"/>
+              <circle cx="712" cy="592" r="3" fill="currentColor" stroke="none" opacity="0.48"/>
+              <circle cx="262" cy="148" r="2.5" fill="currentColor" stroke="none" opacity="0.48"/>
+              <circle cx="622" cy="640" r="2" fill="currentColor" stroke="none" opacity="0.4"/>
+              <circle cx="336" cy="96" r="2" fill="currentColor" stroke="none" opacity="0.4"/>
+              <path d="M822 250 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4 z" fill="currentColor" stroke="none" opacity="0.55"/>
+              <path d="M142 322 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 z" fill="currentColor" stroke="none" opacity="0.38"/>
+              <path d="M676 92 l2.5 7 7 2.5 -7 2.5 -2.5 7 -2.5 -7 -7 -2.5 7 -2.5 z" fill="currentColor" stroke="none" opacity="0.45"/>
+            </g>
+          </svg>
+          <div class="cv-stage__frame">
+            ${visualHtml}
+          </div>
+        </figure>
+        <nav class="cv-ring" aria-label="人物切換">
+          <button class="cv-ring__nav cv-ring__nav--up" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("expand_more")}</button>
+          <ol class="cv-ring__list">${rosterHtml}</ol>
+          <button class="cv-ring__nav" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("expand_more")}</button>
+          <span class="cv-ring__count">${indexLabel} / ${totalLabel}</span>
+        </nav>
+        ${abilityPanelHtml(rawNode.stats)}
+      </section>
+    </div>`;
+
+    view.querySelectorAll("img[data-image-url]").forEach((element) => {
+        const img = /** @type {HTMLImageElement} */ (element);
+        img.addEventListener(
+            "error",
+            () => {
+                const url = img.getAttribute("data-image-url") ?? "";
+                markImageFailed(url);
+                const ringItem = img.closest(".cv-ring__item");
+                if (ringItem) {
+                    // Swap just this roster avatar to its initial so missing
+                    // roster images never trigger a full re-render storm.
+                    const initial = document.createElement("span");
+                    initial.className = "cv-ring__initial";
+                    initial.setAttribute("aria-hidden", "true");
+                    initial.textContent =
+                        (ringItem.getAttribute("title") ?? "").trim().slice(0, 1) ||
+                        "？";
+                    img.replaceWith(initial);
+                    return;
+                }
+                renderCharacterView();
+            },
+            { once: true },
+        );
+    });
+    view.querySelectorAll(".cv-stage__art").forEach((element) => {
+        const img = /** @type {HTMLImageElement} */ (element);
+        const markSheet = () => {
+            if (img.naturalWidth > img.naturalHeight * 1.05) {
+                img.classList.add("cv-stage__art--sheet");
+                img.closest(".cv-stage__frame")?.classList.add(
+                    "cv-stage__frame--sheet",
+                );
+            }
+        };
+        if (img.complete && img.naturalWidth > 0) {
+            markSheet();
+        } else {
+            img.addEventListener("load", markSheet, { once: true });
+            // Some engines report complete before dimensions are decoded.
+            requestAnimationFrame(() => {
+                if (img.isConnected && img.complete && img.naturalWidth > 0) {
+                    markSheet();
+                }
+            });
+        }
+    });
+    const ringActive = view.querySelector(".cv-ring__item.is-active");
+    if (ringActive instanceof HTMLElement) {
+        ringActive.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    const panel = view.querySelector(".cv-panel");
+    if (panel instanceof HTMLElement) {
+        panel.scrollTop =
+            lastRenderedId.current === rawNode.id ? panelScroll : 0;
+    }
+    if (lastRenderedId.current !== rawNode.id) view.scrollTop = 0;
+    lastRenderedId.current = rawNode.id;
+}
+
+/** @type {{ current: string | null }} */
+const lastRenderedId = { current: null };
+
+export function initCharacterView() {
+    dom.characterView.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+        const yearButton = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-character-year]")
+        );
+        if (yearButton?.dataset.characterYear) {
+            if (state.characterYearKey === yearButton.dataset.characterYear) {
+                return;
+            }
+            state.characterYearKey = yearButton.dataset.characterYear;
+            renderCharacterView();
+            return;
+        }
+        const button = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-character-id]")
+        );
+        if (!button?.dataset.characterId) return;
+        setCharacter(button.dataset.characterId);
+        dom.characterView.scrollTop = 0;
+        const panel = dom.characterView.querySelector(".cv-panel");
+        if (panel instanceof HTMLElement) panel.scrollTop = 0;
+    });
+}

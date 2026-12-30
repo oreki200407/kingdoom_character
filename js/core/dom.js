@@ -24,6 +24,7 @@ export const dom = {
     // getElementById is typed as HTMLElement; #graph is an <svg> element.
     svg: /** @type {SVGSVGElement} */ (/** @type {unknown} */ (byId("graph"))),
     mapView: byId("map-view"),
+    characterView: byId("character-view"),
     viewTabs: byId("view-tabs"),
     graphFilterRow: byId("graph-filter-row"),
     mapInfoRow: byId("map-info-row"),

@@ -79,6 +79,16 @@
  */
 
 /**
+ * Fixed five-dimension ability scores (0–STAT_MAX each) shown on the character tab.
+ * @typedef {Object} CharacterStats
+ * @property {number} intelligence
+ * @property {number} agility
+ * @property {number} stamina
+ * @property {number} strength
+ * @property {number} defense
+ */
+
+/**
  * @typedef {Object} CharacterNode
  * @property {string} id
  * @property {string} name
@@ -89,6 +99,8 @@
  * @property {number} [mapY] World map Y in native map pixels (0–MAP_H)
  * @property {number} [birthYear] Story calendar year of birth
  * @property {number} [deathYear] Story calendar year of death (grayed out on the graph from it, hidden on the map)
+ * @property {CharacterStats} [stats] Permanent ability scores (not year-keyed)
+ * @property {string[]} [habits] Short habit list shown on the character tab
  * @property {CharacterYearChange[]} changes Year-keyed change entries sorted by year (at least one required)
  * @property {CharacterImageSet[]} [images] Year-keyed image sets sorted by year
  * @property {string} [role] Resolved role at the active year (derived, not stored)
@@ -191,7 +203,7 @@
  */
 
 /**
- * @typedef {"graph" | "map"} ViewKind
+ * @typedef {"graph" | "map" | "characters"} ViewKind
  */
 
 /**

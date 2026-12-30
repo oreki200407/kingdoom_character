@@ -10,6 +10,9 @@ import {
     MAP_W,
     RELATION_TYPES,
     RELATION_TYPE_LABELS,
+    STAT_KEYS,
+    STAT_LABELS,
+    STAT_MAX,
     isRelationType,
 } from "../core/constants.js";
 import { openEditor, closeEditor, openImagePreview } from "./dialogs.js";
@@ -35,6 +38,7 @@ import { deleteNodeWithConfirm } from "./actions.js";
 
 /** @typedef {import("../core/types.js").CharacterImageSet} CharacterImageSet */
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
+/** @typedef {import("../core/types.js").CharacterStats} CharacterStats */
 /** @typedef {import("../core/types.js").CharacterStatus} CharacterStatus */
 /** @typedef {import("../core/types.js").CharacterYearChange} CharacterYearChange */
 /** @typedef {import("../core/types.js").EdgeChange} EdgeChange */
@@ -965,6 +969,45 @@ function defaultNewCardFaction(form, doc) {
 }
 
 /**
+ * Blank stats fields mean "no radar"; a partial set is rejected because the
+ * radar always shows all five dimensions.
+ * @param {FormData} fd
+ * @returns {CharacterStats | undefined}
+ */
+function readNodeStats(fd) {
+    const values = STAT_KEYS.map((key) =>
+        optionalNumber(fd, `stat_${key}`, `能力「${STAT_LABELS[key]}」`),
+    );
+    if (values.every((value) => value === undefined)) return undefined;
+    const missing = STAT_KEYS.find((_, index) => values[index] === undefined);
+    if (missing) {
+        throw new Error(
+            `請填寫全部五項能力分數（缺少「${STAT_LABELS[missing]}」）`,
+        );
+    }
+    STAT_KEYS.forEach((key, index) => {
+        const value = /** @type {number} */ (values[index]);
+        if (value < 0 || value > STAT_MAX) {
+            throw new Error(`能力「${STAT_LABELS[key]}」需介於 0–${STAT_MAX}`);
+        }
+    });
+    const [intelligence, agility, stamina, strength, defense] =
+        /** @type {number[]} */ (values);
+    return { intelligence, agility, stamina, strength, defense };
+}
+
+/**
+ * @param {FormData} fd
+ * @returns {string[]}
+ */
+function readNodeHabits(fd) {
+    return String(fd.get("habits") ?? "")
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+}
+
+/**
  * @param {CharacterNode} node
  * @param {boolean} isNew
  */
@@ -1008,6 +1051,27 @@ export function openNodeEditor(node, isNew) {
           <span class="dialog__hint" id="node-life-hint"></span>
         </div>
       </div>`,
+    )}
+    ${formSection(
+        "能力與習慣",
+        `<p class="dialog__hint">五項能力皆為 0–${STAT_MAX} 分；全部留空則不顯示雷達圖。</p>
+      <div class="form-grid">
+        ${STAT_KEYS.map((key) =>
+            inputField(
+                STAT_LABELS[key],
+                `stat_${key}`,
+                node.stats?.[key] ?? "",
+                { type: "number", min: 0, max: STAT_MAX, step: 1 },
+            ),
+        ).join("")}
+        ${textareaField(
+            "習慣（每行一項）",
+            "habits",
+            (node.habits ?? []).join("\n"),
+            { full: true, rows: 3 },
+        )}
+      </div>`,
+        { open: false },
     )}
     ${formSection(
         "圖片",
@@ -1293,6 +1357,8 @@ export function openNodeEditor(node, isNew) {
             if (!current) return;
             const changes = readNodeChangeCards(form, current, true);
             const images = readNodeImageCards(form, current, true);
+            const stats = readNodeStats(fd);
+            const habits = readNodeHabits(fd);
             /** @type {CharacterNode} */
             const next = {
                 id,
@@ -1303,6 +1369,8 @@ export function openNodeEditor(node, isNew) {
                 changes,
             };
             if (images.length > 0) next.images = images;
+            if (stats) next.stats = stats;
+            if (habits.length > 0) next.habits = habits;
             if (mapX !== undefined && mapY !== undefined) {
                 next.mapX = mapX;
                 next.mapY = mapY;

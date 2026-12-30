@@ -5,13 +5,19 @@
  * own DOM listeners in their feature modules.
  */
 import { dom } from "./core/dom.js";
-import { openPanelEditor } from "./ui/editors.js";
+import { openNodeEditor, openPanelEditor } from "./ui/editors.js";
 import { GraphView } from "./views/graph.js";
 import { hydrateIcons } from "./core/icons.js";
 import { openManager } from "./ui/managers.js";
 import { MapView } from "./views/map.js";
 import { removeNodeFromMap } from "./ui/actions.js";
 import * as model from "./data/model.js";
+import {
+    defaultCharacterId,
+    initCharacterView,
+    orderedCharacterNodes,
+    setCharacter,
+} from "./views/character-list.js";
 import { renderProfileCard } from "./ui/profile-card.js";
 import {
     applyTheme,
@@ -216,6 +222,8 @@ async function boot() {
         const firstYearId = (state.doc?.years ?? [])[0]?.id ?? null;
         state.graphYearId = firstYearId;
         state.mapYearId = firstYearId;
+        state.characterYearKey = null;
+        state.characterId = state.doc ? defaultCharacterId(state.doc) : null;
         state.cardYearByNode = {};
 
         if (!graph) initGraph();
@@ -256,6 +264,15 @@ dom.editMenuToggle.addEventListener("click", () => {
     openManager();
 });
 
+dom.characterView.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("[data-character-edit]");
+    if (!button || !state.editMode) return;
+    const nodeId = button.getAttribute("data-character-edit");
+    const node = state.doc?.nodes.find((item) => item.id === nodeId);
+    if (node) openNodeEditor(node, false);
+});
+
 dom.editDialog.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     if (
@@ -292,7 +309,9 @@ dom.search.addEventListener("input", () => {
  * @returns {ViewKind}
  */
 function viewFromValue(value) {
-    return value === "map" ? "map" : "graph";
+    if (value === "map") return "map";
+    if (value === "characters") return "characters";
+    return "graph";
 }
 
 dom.viewTabs.addEventListener("click", (event) => {
@@ -418,6 +437,37 @@ window
 /* ---- Keyboard shortcuts ---- */
 
 window.addEventListener("keydown", (event) => {
+    if (state.activeView !== "characters") return;
+    if (
+        event.key !== "ArrowLeft" &&
+        event.key !== "ArrowRight"
+    ) {
+        return;
+    }
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+    }
+    if (document.querySelector("dialog[open]")) return;
+    if (
+        event.target instanceof Element &&
+        event.target.closest(
+            "input, textarea, select, [contenteditable='true'], #year-picker, .cv-years",
+        )
+    ) {
+        return;
+    }
+    const doc = state.doc;
+    if (!doc || !doc.nodes.length) return;
+    const ordered = orderedCharacterNodes(doc);
+    const index = ordered.findIndex((node) => node.id === state.characterId);
+    if (index < 0) return;
+    const step = event.key === "ArrowLeft" ? -1 : 1;
+    const next = ordered[(index + step + ordered.length) % ordered.length];
+    event.preventDefault();
+    setCharacter(next.id);
+});
+
+window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (state.activeView === "map" && mapView?.cancelPlacing()) return;
     if (!state.selectedId) return;
@@ -459,4 +509,5 @@ window.addEventListener("beforeunload", (event) => {
 
 hydrateIcons();
 applyTheme();
+initCharacterView();
 void boot();

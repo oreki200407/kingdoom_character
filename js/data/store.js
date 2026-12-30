@@ -7,6 +7,10 @@ import { dom } from "../core/dom.js";
 import { renderManager } from "../ui/managers.js";
 import { renderProfileCard } from "../ui/profile-card.js";
 import {
+    renderCharacterView,
+    defaultCharacterId,
+} from "../views/character-list.js";
+import {
     applyTheme,
     graphState,
     mapState,
@@ -66,6 +70,24 @@ export function applyDoc(next, options = {}) {
     ) {
         state.selectedId = null;
     }
+    if (
+        !state.characterId ||
+        !next.nodes.some((node) => node.id === state.characterId)
+    ) {
+        state.characterId = defaultCharacterId(next);
+    }
+    const characterNode = next.nodes.find(
+        (node) => node.id === state.characterId,
+    );
+    if (
+        characterNode &&
+        state.characterYearKey &&
+        !model
+            .personalYearsOf(characterNode)
+            .some((year) => model.yearKeyOf(year) === state.characterYearKey)
+    ) {
+        state.characterYearKey = null;
+    }
     for (const [nodeId, yearKey] of Object.entries(state.cardYearByNode)) {
         const node = next.nodes.find((item) => item.id === nodeId);
         if (!node) {
@@ -91,6 +113,7 @@ export function applyDoc(next, options = {}) {
     if (!options.transient) {
         renderYearPicker();
         renderProfileCard();
+        renderCharacterView();
         if (state.manager) renderManager();
     }
 }
@@ -107,6 +130,7 @@ export function renderEverything() {
     mapView?.update(mapState());
     updateEditUi();
     renderProfileCard();
+    renderCharacterView();
     if (state.manager) renderManager();
 }
 
@@ -129,8 +153,8 @@ export function setActiveYear(yearId) {
         yearId && years.some((year) => year.id === yearId)
             ? yearId
             : (years[0]?.id ?? null);
-    const isMap = state.activeView === "map";
-    if (isMap) {
+    const view = state.activeView;
+    if (view === "map") {
         if (state.mapYearId === nextId) return;
         state.mapYearId = nextId;
         mapView?.cancelPlacing();
@@ -152,12 +176,15 @@ export function setActiveView(view) {
     syncViewUi();
     renderYearPicker();
     renderProfileCard();
+    renderCharacterView();
     if (view === "map") mapView?.show();
-    const percent =
-        view === "map"
-            ? mapView?.getZoomPercent()
-            : graph?.getZoomPercent();
-    dom.zoomValue.textContent = `${percent ?? 100}%`;
+    if (view === "graph" || view === "map") {
+        const percent =
+            view === "map"
+                ? mapView?.getZoomPercent()
+                : graph?.getZoomPercent();
+        dom.zoomValue.textContent = `${percent ?? 100}%`;
+    }
 }
 
 /**

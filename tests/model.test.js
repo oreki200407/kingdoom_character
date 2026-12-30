@@ -457,6 +457,91 @@ test("validateDocument rejects invalid map positions", () => {
     }
 });
 
+test("validateDocument accepts optional ability stats and habits", () => {
+    const doc = makeDoc();
+    doc.nodes[0].stats = {
+        intelligence: 6,
+        agility: 10,
+        stamina: 7,
+        strength: 6,
+        defense: 7,
+    };
+    doc.nodes[0].habits = ["晨練", "早起"];
+    assert.equal(model.validateDocument(doc), null);
+});
+
+test("validateDocument rejects invalid ability stats and habits", () => {
+    const missing = makeDoc();
+    /** @type {any} */ (missing.nodes[0]).stats = {
+        intelligence: 6,
+        agility: 10,
+        stamina: 7,
+        strength: 6,
+    };
+    assert.match(model.validateDocument(missing), /能力「防禦」需為 0–10 的數字/);
+
+    const outOfRange = makeDoc();
+    /** @type {any} */ (outOfRange.nodes[0]).stats = {
+        intelligence: 11,
+        agility: 10,
+        stamina: 7,
+        strength: 6,
+        defense: 7,
+    };
+    assert.match(model.validateDocument(outOfRange), /能力「智力」需為 0–10 的數字/);
+
+    const badHabits = makeDoc();
+    /** @type {any} */ (badHabits.nodes[0]).habits = ["晨練", " "];
+    assert.match(model.validateDocument(badHabits), /習慣項目必須是非空文字/);
+});
+
+test("addNode trims habits and drops an empty list", () => {
+    const doc = makeDoc();
+    const base = {
+        id: "z",
+        name: "己",
+        race: "r1",
+        x: 10,
+        y: 10,
+        changes: [baseChange()],
+    };
+    const added = model.addNode(doc, { ...base, habits: [" 晨練 ", "", "  "] });
+    assert.deepEqual(added.nodes.at(-1).habits, ["晨練"]);
+    const dropped = model.addNode(doc, { ...base, habits: [" ", ""] });
+    assert.equal("habits" in dropped.nodes.at(-1), false);
+});
+
+test("personalYearsOf merges change and image years without duplicates", () => {
+    const node = makeDoc().nodes[0];
+    node.changes = [
+        baseChange({ id: "c1", era: "聖曆", year: 1827, globalYearId: "base" }),
+        baseChange({ id: "c2", era: "聖曆", year: 1818, globalYearId: undefined }),
+    ];
+    node.images = [
+        {
+            id: "im2",
+            era: "聖曆",
+            year: 1830,
+            image: "b.png",
+        },
+        {
+            id: "im1",
+            era: "聖曆",
+            year: 1827,
+            globalYearId: "base",
+            image: "a.png",
+        },
+    ];
+    assert.deepEqual(
+        model.personalYearsOf(node).map((year) => [year.era, year.year]),
+        [
+            ["聖曆", 1818],
+            ["聖曆", 1827],
+            ["聖曆", 1830],
+        ],
+    );
+});
+
 test("validateDocument rejects invalid edges", () => {
     const unknownNode = makeDoc();
     unknownNode.edges[0].to = "missing";

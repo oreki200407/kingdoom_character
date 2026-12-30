@@ -48,6 +48,23 @@ export const MAP_IMAGE_URL = './public/world_map.webp';
 export const AVATAR_IMAGE_BASE = './public/character/avatar/';
 export const FULL_BODY_IMAGE_BASE = './public/character/full_body/';
 
+/* --------------------------- Character ability stats ---------------------- */
+
+/** Fixed five-dimension ability radar, each scored 0–STAT_MAX. */
+export const STAT_MAX = 10;
+
+/** @type {readonly (keyof import('./types.js').CharacterStats)[]} */
+export const STAT_KEYS = ['intelligence', 'agility', 'stamina', 'strength', 'defense'];
+
+/** @type {Record<keyof import('./types.js').CharacterStats, string>} */
+export const STAT_LABELS = {
+  intelligence: '智力',
+  agility: '敏捷',
+  stamina: '體力',
+  strength: '力量',
+  defense: '防禦',
+};
+
 /* ------------------------------ Default colors ---------------------------- */
 
 /** @type {Colors} */

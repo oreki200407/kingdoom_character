@@ -10,6 +10,9 @@ import {
   NODE_W,
   RELATION_TYPES,
   SCHEMA_VERSION,
+  STAT_KEYS,
+  STAT_LABELS,
+  STAT_MAX,
 } from '../core/constants.js';
 
 /** @typedef {import('../core/types.js').CharacterImageSet} CharacterImageSet */
@@ -263,6 +266,40 @@ function characterChangesProblem(changes, doc, owner, factionIds) {
     if (linked) return `人物「${owner}」的年份變動${linked}`;
     ids.add(entry.id);
     previousYear = entry.year;
+  }
+  return null;
+}
+
+/**
+ * @param {unknown} stats
+ * @param {string} owner
+ * @returns {string | null}
+ */
+function characterStatsProblem(stats, owner) {
+  if (!isRecord(stats)) {
+    return `人物「${owner}」的能力數值格式錯誤：需要五項分數`;
+  }
+  for (const key of STAT_KEYS) {
+    if (!finite(stats[key], 0, STAT_MAX)) {
+      return `人物「${owner}」的能力「${STAT_LABELS[key]}」需為 0–${STAT_MAX} 的數字`;
+    }
+  }
+  return null;
+}
+
+/**
+ * @param {unknown} habits
+ * @param {string} owner
+ * @returns {string | null}
+ */
+function characterHabitsProblem(habits, owner) {
+  if (!Array.isArray(habits)) {
+    return `人物「${owner}」的習慣設定必須是陣列`;
+  }
+  for (const item of habits) {
+    if (typeof item !== 'string' || !text(item)) {
+      return `人物「${owner}」的習慣項目必須是非空文字`;
+    }
   }
   return null;
 }
@@ -662,6 +699,14 @@ export function validateDocument(doc) {
       );
       if (images) return images;
     }
+    if (node.stats !== undefined) {
+      const stats = characterStatsProblem(node.stats, node.name);
+      if (stats) return stats;
+    }
+    if (node.habits !== undefined) {
+      const habits = characterHabitsProblem(node.habits, node.name);
+      if (habits) return habits;
+    }
     if (!mapPositionValid(node)) {
       return `人物「${node.name}」的地圖座標無效（X 與 Y 需同時填寫，範圍 0–${MAP_W}／0–${MAP_H}）`;
     }
@@ -855,6 +900,29 @@ export function customYearsOf(doc, node) {
     if (!years.has(key)) years.set(key, year);
   }
   return [...years.values()].sort((a, b) => a.year - b.year);
+}
+
+/**
+ * Every story year this character has data for: the union of change and image
+ * entry years, sorted chronologically. Used by the character tab's personal
+ * year switcher instead of the document's global year list.
+ * @param {CharacterNode} node
+ * @returns {{ era: string, year: number }[]}
+ */
+export function personalYearsOf(node) {
+  /** @type {Map<string, { era: string, year: number }>} */
+  const years = new Map();
+  const entries = [...(node.changes ?? []), ...(node.images ?? [])];
+  for (const entry of entries) {
+    const era = text(entry.era);
+    if (!era || !integer(entry.year)) continue;
+    const year = { era, year: entry.year };
+    const key = yearKeyOf(year);
+    if (!years.has(key)) years.set(key, year);
+  }
+  return [...years.values()].sort(
+    (a, b) => a.year - b.year || a.era.localeCompare(b.era),
+  );
 }
 
 /**
@@ -1190,6 +1258,13 @@ function sortChangesByYearOrder(doc, timeline) {
 function normalizeNodeYearData(node) {
   if (Array.isArray(node.changes)) {
     node.changes = [...node.changes].sort((a, b) => a.year - b.year);
+  }
+  if (Array.isArray(node.habits)) {
+    const habits = node.habits
+      .map((item) => (typeof item === 'string' ? item.trim() : item))
+      .filter((item) => item !== '');
+    if (habits.length) node.habits = habits;
+    else delete node.habits;
   }
   if (!Array.isArray(node.images) || node.images.length === 0) {
     delete node.images;
