@@ -5570,41 +5570,6 @@ body.dark .cv-page {
   color: var(--muted);
 }
 
-/* Left panel: ability score numbers only. */
-.cv-scores {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-  padding: 8px 6px 7px;
-  border: 1px solid var(--cv-rule);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--panel) 55%, transparent);
-  text-align: center;
-}
-
-.cv-scores li {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.cv-scores span {
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-.cv-scores strong {
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Stage bottom-right: radar chart. The frame sits under the 立繪, while the
    chart itself stays above it so the art may overlap the box but never the
    radar graphic. */
@@ -5949,6 +5914,40 @@ body.dark .cv-page {
   font-weight: 700;
   letter-spacing: 0.22em;
   color: var(--cv-on-stage-muted);
+}
+
+.cv-ability__scores {
+  position: relative;
+  z-index: 3;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 7px 0 1px;
+  border-top: 1px solid var(--cv-stage-line);
+  text-align: center;
+}
+
+.cv-ability__scores li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cv-ability__scores span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--cv-on-stage-muted);
+}
+
+.cv-ability__scores strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--cv-on-stage);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Circular roster rail (borrowed from B) ---- */

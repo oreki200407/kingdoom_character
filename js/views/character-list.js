@@ -210,20 +210,21 @@ function radarSvg(stats) {
 }
 
 /**
- * Five score cells for the left panel; the radar chart itself sits on the
- * stage bottom-right.
+ * Stage bottom-right radar panel: chart with five score cells underneath.
  * @param {CharacterStats | undefined} stats
  * @returns {string}
  */
-function scoresHtml(stats) {
-    if (!stats) {
-        return '<p class="cv-empty-line">能力數值尚未評定。</p>';
-    }
+function abilityPanelHtml(stats) {
+    if (!stats) return "";
     const scores = STAT_KEYS.map(
         (key) =>
             `<li><span>${esc(STAT_LABELS[key])}</span><strong>${esc(String(stats[key]))}</strong></li>`,
     ).join("");
-    return `<ul class="cv-scores">${scores}</ul>`;
+    return `<section class="cv-ability" aria-label="戰力雷達">
+          <h3 class="cv-ability__title"><span>戰力數值</span><small>· ABILITIES</small></h3>
+          <div class="cv-ability__radar">${radarSvg(stats)}</div>
+          <ul class="cv-ability__scores">${scores}</ul>
+        </section>`;
 }
 
 export function renderCharacterView() {
@@ -433,10 +434,6 @@ export function renderCharacterView() {
             <p class="cv-note">${esc(intro)}</p>
           </div>
         </div>
-        <section class="cv-block" aria-label="戰力數值">
-          <h3 class="cv-section-label">戰力數值 · ABILITIES</h3>
-          ${scoresHtml(rawNode.stats)}
-        </section>
         <section class="cv-block" aria-label="習慣">
           <h3 class="cv-section-label">習慣 · HABITS</h3>
           ${habitsBlock}
@@ -496,14 +493,7 @@ export function renderCharacterView() {
           <button class="cv-ring__nav" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("expand_more")}</button>
           <span class="cv-ring__count">${indexLabel} / ${totalLabel}</span>
         </nav>
-        ${
-            rawNode.stats
-                ? `<section class="cv-ability" aria-label="戰力雷達">
-          <h3 class="cv-ability__title"><span>戰力數值</span><small>· ABILITIES</small></h3>
-          <div class="cv-ability__radar">${radarSvg(rawNode.stats)}</div>
-        </section>`
-                : ""
-        }
+        ${abilityPanelHtml(rawNode.stats)}
       </section>
     </div>`;
 
