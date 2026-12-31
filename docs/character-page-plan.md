@@ -3,6 +3,8 @@
 Linked from `AGENTS.md` §7. Read this before starting character-page work.
 
 > The standalone `character.html` plan below is superseded by the third tab 「角色檔案」 (`js/views/character-list.js`, Direction A「戰記編集」). The GSAP motion research remains reference material.
+>
+> **Implemented (2026-12-31):** tab motion uses the browser's native Web Animations API instead of a vendored library — `js/core/motion.js` (helper + reduced-motion guard) and `js/views/character-motion.js` (initial/character entrance, directional exit+enter, year-switch transition, radar draw-in, 戰力數值 collapse/expand), wired from `js/views/character-list.js`. No `vendor/gsap/` is present; keep it that way unless a future task explicitly needs GSAP-only features.
 
 ## Scope
 
