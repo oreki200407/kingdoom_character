@@ -26,6 +26,7 @@ import {
 import { esc } from "../core/html.js";
 import { icon } from "../core/icons.js";
 import * as model from "../data/model.js";
+import { applyDoc } from "../data/store.js";
 import { isMobileViewport, state } from "../core/state.js";
 
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
@@ -79,11 +80,20 @@ function managerView(kind, doc) {
        </div>`
             : "";
     /**
+     * Drag handle placed before the row's name (edit mode only).
+     * @param {string} id
+     * @param {string} label
+     */
+    const handle = (id, label) =>
+        canEdit
+            ? `<button class="manager-row__handle" type="button" data-manager-handle data-id="${esc(id)}" title="拖曳排序" aria-label="拖曳排序：${esc(label)}">${icon("drag_indicator")}</button>`
+            : "";
+    /**
      * @param {string} fill
      * @param {string} stroke
      */
     const swatch = (fill, stroke) =>
-        `<span aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${esc(fill)};border:1.5px solid ${esc(stroke)};margin-right:8px;vertical-align:-2px"></span>`;
+        `<span aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${esc(fill)};border:1.5px solid ${esc(stroke)};margin-right:2px;flex:none"></span>`;
 
     const viewNodes = model.viewDocument(doc, state.graphYearId).nodes;
     if (kind === "members") {
@@ -124,9 +134,9 @@ function managerView(kind, doc) {
                     ]
                         .filter(Boolean)
                         .join(" · ");
-                    return `<div class="manager-row">
+                    return `<div class="manager-row" data-manager-item="${esc(node.id)}">
         <div class="manager-row__main">
-          <div class="manager-row__title">${esc(node.name)} <span class="manager-row__id">${esc(node.id)}</span></div>
+          <div class="manager-row__title">${handle(node.id, node.name)}<span class="manager-row__name">${esc(node.name)}</span><span class="manager-row__id">${esc(node.id)}</span></div>
           <div class="manager-row__meta">${esc(meta)}</div>
         </div>
         ${actions(node.id, node.name)}
@@ -141,9 +151,9 @@ function managerView(kind, doc) {
             empty: "目前沒有陣營。",
             rows: doc.factions
                 .map(
-                    (faction) => `<div class="manager-row">
+                    (faction) => `<div class="manager-row" data-manager-item="${esc(faction.id)}">
         <div class="manager-row__main">
-          <div class="manager-row__title">${swatch(faction.colors.fill, faction.colors.stroke)}${esc(faction.name)} <span class="manager-row__id">${esc(faction.id)}</span></div>
+          <div class="manager-row__title">${handle(faction.id, faction.name)}${swatch(faction.colors.fill, faction.colors.stroke)}<span class="manager-row__name">${esc(faction.name)}</span><span class="manager-row__id">${esc(faction.id)}</span></div>
           <div class="manager-row__meta">${viewNodes.filter((node) => node.faction === faction.id).length} 位成員</div>
         </div>
         ${actions(faction.id, faction.name, { deletable: faction.id !== doc.fallbacks.faction })}
@@ -158,9 +168,9 @@ function managerView(kind, doc) {
             empty: "目前沒有種族。",
             rows: doc.races
                 .map((race) => {
-                    return `<div class="manager-row">
+                    return `<div class="manager-row" data-manager-item="${esc(race.id)}">
           <div class="manager-row__main">
-            <div class="manager-row__title">${swatch(race.colors.fill, race.colors.stroke)}${esc(race.name)} <span class="manager-row__id">${esc(race.id)}</span></div>
+            <div class="manager-row__title">${handle(race.id, race.name)}${swatch(race.colors.fill, race.colors.stroke)}<span class="manager-row__name">${esc(race.name)}</span><span class="manager-row__id">${esc(race.id)}</span></div>
             <div class="manager-row__meta">${viewNodes.filter((node) => node.race === race.id).length} 位成員</div>
           </div>
           ${actions(race.id, race.name, { deletable: race.id !== doc.fallbacks.race })}
@@ -194,9 +204,9 @@ function managerView(kind, doc) {
                             edge.toYear === year.id,
                     ).length;
                     const label = model.yearLabelFull(year);
-                    return `<div class="manager-row">
+                    return `<div class="manager-row" data-manager-item="${esc(year.id)}">
           <div class="manager-row__main">
-            <div class="manager-row__title">${esc(label)} <span class="manager-row__id">${esc(year.id)}</span></div>
+            <div class="manager-row__title"><span class="manager-row__name">${esc(label)}</span><span class="manager-row__id">${esc(year.id)}</span></div>
             <div class="manager-row__meta">${nodeCount} 位人物 · ${edgeCount} 條連線</div>
           </div>
           ${actions(year.id, label, { deletable: years.length > 1 })}
@@ -210,9 +220,9 @@ function managerView(kind, doc) {
         empty: "目前沒有方框。",
         rows: doc.panels
             .map(
-                (panel) => `<div class="manager-row">
+                (panel) => `<div class="manager-row" data-manager-item="${esc(panel.id)}">
       <div class="manager-row__main">
-        <div class="manager-row__title">${swatch(panel.colors.fill, panel.colors.stroke)}${esc(panel.title)}</div>
+        <div class="manager-row__title">${handle(panel.id, panel.title)}${swatch(panel.colors.fill, panel.colors.stroke)}<span class="manager-row__name">${esc(panel.title)}</span></div>
         <div class="manager-row__meta">${esc(panel.subtitle || "（無副標）")} · ${Math.round(panel.width)} × ${Math.round(panel.height)}</div>
       </div>
       ${actions(panel.id, panel.title)}
@@ -267,6 +277,215 @@ function switchManagerTab(kind) {
     state.manager = /** @type {ManagerKind} */ (kind);
     renderManager();
 }
+
+/** @type {Partial<Record<ManagerKind, "nodes" | "factions" | "races" | "panels">>} */
+const MOVABLE_LISTS = {
+    members: "nodes",
+    factions: "factions",
+    races: "races",
+    panels: "panels",
+};
+
+/**
+ * Keyboard reorder fallback for the drag handle (ArrowUp / ArrowDown).
+ * @param {-1 | 1} delta
+ * @param {string} id
+ */
+function moveManagerEntry(delta, id) {
+    const doc = state.doc;
+    const kind = state.manager;
+    if (!doc || !kind) return;
+    const listKey = MOVABLE_LISTS[kind];
+    if (!listKey) return;
+    const next = model.moveListItem(doc, listKey, id, delta);
+    if (next === doc) return;
+    const scrollTop = dom.editPanel.scrollTop;
+    applyDoc(next);
+    dom.editPanel.scrollTop = scrollTop;
+    const handle = dom.editPanel.querySelector(
+        `[data-manager-handle][data-id="${CSS.escape(id)}"]`,
+    );
+    if (handle instanceof HTMLElement) handle.focus({ preventScroll: true });
+}
+
+/**
+ * @typedef {Object} RowDragState
+ * @property {number} pointerId
+ * @property {HTMLElement} row
+ * @property {HTMLElement} list
+ * @property {number} startX
+ * @property {number} startY
+ * @property {boolean} started
+ */
+
+/** @type {RowDragState | null} */
+let rowDrag = null;
+
+/**
+ * Current on-screen vertical offset of a row's active FLIP animation.
+ * @param {HTMLElement} element
+ * @returns {number}
+ */
+function currentTranslateY(element) {
+    const value = getComputedStyle(element).transform;
+    if (!value || value === "none") return 0;
+    try {
+        return new DOMMatrixReadOnly(value).m42;
+    } catch {
+        return 0;
+    }
+}
+
+/**
+ * Reinserts `row` before `before` (or at the end) and slides every row whose
+ * slot changed from its previous on-screen position so neighbouring rows are
+ * pushed aside smoothly.
+ * @param {HTMLElement} list
+ * @param {HTMLElement} row
+ * @param {Element | null} before
+ */
+function moveRowWithFlip(list, row, before) {
+    const rows = [...list.querySelectorAll(".manager-row")].filter(
+        (element) => element instanceof HTMLElement,
+    );
+    /** @type {Map<HTMLElement, number>} */
+    const previousTops = new Map();
+    for (const element of rows) {
+        previousTops.set(
+            element,
+            element.offsetTop + currentTranslateY(element),
+        );
+    }
+    if (before) list.insertBefore(row, before);
+    else list.appendChild(row);
+    const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduceMotion) return;
+    for (const element of rows) {
+        const delta = (previousTops.get(element) ?? element.offsetTop) - element.offsetTop;
+        if (Math.abs(delta) < 0.5) continue;
+        for (const animation of element.getAnimations()) animation.cancel();
+        element.animate(
+            [
+                { transform: `translateY(${delta}px)` },
+                { transform: "translateY(0)" },
+            ],
+            { duration: 190, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+        );
+    }
+}
+
+/**
+ * @param {PointerEvent} event
+ */
+function onRowDragMove(event) {
+    if (!rowDrag || event.pointerId !== rowDrag.pointerId) return;
+    if (!rowDrag.started) {
+        const moved = Math.hypot(
+            event.clientX - rowDrag.startX,
+            event.clientY - rowDrag.startY,
+        );
+        if (moved < 4) return;
+        rowDrag.started = true;
+        rowDrag.row.classList.add("is-dragging");
+        dom.editDialog.classList.add("is-sorting");
+        document.body.classList.add("is-sorting-rows");
+    }
+    event.preventDefault();
+    const { row, list } = rowDrag;
+    const panelRect = dom.editPanel.getBoundingClientRect();
+    if (event.clientY < panelRect.top + 48) dom.editPanel.scrollTop -= 18;
+    else if (event.clientY > panelRect.bottom - 48) {
+        dom.editPanel.scrollTop += 18;
+    }
+    const listTop = list.getBoundingClientRect().top;
+    const rows = [...list.querySelectorAll(".manager-row")].filter(
+        (element) => element !== row,
+    );
+    const before = rows.find((element) => {
+        if (!(element instanceof HTMLElement)) return false;
+        const middle =
+            listTop + element.offsetTop + element.offsetHeight / 2;
+        return event.clientY < middle;
+    });
+    if (before) {
+        if (row.nextElementSibling !== before) {
+            moveRowWithFlip(list, row, before);
+        }
+    } else if (list.lastElementChild !== row) {
+        moveRowWithFlip(list, row, null);
+    }
+}
+
+/**
+ * @param {PointerEvent} event
+ */
+function onRowDragEnd(event) {
+    if (!rowDrag || event.pointerId !== rowDrag.pointerId) return;
+    const { row, list, started } = rowDrag;
+    rowDrag = null;
+    document.removeEventListener("pointermove", onRowDragMove);
+    document.removeEventListener("pointerup", onRowDragEnd);
+    document.removeEventListener("pointercancel", onRowDragEnd);
+    row.classList.remove("is-dragging");
+    dom.editDialog.classList.remove("is-sorting");
+    document.body.classList.remove("is-sorting-rows");
+    const id = row.dataset.managerItem;
+    if (!started || !id) return;
+    const doc = state.doc;
+    const kind = state.manager;
+    const listKey = kind ? MOVABLE_LISTS[kind] : undefined;
+    if (!doc || !listKey) return;
+    /** @type {string[]} */
+    const orderedIds = [];
+    for (const element of list.querySelectorAll(".manager-row")) {
+        const itemId = /** @type {HTMLElement} */ (element).dataset
+            .managerItem;
+        if (itemId) orderedIds.push(itemId);
+    }
+    const next = model.reorderList(doc, listKey, orderedIds);
+    if (next === doc) return;
+    const scrollTop = dom.editPanel.scrollTop;
+    applyDoc(next);
+    dom.editPanel.scrollTop = scrollTop;
+    const handle = dom.editPanel.querySelector(
+        `[data-manager-handle][data-id="${CSS.escape(id)}"]`,
+    );
+    if (handle instanceof HTMLElement) handle.focus({ preventScroll: true });
+}
+
+dom.editDialog.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (!(event.target instanceof Element) || !state.editMode) return;
+    const handle = event.target.closest("[data-manager-handle]");
+    if (!(handle instanceof HTMLElement)) return;
+    const row = handle.closest(".manager-row");
+    const list = handle.closest(".manager-list");
+    if (!(row instanceof HTMLElement) || !(list instanceof HTMLElement)) return;
+    event.preventDefault();
+    handle.focus({ preventScroll: true });
+    rowDrag = {
+        pointerId: event.pointerId,
+        row,
+        list,
+        startX: event.clientX,
+        startY: event.clientY,
+        started: false,
+    };
+    document.addEventListener("pointermove", onRowDragMove);
+    document.addEventListener("pointerup", onRowDragEnd);
+    document.addEventListener("pointercancel", onRowDragEnd);
+});
+
+dom.editDialog.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    if (!(event.target instanceof Element)) return;
+    const handle = event.target.closest("[data-manager-handle]");
+    if (!(handle instanceof HTMLElement) || !handle.dataset.id) return;
+    event.preventDefault();
+    moveManagerEntry(event.key === "ArrowUp" ? -1 : 1, handle.dataset.id);
+});
 
 /**
  * @param {string | undefined} action

@@ -83,58 +83,13 @@ export function defaultCharacterId(doc) {
 }
 
 /**
- * Character showcase order: Tim first, then everyone else by shortest edge
- * distance from Tim (BFS over the relationship graph, ties keep data order);
- * unreachable characters go last.
+ * Character showcase order: follows the member order of the edit console
+ * (`doc.nodes`).
  * @param {KingdomDocument} doc
  * @returns {CharacterNode[]}
  */
 export function orderedCharacterNodes(doc) {
-    const start = defaultCharacterId(doc);
-    /** @type {Map<string, CharacterNode>} */
-    const byId = new Map(doc.nodes.map((node) => [node.id, node]));
-    if (!start || !byId.has(start)) return [...doc.nodes];
-    /** @type {Map<string, number>} */
-    const dataIndex = new Map(
-        doc.nodes.map((node, index) => [node.id, index]),
-    );
-    /** @type {Map<string, Set<string>>} */
-    const adjacency = new Map(
-        doc.nodes.map((node) => [node.id, new Set()]),
-    );
-    for (const edge of doc.edges) {
-        const from = adjacency.get(edge.from);
-        const to = adjacency.get(edge.to);
-        if (!from || !to) continue;
-        from.add(edge.to);
-        to.add(edge.from);
-    }
-    const startNode = byId.get(start);
-    if (!startNode) return [...doc.nodes];
-    /** @type {CharacterNode[]} */
-    const ordered = [startNode];
-    const visited = new Set([start]);
-    const queue = [start];
-    while (queue.length > 0) {
-        const id = /** @type {string} */ (queue.shift());
-        const neighbors = [...(adjacency.get(id) ?? [])].sort(
-            (a, b) =>
-                /** @type {number} */ (dataIndex.get(a)) -
-                /** @type {number} */ (dataIndex.get(b)),
-        );
-        for (const neighbor of neighbors) {
-            if (visited.has(neighbor)) continue;
-            const node = byId.get(neighbor);
-            if (!node) continue;
-            visited.add(neighbor);
-            ordered.push(node);
-            queue.push(neighbor);
-        }
-    }
-    for (const node of doc.nodes) {
-        if (!visited.has(node.id)) ordered.push(node);
-    }
-    return ordered;
+    return [...doc.nodes];
 }
 
 /**
@@ -209,8 +164,12 @@ function radarSvg(stats) {
       </svg>`;
 }
 
+/** Collapsed state of the stage ability panel, kept across re-renders. */
+const abilityPanelState = { collapsed: false };
+
 /**
- * Stage bottom-right radar panel: chart with five score cells underneath.
+ * Stage bottom-right radar panel: collapsible chart with five score cells
+ * underneath.
  * @param {CharacterStats | undefined} stats
  * @returns {string}
  */
@@ -220,10 +179,19 @@ function abilityPanelHtml(stats) {
         (key) =>
             `<li><span>${esc(STAT_LABELS[key])}</span><strong>${esc(String(stats[key]))}</strong></li>`,
     ).join("");
-    return `<section class="cv-ability" aria-label="戰力雷達">
-          <h3 class="cv-ability__title"><span>戰力數值</span><small>· ABILITIES</small></h3>
-          <div class="cv-ability__radar">${radarSvg(stats)}</div>
-          <ul class="cv-ability__scores">${scores}</ul>
+    const collapsed = abilityPanelState.collapsed;
+    const toggleTitle = collapsed ? "展開戰力數值" : "收合戰力數值";
+    return `<section class="cv-ability${collapsed ? " is-collapsed" : ""}" aria-label="戰力雷達">
+          <h3 class="cv-ability__title">
+            <button class="cv-ability__toggle" type="button" data-ability-toggle aria-expanded="${!collapsed}" title="${toggleTitle}">
+              <span class="cv-ability__heading"><span>戰力數值</span><small>· ABILITIES</small></span>
+              <span class="cv-ability__chevron" aria-hidden="true">${icon("expand_more")}</span>
+            </button>
+          </h3>
+          <div class="cv-ability__body">
+            <div class="cv-ability__radar">${radarSvg(stats)}</div>
+            <ul class="cv-ability__scores">${scores}</ul>
+          </div>
         </section>`;
 }
 
@@ -306,7 +274,7 @@ export function renderCharacterView() {
     const roleText =
         status === "unborn" || status === "hidden"
             ? statusLabel
-            : `${isDead ? "已故．" : ""}${shown.role || "未填寫身分"}`;
+            : shown.role || "未填寫身分";
     const intro =
         status === "unborn"
             ? `這位人物在${fullYearLabel}尚未出生。`
@@ -423,11 +391,10 @@ export function renderCharacterView() {
             }
           </div>
         </div>
-        <dl class="cv-meta" style="--cv-meta-cols:${metaCells.length}">${metaRows}</dl>
+        <dl class="cv-meta">${metaRows}</dl>
         <div class="cv-about">
           <figure class="cv-avatar">
             ${avatarHtml}
-            <figcaption>大頭貼</figcaption>
           </figure>
           <div class="cv-about__body">
             <p class="cv-section-label">ABOUT</p>
@@ -563,6 +530,21 @@ const lastRenderedId = { current: null };
 export function initCharacterView() {
     dom.characterView.addEventListener("click", (event) => {
         if (!(event.target instanceof Element)) return;
+        const abilityToggle = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-ability-toggle]")
+        );
+        if (abilityToggle) {
+            const panel = abilityToggle.closest(".cv-ability");
+            abilityPanelState.collapsed = !abilityPanelState.collapsed;
+            const collapsed = abilityPanelState.collapsed;
+            panel?.classList.toggle("is-collapsed", collapsed);
+            abilityToggle.setAttribute("aria-expanded", String(!collapsed));
+            abilityToggle.setAttribute(
+                "title",
+                collapsed ? "展開戰力數值" : "收合戰力數值",
+            );
+            return;
+        }
         const yearButton = /** @type {HTMLElement | null} */ (
             event.target.closest("[data-character-year]")
         );
