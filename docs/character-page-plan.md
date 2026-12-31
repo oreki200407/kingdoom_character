@@ -2,7 +2,7 @@
 
 Linked from `AGENTS.md` §7. Read this before starting character-page work.
 
-> The standalone `character.html` plan below is superseded by the third tab 「角色列表」 (`js/views/character-list.js`, Direction A「戰記編集」). The GSAP motion research remains reference material.
+> The standalone `character.html` plan below is superseded by the third tab 「角色檔案」 (`js/views/character-list.js`, Direction A「戰記編集」). The GSAP motion research remains reference material.
 
 ## Scope
 
