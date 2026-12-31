@@ -77,7 +77,7 @@
                                 aria-controls="character-view"
                                 tabindex="-1"
                             >
-                                <span data-icon="groups"></span>角色列表
+                                <span data-icon="groups"></span>角色檔案
                             </button>
                         </nav>
                     </div>
@@ -249,7 +249,7 @@
                     <section
                         id="character-view"
                         class="character-view"
-                        aria-label="角色列表"
+                        aria-label="角色檔案"
                         hidden
                     ></section>
                     <div
@@ -462,7 +462,7 @@
                                         <span class="ig-tabs">
                                             <span class="ig-tab is-active">角色關係圖</span>
                                             <span class="ig-tab">世界地圖</span>
-                                            <span class="ig-tab">角色列表</span>
+                                            <span class="ig-tab">角色檔案</span>
                                         </span>
                                     </div>
                                     <span class="ig-tools">
@@ -736,11 +736,80 @@
                         </ul>
                     </section>
 
-                    <section class="info-slide" data-info-slide data-info-title="年份與時間線" aria-labelledby="info-title-5" hidden>
+                    <section class="info-slide" data-info-slide data-info-title="角色檔案" aria-labelledby="info-title-6" hidden>
+                        <header class="info-slide__head">
+                            <span class="info-slide__icon" aria-hidden="true"><span data-icon="groups"></span></span>
+                            <div class="info-slide__text">
+                                <h3 class="info-slide__title" id="info-title-6">角色檔案</h3>
+                                <p class="info-slide__lead">第三個分頁：以立繪為主的角色展示頁，只看角色自己的年份。</p>
+                            </div>
+                        </header>
+                        <div class="info-figure" aria-hidden="true">
+                            <div class="ig-cl">
+                                <div class="ig-cl__panel">
+                                    <div class="ig-cl__top">
+                                        <span class="ig-cl__eyebrow">CHARACTER FILE</span>
+                                        <span class="ig-cl__years">
+                                            <span class="ig-chip is-active">1827</span>
+                                            <span class="ig-chip">1830</span>
+                                        </span>
+                                    </div>
+                                    <div class="ig-cl__name-row">
+                                        <strong class="ig-cl__name">霍華德</strong>
+                                        <span class="ig-cl__role">— 主角</span>
+                                        <span class="ig-btn ig-btn--accent"><span data-icon="edit"></span>編輯人物</span>
+                                    </div>
+                                    <div class="ig-chip-row">
+                                        <span class="ig-cl__pill ig-cl__pill--race">人類</span>
+                                        <span class="ig-cl__pill">克里格</span>
+                                        <span class="ig-soft">在世 · 28</span>
+                                    </div>
+                                    <div class="ig-cl__about">
+                                        <span class="ig-avatar">霍</span>
+                                        <div class="ig-lines"><i></i><i style="width: 72%"></i></div>
+                                    </div>
+                                    <div class="ig-chip-row">
+                                        <span class="ig-tag">習慣・閱讀</span>
+                                        <span class="ig-tag">習慣・早起</span>
+                                    </div>
+                                </div>
+                                <div class="ig-cl__stage">
+                                    <span class="ig-cl__numeral">01</span>
+                                    <span class="ig-cl__figure">立繪</span>
+                                    <div class="ig-cl__ring">
+                                        <span class="ig-cl__ring-item is-active">霍</span>
+                                        <span class="ig-cl__ring-item">諾</span>
+                                        <span class="ig-cl__ring-item">雷</span>
+                                        <span class="ig-cl__ring-item">凱</span>
+                                    </div>
+                                    <div class="ig-cl__radar">
+                                        <span>戰力</span>
+                                        <svg viewBox="0 0 32 32">
+                                            <circle class="ig-cl__radar-ring" cx="16" cy="16" r="12" />
+                                            <polygon class="ig-cl__radar-area" points="16 7, 24.5 12, 22 22.5, 13 24.5, 9 13.5" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ig-hint-row">
+                                <span class="ig-tag">年份只影響這個角色</span>
+                                <span class="ig-tag">頭像列：依與主角的關係距離排序</span>
+                                <span class="ig-tag ig-tag--accent">編輯模式才顯示「編輯人物」</span>
+                            </div>
+                        </div>
+                        <ul class="info-points">
+                            <li><span class="info-points__icon"><span data-icon="groups"></span></span>以立繪與人物介紹展示角色，不是關係圖表</li>
+                            <li><span class="info-points__icon"><span data-icon="layers"></span></span>上方年份只切換這個角色自己的年份，不影響關係圖與地圖</li>
+                            <li><span class="info-points__icon"><span data-icon="arrow_forward"></span></span>右側頭像列或 ←／→ 鍵切換人物，順序依與主角的關係遠近</li>
+                            <li><span class="info-points__icon"><span data-icon="edit"></span></span>編輯模式：名字旁「編輯人物」開啟人物編輯器，頭像與立繪在「圖片」分頁設定</li>
+                        </ul>
+                    </section>
+
+                    <section class="info-slide" data-info-slide data-info-title="年份與時間線" aria-labelledby="info-title-7" hidden>
                         <header class="info-slide__head">
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="history"></span></span>
                             <div class="info-slide__text">
-                                <h3 class="info-slide__title" id="info-title-5">年份與時間線</h3>
+                                <h3 class="info-slide__title" id="info-title-7">年份與時間線</h3>
                                 <p class="info-slide__lead">關係圖與地圖各自切換目前年份；人物資料以「各年份變動」與年份圖片組管理。</p>
                             </div>
                         </header>
@@ -823,11 +892,11 @@
                         </ul>
                     </section>
 
-                    <section class="info-slide" data-info-slide data-info-title="人物圖片" aria-labelledby="info-title-6" hidden>
+                    <section class="info-slide" data-info-slide data-info-title="人物圖片" aria-labelledby="info-title-8" hidden>
                         <header class="info-slide__head">
                             <span class="info-slide__icon" aria-hidden="true"><span data-icon="image"></span></span>
                             <div class="info-slide__text">
-                                <h3 class="info-slide__title" id="info-title-6">人物圖片</h3>
+                                <h3 class="info-slide__title" id="info-title-8">人物圖片</h3>
                                 <p class="info-slide__lead">只填檔名時會自動補上對應目錄。</p>
                             </div>
                         </header>
@@ -860,7 +929,7 @@
                                         <span class="ig-folder__icon"><span data-icon="folder"></span></span>
                                         <div>
                                             <code>public/character/full_body/</code>
-                                            <span>全身照／三視圖：保留於人物資料，供角色列表使用</span>
+                                            <span>全身照／三視圖：保留於人物資料，供角色檔案使用</span>
                                         </div>
                                     </div>
                                 </div>
@@ -892,7 +961,7 @@
                     <button class="btn" type="button" data-info-prev disabled>
                         <span data-icon="arrow_back"></span>上一頁
                     </button>
-                    <span class="info-foot__count" id="info-page-count" role="status" aria-live="polite">1 / 6</span>
+                    <span class="info-foot__count" id="info-page-count" role="status" aria-live="polite">1 / 7</span>
                     <button class="btn primary" type="button" data-info-next>
                         下一頁<span data-icon="arrow_forward"></span>
                     </button>

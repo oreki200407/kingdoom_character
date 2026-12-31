@@ -1,6 +1,6 @@
 # AGENTS.md — Project Guidelines
 
-《亡國之戰》．劇情圖表 is a pure static frontend site: a character relationship graph, a world map, and a 角色列表 character showcase tab (direction A「戰記編集」). There is no build step and no backend. Read the Quick Start first, then jump to the section you need.
+《亡國之戰》．劇情圖表 is a pure static frontend site: a character relationship graph, a world map, and a 角色檔案 character showcase tab (direction A「戰記編集」). There is no build step and no backend. Read the Quick Start first, then jump to the section you need.
 
 ## 0. Quick Start (read this first)
 
@@ -45,7 +45,7 @@
 | Local edit-session draft | `js/data/session.js` |
 | Re-render orchestration | `js/data/store.js` |
 | Graph / map / geometry | `js/views/graph.js`, `js/views/map.js`, `js/views/geometry.js` |
-| 角色列表 tab（人物誌・A 戰記編集） | `js/views/character-list.js`, `styles.css`（`.cv-*`）, `data/nodes.json`（`stats`／`habits`） |
+| 角色檔案 tab（人物誌・A 戰記編集） | `js/views/character-list.js`, `styles.css`（`.cv-*`）, `data/nodes.json`（`stats`／`habits`） |
 | Chrome, legends, year picker, toast | `js/ui/render.js` |
 | Profile card | `js/ui/profile-card.js` |
 | Dialogs, preview, info pager | `js/ui/dialogs.js` |
@@ -155,7 +155,7 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 
 - Header layout: title row = brand logo + view tabs; top-right actions = 使用說明 (info), theme toggle, 「編輯模式：ON／OFF」 button with a status lamp (primary style, opens `#edit-dialog`), WEBTOON link. No description copy under the title (help lives in the info dialog).
 - Edit panel (`#edit-dialog`, title 編輯中控台): the edit-mode switch (`#edit-switch`, `role="switch"`) sits in the title bar; five tabs (成員／陣營／種族／方框／圖表年份) render the manager lists inline (read-only preview with a short hint outside edit mode); the active tab's add button (edit mode only) sits in the title bar beside the X, and the footer holds the unsaved-changes indicator and 匯出 JSON. Closes via header X, backdrop, or Escape; there is no separate manager dialog.
-- Toolbar row 1 = zoom controls/reset on the left, race legend on the right. Graph row 2 = search + relation filters. Map row 2 = edit-mode placement candidates (switch + hint + unplaced list) on the left, map status pinned right. The 角色列表 tab hides the toolbar and shared global year layer; it has no global year, only the selected character's personal years (`state.characterYearKey`, `model.personalYearsOf`).
+- Toolbar row 1 = zoom controls/reset on the left, race legend on the right. Graph row 2 = search + relation filters. Map row 2 = edit-mode placement candidates (switch + hint + unplaced list) on the left, map status pinned right. The 角色檔案 tab hides the toolbar and shared global year layer; it has no global year, only the selected character's personal years (`state.characterYearKey`, `model.personalYearsOf`).
 - Graph supports mouse wheel zoom, drag-to-pan, two-finger pinch zoom on touch. Do not hijack scrolling inside scrollable UI regions on touch devices.
 - Relation type filters are multi-select toggle buttons (`state.activeFilters`, `aria-pressed`), no 「全部關係」 button. Clicking an active type clears it; empty selection shows all relation types (including `identity`, which has no filter button).
 - World map shares selection/profile card with the graph, but its card is read-only: follows the map's own global year, no custom-year selector, no edit actions (even in edit mode).

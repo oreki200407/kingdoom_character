@@ -1,5 +1,5 @@
 /**
- * 角色列表 tab: a read-only, full-page editorial character showcase.
+ * 角色檔案 tab: a read-only, full-page editorial character showcase.
  * Direction A「戰記編集」: a paper editorial panel beside an always-dark 立繪
  * stage (giant outlined index numeral, full-height front-view art, circular
  * avatar roster rail). Each character follows its own personal years
