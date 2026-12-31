@@ -1142,6 +1142,61 @@ test("replacePanel and deletePanel update only the matching panel", () => {
     assert.deepEqual(deleted.panels, []);
 });
 
+test("moveListItem reorders top-level lists, clamps edges, and never mutates input", () => {
+    const doc = makeDoc();
+    const before = snapshot(doc);
+    const nodes = model.moveListItem(doc, "nodes", "a", 1);
+    assert.deepEqual(
+        nodes.nodes.map((node) => node.id),
+        ["b", "a", "c"],
+    );
+    assert.equal(model.validateDocument(nodes), null);
+    assert.deepEqual(model.moveListItem(doc, "nodes", "a", -1), doc);
+    assert.deepEqual(model.moveListItem(doc, "nodes", "c", 1), doc);
+    assert.deepEqual(model.moveListItem(doc, "nodes", "missing", 1), doc);
+    const factions = model.moveListItem(doc, "factions", "f1", -1);
+    assert.deepEqual(
+        factions.factions.map((item) => item.id),
+        ["f1", "neutral"],
+    );
+    const races = model.moveListItem(doc, "races", "unknown", 1);
+    assert.deepEqual(
+        races.races.map((item) => item.id),
+        ["r1", "unknown"],
+    );
+    const withPanel = model.addPanel(doc, {
+        ...doc.panels[0],
+        id: "p2",
+        title: "方框二",
+    });
+    const panels = model.moveListItem(withPanel, "panels", "p2", -1);
+    assert.deepEqual(
+        panels.panels.map((item) => item.id),
+        ["p2", "p1"],
+    );
+    assert.equal(snapshot(doc), before);
+});
+
+test("reorderList matches the given id order and returns the same doc when unchanged", () => {
+    const doc = makeDoc();
+    const reordered = model.reorderList(doc, "nodes", ["c", "a", "b"]);
+    assert.deepEqual(
+        reordered.nodes.map((node) => node.id),
+        ["c", "a", "b"],
+    );
+    assert.equal(model.validateDocument(reordered), null);
+    assert.equal(model.reorderList(doc, "nodes", ["a", "b", "c"]), doc);
+    const partial = model.reorderList(doc, "factions", ["f1", "missing"]);
+    assert.deepEqual(
+        partial.factions.map((item) => item.id),
+        ["f1", "neutral"],
+    );
+    assert.deepEqual(
+        model.reorderList(doc, "races", []).races.map((item) => item.id),
+        ["unknown", "r1"],
+    );
+});
+
 test("uniqueId picks the first free numeric suffix", () => {
     assert.equal(model.uniqueId("c", ["c1", "c3"]), "c2");
     assert.equal(model.uniqueId("c", []), "c1");

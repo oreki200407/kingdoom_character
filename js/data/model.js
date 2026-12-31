@@ -1736,3 +1736,68 @@ export function deletePanel(doc, panelId) {
   next.panels = next.panels.filter((panel) => panel.id !== panelId);
   return next;
 }
+
+/* ------------------------------ Ordering -------------------------------- */
+
+/**
+ * @typedef {"nodes" | "factions" | "races" | "panels"} OrderableListKey
+ */
+
+/**
+ * Reorders a user-orderable list to match `orderedIds`. Unknown ids are
+ * ignored, and entries missing from `orderedIds` keep their relative order at
+ * the end. Returns the same document when the order does not change.
+ * @param {KingdomDocument} doc
+ * @param {OrderableListKey} listKey
+ * @param {string[]} orderedIds
+ * @returns {KingdomDocument}
+ */
+export function reorderList(doc, listKey, orderedIds) {
+  const list = doc[listKey];
+  const byId = new Map(list.map((item) => [item.id, item]));
+  /** @type {(CharacterNode | Faction | Race | Panel)[]} */
+  const ordered = [];
+  const seen = new Set();
+  for (const id of orderedIds) {
+    const item = byId.get(id);
+    if (!item || seen.has(id)) continue;
+    ordered.push(item);
+    seen.add(id);
+  }
+  for (const item of list) {
+    if (!seen.has(item.id)) ordered.push(item);
+  }
+  const unchanged =
+    ordered.length === list.length &&
+    ordered.every((item, index) => item.id === list[index].id);
+  if (unchanged) return doc;
+  const next = clone(doc);
+  if (listKey === "nodes") next.nodes = /** @type {CharacterNode[]} */ (ordered);
+  else if (listKey === "factions") next.factions = /** @type {Faction[]} */ (ordered);
+  else if (listKey === "races") next.races = /** @type {Race[]} */ (ordered);
+  else next.panels = /** @type {Panel[]} */ (ordered);
+  const problem = validateDocument(next);
+  if (problem) throw new Error(problem);
+  return next;
+}
+
+/**
+ * Moves one entry up (`-1`) or down (`1`) inside a user-orderable list.
+ * Years are chronological and cannot be moved. Returns the same document
+ * when the entry is missing or already at the edge.
+ * @param {KingdomDocument} doc
+ * @param {OrderableListKey} listKey
+ * @param {string} id
+ * @param {-1 | 1} delta
+ * @returns {KingdomDocument}
+ */
+export function moveListItem(doc, listKey, id, delta) {
+  const list = doc[listKey];
+  const index = list.findIndex((item) => item.id === id);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= list.length) return doc;
+  const ids = list.map((item) => item.id);
+  ids.splice(index, 1);
+  ids.splice(target, 0, id);
+  return reorderList(doc, listKey, ids);
+}
