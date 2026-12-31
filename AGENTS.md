@@ -53,7 +53,7 @@
 | Manager lists, add/delete actions | `js/ui/managers.js`, `js/ui/actions.js` |
 | Data files | `data/*.json` (split format) |
 | Character images | `public/character/` |
-| Character profile pages + GSAP motion (planned) | See `docs/character-page-plan.md` |
+| 角色檔案 motion (entrance, switches, radar collapse) | `js/views/character-motion.js`, `js/core/motion.js` |
 | Tests & CI | `tests/*.test.js`, `.github/workflows/` |
 
 ## 1. Tech Stack & Constraints

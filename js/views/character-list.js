@@ -12,6 +12,12 @@ import { icon } from "../core/icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
 import * as model from "../data/model.js";
 import { state } from "../core/state.js";
+import {
+    animateAbilityPanel,
+    cancelCharacterMotion,
+    playCharacterEnter,
+    playCharacterExit,
+} from "./character-motion.js";
 
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").CharacterStats} CharacterStats */
@@ -168,6 +174,244 @@ function radarSvg(stats) {
 const abilityPanelState = { collapsed: false };
 
 /**
+ * @typedef {Object} RenderedCharacter
+ * @property {string | null} id Character currently mounted in the view.
+ * @property {string | null} yearKey Personal year currently mounted.
+ * @property {string} html Markup currently mounted.
+ * @property {boolean} visible Whether the tab was visible at that mount.
+ */
+
+/** @type {RenderedCharacter} */
+let lastRender = { id: null, yearKey: null, html: "", visible: false };
+
+/** Bumped on every render so a superseded exit continuation becomes a no-op. */
+let transitionToken = 0;
+
+/**
+ * @param {string | null} previousId
+ * @param {string} nextId
+ * @param {CharacterNode[]} nodes
+ * @returns {"next" | "prev" | "none"}
+ */
+function characterDirection(previousId, nextId, nodes) {
+    if (!previousId || previousId === nextId) return "none";
+    const previousIndex = nodes.findIndex((node) => node.id === previousId);
+    const nextIndex = nodes.findIndex((node) => node.id === nextId);
+    if (previousIndex < 0 || nextIndex < 0) return "none";
+    const forward = (nextIndex - previousIndex + nodes.length) % nodes.length;
+    return forward <= nodes.length / 2 ? "next" : "prev";
+}
+
+/**
+ * @param {string | null} previousKey
+ * @param {string | null} nextKey
+ * @returns {"newer" | "older"}
+ */
+function yearDirection(previousKey, nextKey) {
+    const previousYear = yearOfKey(previousKey);
+    const nextYear = yearOfKey(nextKey);
+    if (previousYear !== null && nextYear !== null && nextYear < previousYear) {
+        return "older";
+    }
+    return "newer";
+}
+
+/**
+ * Bind image fallbacks and sheet cropping on freshly mounted markup.
+ * @param {HTMLElement} view
+ */
+function bindCharacterView(view) {
+    view.querySelectorAll("img[data-image-url]").forEach((element) => {
+        const img = /** @type {HTMLImageElement} */ (element);
+        img.addEventListener(
+            "error",
+            () => {
+                const url = img.getAttribute("data-image-url") ?? "";
+                markImageFailed(url);
+                const ringItem = img.closest(".cv-ring__item");
+                if (ringItem) {
+                    // Swap just this roster avatar to its initial so missing
+                    // roster images never trigger a full re-render storm.
+                    const initial = document.createElement("span");
+                    initial.className = "cv-ring__initial";
+                    initial.setAttribute("aria-hidden", "true");
+                    initial.textContent =
+                        (ringItem.getAttribute("title") ?? "").trim().slice(0, 1) ||
+                        "？";
+                    img.replaceWith(initial);
+                    return;
+                }
+                renderCharacterView({ instant: true });
+            },
+            { once: true },
+        );
+    });
+    view.querySelectorAll(".cv-stage__art").forEach((element) => {
+        const img = /** @type {HTMLImageElement} */ (element);
+        const markSheet = () => {
+            if (img.naturalWidth > img.naturalHeight * 1.05) {
+                img.classList.add("cv-stage__art--sheet");
+                img.closest(".cv-stage__frame")?.classList.add(
+                    "cv-stage__frame--sheet",
+                );
+            }
+        };
+        if (img.complete && img.naturalWidth > 0) {
+            markSheet();
+        } else {
+            img.addEventListener("load", markSheet, { once: true });
+            // Some engines report complete before dimensions are decoded.
+            requestAnimationFrame(() => {
+                if (img.isConnected && img.complete && img.naturalWidth > 0) {
+                    markSheet();
+                }
+            });
+        }
+    });
+}
+
+/**
+ * Replace the view markup with the freshly computed page and restore scroll.
+ * @param {HTMLElement} view
+ * @param {string} html
+ * @param {string} nextId
+ */
+function mountCharacterHtml(view, html, nextId) {
+    const displayedId = lastRender.id;
+    const previousPanel = view.querySelector(".cv-panel");
+    const panelScroll =
+        previousPanel instanceof HTMLElement ? previousPanel.scrollTop : 0;
+    view.innerHTML = html;
+    bindCharacterView(view);
+    const ringActive = view.querySelector(".cv-ring__item.is-active");
+    if (ringActive instanceof HTMLElement) {
+        ringActive.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    const panel = view.querySelector(".cv-panel");
+    if (panel instanceof HTMLElement) {
+        panel.scrollTop = displayedId === nextId ? panelScroll : 0;
+    }
+    if (displayedId !== nextId) view.scrollTop = 0;
+}
+
+/**
+ * @typedef {Object} CharacterRenderRequest
+ * @property {string} html
+ * @property {string} id
+ * @property {string | null} yearKey
+ * @property {boolean} visible
+ * @property {boolean} instant
+ * @property {CharacterNode[]} nodes
+ */
+
+/**
+ * @param {HTMLElement} view
+ * @param {CharacterRenderRequest} request
+ * @param {"character" | "year"} mode
+ * @param {string} direction
+ */
+function startCharacterTransition(view, request, mode, direction) {
+    const token = ++transitionToken;
+    cancelCharacterMotion();
+    const swap = () => {
+        mountCharacterHtml(view, request.html, request.id);
+        lastRender = {
+            id: request.id,
+            yearKey: request.yearKey,
+            html: request.html,
+            visible: true,
+        };
+        playCharacterEnter(view, { mode, direction });
+    };
+    if (!view.querySelector(".cv-page")) {
+        swap();
+        return;
+    }
+    playCharacterExit(view, { mode, direction }).then(() => {
+        if (token !== transitionToken) return;
+        swap();
+    });
+}
+
+/**
+ * Swap markup directly or play an exit/enter transition depending on what
+ * changed since the last mount.
+ * @param {HTMLElement} view
+ * @param {CharacterRenderRequest} request
+ */
+function commitCharacterRender(view, request) {
+    const { html, id, yearKey, visible, instant, nodes } = request;
+    const previous = lastRender;
+    const sameHtml = previous.html === html && Boolean(view.firstElementChild);
+    const wasVisible = previous.visible && previous.id !== null;
+    /** @param {boolean} isVisible */
+    const record = (isVisible) => {
+        lastRender = { id, yearKey, html, visible: isVisible };
+    };
+
+    if (!visible || instant) {
+        transitionToken += 1;
+        cancelCharacterMotion();
+        if (!sameHtml) mountCharacterHtml(view, html, id);
+        view.querySelector("[data-cv-leaving]")?.removeAttribute(
+            "data-cv-leaving",
+        );
+        record(visible);
+        return;
+    }
+
+    if (!wasVisible) {
+        // Entering the tab: mount silently, then play the initial entrance.
+        transitionToken += 1;
+        cancelCharacterMotion();
+        if (!sameHtml) mountCharacterHtml(view, html, id);
+        view.querySelector("[data-cv-leaving]")?.removeAttribute(
+            "data-cv-leaving",
+        );
+        record(true);
+        playCharacterEnter(view, { mode: "initial", direction: "none" });
+        return;
+    }
+
+    if (sameHtml) {
+        // Same profile and same markup: just stop any in-flight transition
+        // (e.g. the visitor navigated back before an exit finished).
+        transitionToken += 1;
+        cancelCharacterMotion();
+        view.querySelector("[data-cv-leaving]")?.removeAttribute(
+            "data-cv-leaving",
+        );
+        record(true);
+        return;
+    }
+
+    if (previous.id !== id) {
+        startCharacterTransition(
+            view,
+            request,
+            "character",
+            characterDirection(previous.id, id, nodes),
+        );
+        return;
+    }
+    if (previous.yearKey !== yearKey) {
+        startCharacterTransition(
+            view,
+            request,
+            "year",
+            yearDirection(previous.yearKey, yearKey),
+        );
+        return;
+    }
+    // Same profile, new markup (edit-mode toggle or data edit): soft refresh.
+    transitionToken += 1;
+    cancelCharacterMotion();
+    mountCharacterHtml(view, html, id);
+    record(true);
+    playCharacterEnter(view, { mode: "refresh" });
+}
+
+/**
  * Stage bottom-right radar panel: collapsible chart with five score cells
  * underneath.
  * @param {CharacterStats | undefined} stats
@@ -195,21 +439,29 @@ function abilityPanelHtml(stats) {
         </section>`;
 }
 
-export function renderCharacterView() {
+/**
+ * @param {{ instant?: boolean }} [options] `instant` skips transitions (used
+ *     when repairing a failed image so the fallback swaps without a flash).
+ */
+export function renderCharacterView(options = {}) {
     const view = dom.characterView;
     const doc = state.doc;
     if (!doc) {
+        transitionToken += 1;
+        cancelCharacterMotion();
         view.innerHTML = "";
+        lastRender = { id: null, yearKey: null, html: "", visible: false };
         return;
     }
     const nodes = orderedCharacterNodes(doc);
     if (!nodes.length) {
-        view.innerHTML =
-            '<div class="cv-empty">尚未建立人物資料。</div>';
+        transitionToken += 1;
+        cancelCharacterMotion();
+        view.innerHTML = '<div class="cv-empty">尚未建立人物資料。</div>';
+        lastRender = { id: null, yearKey: null, html: "", visible: false };
         return;
     }
-    const panelScroll =
-        view.querySelector(".cv-panel")?.scrollTop ?? 0;
+    const visible = !view.hidden && state.activeView === "characters";
     const currentId =
         state.characterId &&
         nodes.some((node) => node.id === state.characterId)
@@ -369,7 +621,7 @@ export function renderCharacterView() {
         })
         .join("");
 
-    view.innerHTML = `<div class="cv-page" style="--cv-accent:${esc(accent)};--cv-accent-ink:${esc(inkOn(accent))}">
+    const html = `<div class="cv-page" style="--cv-accent:${esc(accent)};--cv-accent-ink:${esc(inkOn(accent))}">
       <section class="cv-panel" aria-label="${esc(rawNode.name)}的角色檔案">
         <header class="cv-panel__top">
           <p class="cv-eyebrow">CHARACTER FILE <span>· 角色檔案</span></p>
@@ -464,68 +716,15 @@ export function renderCharacterView() {
       </section>
     </div>`;
 
-    view.querySelectorAll("img[data-image-url]").forEach((element) => {
-        const img = /** @type {HTMLImageElement} */ (element);
-        img.addEventListener(
-            "error",
-            () => {
-                const url = img.getAttribute("data-image-url") ?? "";
-                markImageFailed(url);
-                const ringItem = img.closest(".cv-ring__item");
-                if (ringItem) {
-                    // Swap just this roster avatar to its initial so missing
-                    // roster images never trigger a full re-render storm.
-                    const initial = document.createElement("span");
-                    initial.className = "cv-ring__initial";
-                    initial.setAttribute("aria-hidden", "true");
-                    initial.textContent =
-                        (ringItem.getAttribute("title") ?? "").trim().slice(0, 1) ||
-                        "？";
-                    img.replaceWith(initial);
-                    return;
-                }
-                renderCharacterView();
-            },
-            { once: true },
-        );
+    commitCharacterRender(view, {
+        html,
+        id: rawNode.id,
+        yearKey: state.characterYearKey,
+        visible,
+        instant: Boolean(options.instant),
+        nodes,
     });
-    view.querySelectorAll(".cv-stage__art").forEach((element) => {
-        const img = /** @type {HTMLImageElement} */ (element);
-        const markSheet = () => {
-            if (img.naturalWidth > img.naturalHeight * 1.05) {
-                img.classList.add("cv-stage__art--sheet");
-                img.closest(".cv-stage__frame")?.classList.add(
-                    "cv-stage__frame--sheet",
-                );
-            }
-        };
-        if (img.complete && img.naturalWidth > 0) {
-            markSheet();
-        } else {
-            img.addEventListener("load", markSheet, { once: true });
-            // Some engines report complete before dimensions are decoded.
-            requestAnimationFrame(() => {
-                if (img.isConnected && img.complete && img.naturalWidth > 0) {
-                    markSheet();
-                }
-            });
-        }
-    });
-    const ringActive = view.querySelector(".cv-ring__item.is-active");
-    if (ringActive instanceof HTMLElement) {
-        ringActive.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
-    const panel = view.querySelector(".cv-panel");
-    if (panel instanceof HTMLElement) {
-        panel.scrollTop =
-            lastRenderedId.current === rawNode.id ? panelScroll : 0;
-    }
-    if (lastRenderedId.current !== rawNode.id) view.scrollTop = 0;
-    lastRenderedId.current = rawNode.id;
 }
-
-/** @type {{ current: string | null }} */
-const lastRenderedId = { current: null };
 
 export function initCharacterView() {
     dom.characterView.addEventListener("click", (event) => {
@@ -537,12 +736,12 @@ export function initCharacterView() {
             const panel = abilityToggle.closest(".cv-ability");
             abilityPanelState.collapsed = !abilityPanelState.collapsed;
             const collapsed = abilityPanelState.collapsed;
-            panel?.classList.toggle("is-collapsed", collapsed);
             abilityToggle.setAttribute("aria-expanded", String(!collapsed));
             abilityToggle.setAttribute(
                 "title",
                 collapsed ? "展開戰力數值" : "收合戰力數值",
             );
+            if (panel) animateAbilityPanel(panel, collapsed);
             return;
         }
         const yearButton = /** @type {HTMLElement | null} */ (
@@ -561,8 +760,5 @@ export function initCharacterView() {
         );
         if (!button?.dataset.characterId) return;
         setCharacter(button.dataset.characterId);
-        dom.characterView.scrollTop = 0;
-        const panel = dom.characterView.querySelector(".cv-panel");
-        if (panel instanceof HTMLElement) panel.scrollTop = 0;
     });
 }

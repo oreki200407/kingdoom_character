@@ -5920,7 +5920,6 @@ body.dark .cv-page {
   display: inline-flex;
   flex: none;
   color: var(--cv-on-stage-muted);
-  transition: transform 0.15s ease;
 }
 
 .cv-ability__chevron .icon {
@@ -5967,15 +5966,20 @@ body.dark .cv-page {
   stroke-width: 1;
 }
 
+/* Motion scales the radar from its centre (cx 150, cy 144 in the viewBox). */
 .cv-radar__area {
   fill: color-mix(in srgb, var(--cv-accent) 34%, transparent);
   stroke: var(--cv-accent-strong);
   stroke-width: 2;
   stroke-linejoin: round;
+  transform-box: view-box;
+  transform-origin: 150px 144px;
 }
 
 .cv-radar__dot {
   fill: var(--cv-accent-strong);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .cv-radar__label {
@@ -6184,7 +6188,6 @@ body.dark .cv-page {
   object-fit: contain;
   object-position: center bottom;
   filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.5));
-  animation: cv-art-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Legacy three-view sheets: show only the front view, scaled to full height. */
@@ -6198,7 +6201,6 @@ body.dark .cv-page {
   max-height: none;
   object-fit: unset;
   transform: translateX(-23%);
-  animation: cv-art-sheet-in 0.35s ease;
 }
 
 .cv-stage__art--dead {
@@ -6419,24 +6421,9 @@ body.dark .cv-page {
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes cv-art-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes cv-art-sheet-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* Page transitions are driven by js/views/character-motion.js. */
+.cv-page[data-cv-leaving] {
+  pointer-events: none;
 }
 
 /* ---- Responsive ---- */
@@ -6642,16 +6629,10 @@ body.dark .cv-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cv-stage__art,
-  .cv-stage__art--sheet {
-    animation: none;
-  }
-
   .cv-ring__item,
   .cv-ring__nav,
   .cv-pager,
-  .cv-years__tab,
-  .cv-ability__chevron {
+  .cv-years__tab {
     transition: none;
   }
 }
