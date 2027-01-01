@@ -5596,7 +5596,7 @@ body.dark .cv-page {
   background-image: radial-gradient(var(--cv-paper-dot) 1px, transparent 1.2px);
   background-size: 14px 14px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(128, 128, 128, 0.45) transparent;
+  scrollbar-color: rgba(128, 128, 128, 0.28) transparent;
   -webkit-user-select: text;
   user-select: text;
 }
@@ -5605,13 +5605,17 @@ body.dark .cv-page {
   width: 5px;
 }
 
+.cv-panel::-webkit-scrollbar-button {
+  display: none;
+}
+
 .cv-panel::-webkit-scrollbar-track {
   background: transparent;
 }
 
 .cv-panel::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(128, 128, 128, 0.45);
+  background: rgba(128, 128, 128, 0.28);
 }
 
 /* ---- Personal year switcher (A boxed style) ---- */
