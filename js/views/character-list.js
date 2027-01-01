@@ -22,6 +22,8 @@ import {
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").CharacterStats} CharacterStats */
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
+/** @typedef {import("../core/types.js").StoryYear} StoryYear */
 
 /** @param {number} value */
 function pad2(value) {
@@ -77,6 +79,45 @@ function nearestYear(years, reference) {
         }
     }
     return best;
+}
+
+/**
+ * Global year whose edge periods/change points best represent a story year:
+ * the exact matching global year, otherwise the closest one.
+ * @param {StoryYear[]} years
+ * @param {{ year: number }} target
+ * @returns {StoryYear | undefined}
+ */
+function nearestGlobalYear(years, target) {
+    let best = years[0];
+    for (const year of years) {
+        if (
+            Math.abs(year.year - target.year) <
+            Math.abs(best.year - target.year)
+        ) {
+            best = year;
+        }
+    }
+    return best;
+}
+
+/**
+ * Relation edges of `node` visible at the character's active story year.
+ * Edge periods and label/type change points are evaluated against the closest
+ * global year, so the character file follows the same relation rules as the
+ * graph without duplicating the graph's relation list layout.
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ * @param {{ era: string, year: number }} activeYear
+ * @returns {RelationEdge[]}
+ */
+function relationsAtYear(doc, node, activeYear) {
+    const years = doc.years ?? [];
+    const context =
+        model.globalYearOf(doc, activeYear) ??
+        nearestGlobalYear(years, activeYear);
+    if (!context?.id) return model.relatedEdges(doc, node.id);
+    return model.relatedEdges(model.viewDocument(doc, context.id), node.id);
 }
 
 /**
@@ -583,6 +624,53 @@ export function renderCharacterView(options = {}) {
     const habitsBlock = habits.length
         ? `<ul class="cv-habits">${habits.map((habit) => `<li>${esc(habit)}</li>`).join("")}</ul>`
         : '<p class="cv-empty-line">尚未記錄習慣。</p>';
+    const relationEdges = showsCharacter
+        ? relationsAtYear(doc, rawNode, activeYear)
+        : [];
+    const relationItems = relationEdges
+        .map((edge) => {
+            const outgoing = edge.from === rawNode.id;
+            const otherId = outgoing ? edge.to : edge.from;
+            const otherRaw = doc.nodes.find((item) => item.id === otherId);
+            if (!otherRaw) return "";
+            const otherResolved = model.resolveNodeAtYear(
+                otherRaw,
+                activeYear,
+                activeYear,
+            );
+            const otherShown = otherResolved.node;
+            const otherAvatar =
+                otherShown.image && !hasImageFailed(otherShown.image)
+                    ? otherShown.image
+                    : "";
+            const otherIsDead = otherResolved.status === "dead";
+            const arrowIcon = edge.both
+                ? "swap_horiz"
+                : outgoing
+                  ? "arrow_forward"
+                  : "arrow_back";
+            const relationColor = doc.relationColors[edge.type];
+            const avatar = otherAvatar
+                ? `<img class="cv-relations__img${otherIsDead ? " cv-relations__img--dead" : ""}" data-image-url="${esc(otherAvatar)}" src="${esc(imageSrc(otherAvatar))}" alt="">`
+                : `<span class="cv-relations__initial" aria-hidden="true">${esc(otherRaw.name.trim().slice(0, 1) || "？")}</span>`;
+            return `<li class="cv-relations__item">
+              <button class="cv-relations__avatar" type="button" data-character-id="${esc(otherRaw.id)}" aria-label="前往${esc(otherRaw.name)}的角色檔案" title="前往${esc(otherRaw.name)}的角色檔案">${avatar}</button>
+              <span class="cv-relations__name">${esc(otherRaw.name)}</span>
+              <span class="cv-relations__relation">
+                <span class="cv-relations__arrow"${relationColor ? ` style="color:${esc(relationColor)}"` : ""}>${icon(arrowIcon)}</span>
+                <span class="cv-relations__label" title="${esc(edge.label)}">${esc(edge.label)}</span>
+              </span>
+            </li>`;
+        })
+        .filter(Boolean);
+    const relationsBlock = `<section class="cv-block cv-relations" aria-label="關聯人物">
+          <h3 class="cv-section-label">關聯人物 · RELATIONS <span class="cv-count">${relationItems.length}</span></h3>
+          ${
+              relationItems.length
+                  ? `<ul class="cv-relations__list">${relationItems.join("")}</ul>`
+                  : '<p class="cv-empty-line">此年份沒有可顯示的關係。</p>'
+          }
+        </section>`;
     const prev = nodes[(index - 1 + nodes.length) % nodes.length];
     const next = nodes[(index + 1) % nodes.length];
     const yearTabs = personalYears
@@ -657,6 +745,7 @@ export function renderCharacterView(options = {}) {
           <h3 class="cv-section-label">習慣 · HABITS</h3>
           ${habitsBlock}
         </section>
+        ${relationsBlock}
         <footer class="cv-panel__footer">
           <div class="cv-pager-group">
             <button class="cv-pager" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("arrow_back")}</button>

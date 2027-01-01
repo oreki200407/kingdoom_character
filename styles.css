@@ -988,6 +988,51 @@ body.dark .race-swatch {
   overflow-wrap: anywhere;
 }
 
+.profile-card__file-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.profile-card__file-btn .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.profile-card__file-btn .icon:last-child {
+  margin-left: auto;
+}
+
+.profile-card__file-btn:hover,
+.profile-card__file-btn:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--panel-2);
+  color: var(--accent);
+}
+
+.profile-card__file-btn:hover .icon,
+.profile-card__file-btn:focus-visible .icon {
+  color: var(--accent);
+}
+
 .profile-card__section {
   margin-top: 16px;
   padding-top: 14px;
@@ -6017,6 +6062,119 @@ body.dark .cv-page {
   width: 10px;
   height: 1px;
   background: var(--cv-accent-strong);
+}
+
+/* Character file relations: editorial rows distinct from the graph card's
+   link list. */
+.cv-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(90, 96, 104, 0.62);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cv-relations__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.cv-relations__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 10px 6px 7px;
+  border: 1px solid var(--cv-rule);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+
+.cv-relations__avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--cv-rule);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--cv-accent-strong);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cv-relations__avatar:hover,
+.cv-relations__avatar:focus-visible {
+  border-color: var(--cv-accent-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cv-accent) 24%, transparent);
+}
+
+.cv-relations__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cv-relations__img--dead {
+  filter: grayscale(1);
+}
+
+.cv-relations__initial {
+  font-family: var(--cv-serif);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.cv-relations__name {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.cv-relations__relation {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.cv-relations__arrow {
+  display: inline-flex;
+  flex: none;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.cv-relations__label {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cv-panel__footer {

@@ -12,7 +12,7 @@ import { icon } from "../core/icons.js";
 import { hasImageFailed, imageSrc, markImageFailed } from "../core/images.js";
 import * as model from "../data/model.js";
 import { state, viewYearId } from "../core/state.js";
-import { selectNode, setCardYear } from "../data/store.js";
+import { selectNode, setActiveView, setCardYear } from "../data/store.js";
 
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").CharacterStatus} CharacterStatus */
@@ -339,6 +339,7 @@ export function renderProfileCard() {
       </div>
     </div>
     <div class="profile-card__desc">${esc(intro || "目前尚未填寫人物介紹。")}</div>
+    <button class="profile-card__file-btn" type="button" data-profile-action="open-character" title="前往角色檔案">${icon("menu_book")}<span>查看角色檔案</span>${icon("arrow_forward")}</button>
     <section class="profile-card__section">
       ${relationsHead}
       <div class="profile-card__relations" id="profile-relations-list"${relationsExpanded ? "" : " hidden"}>${relationHtml}</div>
@@ -384,6 +385,22 @@ dom.profileCard.addEventListener("click", (event) => {
         const avatar = profile.node.image ?? "";
         if (!avatar) return;
         openImagePreview({ avatar }, "avatar");
+        return;
+    }
+    if (action === "open-character") {
+        const rawNode = doc.nodes.find(
+            (item) => item.id === state.selectedId,
+        );
+        const cardYearId = cardYearIdFor(doc);
+        if (!rawNode || !cardYearId) return;
+        const profile = cardProfileFor(doc, rawNode, cardYearId);
+        const targetYear =
+            profile.customYear ?? model.activeYearOf(doc, cardYearId);
+        if (targetYear) {
+            state.characterYearKey = model.yearKeyOf(targetYear);
+        }
+        state.characterId = rawNode.id;
+        setActiveView("characters");
         return;
     }
     if (action === "toggle-relations") {
