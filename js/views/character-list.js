@@ -720,9 +720,9 @@ export function renderCharacterView(options = {}) {
                 <span class="cv-relations__chevron" aria-hidden="true">${icon("expand_more")}</span>
               </button>
             </h3>
-            ${relationFilter}
           </div>
           <div class="cv-relations__body" id="cv-relations-list"${relationsCollapsed ? " hidden" : ""}>
+            ${relationFilter ? `<div class="cv-relations__toolbar">${relationFilter}</div>` : ""}
             ${
                 filteredRelations.length
                     ? `<ul class="cv-relations__list">${relationItems}</ul>`

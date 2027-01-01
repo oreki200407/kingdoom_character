@@ -6140,6 +6140,12 @@ body.dark .cv-page {
   transform: none;
 }
 
+.cv-relations__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
 .cv-relations__filter {
   margin-left: auto;
   max-width: 55%;
