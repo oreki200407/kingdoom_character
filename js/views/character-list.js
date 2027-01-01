@@ -22,6 +22,9 @@ import {
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").CharacterStats} CharacterStats */
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
+/** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
+/** @typedef {import("../core/types.js").StoryYear} StoryYear */
+/** @typedef {import("../core/icons.js").IconName} IconName */
 
 /** @param {number} value */
 function pad2(value) {
@@ -77,6 +80,45 @@ function nearestYear(years, reference) {
         }
     }
     return best;
+}
+
+/**
+ * Global year whose edge periods/change points best represent a story year:
+ * the exact matching global year, otherwise the closest one.
+ * @param {StoryYear[]} years
+ * @param {{ year: number }} target
+ * @returns {StoryYear | undefined}
+ */
+function nearestGlobalYear(years, target) {
+    let best = years[0];
+    for (const year of years) {
+        if (
+            Math.abs(year.year - target.year) <
+            Math.abs(best.year - target.year)
+        ) {
+            best = year;
+        }
+    }
+    return best;
+}
+
+/**
+ * Relation edges of `node` visible at the character's active story year.
+ * Edge periods and label/type change points are evaluated against the closest
+ * global year, so the character file follows the same relation rules as the
+ * graph without duplicating the graph's relation list layout.
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ * @param {{ era: string, year: number }} activeYear
+ * @returns {RelationEdge[]}
+ */
+function relationsAtYear(doc, node, activeYear) {
+    const years = doc.years ?? [];
+    const context =
+        model.globalYearOf(doc, activeYear) ??
+        nearestGlobalYear(years, activeYear);
+    if (!context?.id) return model.relatedEdges(doc, node.id);
+    return model.relatedEdges(model.viewDocument(doc, context.id), node.id);
 }
 
 /**
@@ -172,6 +214,9 @@ function radarSvg(stats) {
 
 /** Collapsed state of the stage ability panel, kept across re-renders. */
 const abilityPanelState = { collapsed: false };
+
+/** Collapsed state and faction filter of the character file relations block. */
+const relationsPanelState = { collapsed: true, faction: "" };
 
 /**
  * @typedef {Object} RenderedCharacter
@@ -583,6 +628,124 @@ export function renderCharacterView(options = {}) {
     const habitsBlock = habits.length
         ? `<ul class="cv-habits">${habits.map((habit) => `<li>${esc(habit)}</li>`).join("")}</ul>`
         : '<p class="cv-empty-line">尚未記錄習慣。</p>';
+    const relationEdges = showsCharacter
+        ? relationsAtYear(doc, rawNode, activeYear)
+        : [];
+    /** @type {{ id: string, name: string, factionId: string, avatar: string, arrowIcon: IconName, color: string, label: string }[]} */
+    const relationEntries = [];
+    for (const edge of relationEdges) {
+        const outgoing = edge.from === rawNode.id;
+        const otherId = outgoing ? edge.to : edge.from;
+        const otherRaw = doc.nodes.find((item) => item.id === otherId);
+        if (!otherRaw) continue;
+        const otherResolved = model.resolveNodeAtYear(
+            otherRaw,
+            activeYear,
+            activeYear,
+        );
+        const otherShown = otherResolved.node;
+        const otherAvatar =
+            otherShown.image && !hasImageFailed(otherShown.image)
+                ? otherShown.image
+                : "";
+        const otherIsDead = otherResolved.status === "dead";
+        /** @type {IconName} */
+        const arrowIcon = edge.both
+            ? "swap_horiz"
+            : outgoing
+              ? "arrow_forward"
+              : "arrow_back";
+        const avatar = otherAvatar
+            ? `<img class="cv-relations__img${otherIsDead ? " cv-relations__img--dead" : ""}" data-image-url="${esc(otherAvatar)}" src="${esc(imageSrc(otherAvatar))}" alt="">`
+            : `<span class="cv-relations__initial" aria-hidden="true">${esc(otherRaw.name.trim().slice(0, 1) || "？")}</span>`;
+        relationEntries.push({
+            id: otherRaw.id,
+            name: otherRaw.name,
+            factionId: otherShown.faction || "",
+            avatar,
+            arrowIcon,
+            color: doc.relationColors[edge.type] ?? "",
+            label: edge.label,
+        });
+    }
+    const relationFactionIds = new Set(
+        relationEntries.map((entry) => entry.factionId).filter(Boolean),
+    );
+    const relationFactions = doc.factions.filter((faction) =>
+        relationFactionIds.has(faction.id),
+    );
+    if (
+        relationsPanelState.faction &&
+        !relationFactionIds.has(relationsPanelState.faction)
+    ) {
+        relationsPanelState.faction = "";
+    }
+    const activeRelationFaction = relationsPanelState.faction;
+    const filteredRelations = activeRelationFaction
+        ? relationEntries.filter(
+              (entry) => entry.factionId === activeRelationFaction,
+          )
+        : relationEntries;
+    const relationItems = filteredRelations
+        .map(
+            (entry) => `<li class="cv-relations__item">
+              <button class="cv-relations__avatar" type="button" data-character-id="${esc(entry.id)}" aria-label="前往${esc(entry.name)}的角色檔案" title="前往${esc(entry.name)}的角色檔案">${entry.avatar}</button>
+              <span class="cv-relations__name">${esc(entry.name)}</span>
+              <span class="cv-relations__relation">
+                <span class="cv-relations__arrow"${entry.color ? ` style="color:${esc(entry.color)}"` : ""}>${icon(entry.arrowIcon)}</span>
+                <span class="cv-relations__label" title="${esc(entry.label)}">${esc(entry.label)}</span>
+              </span>
+            </li>`,
+        )
+        .join("");
+    const relationsCollapsed = relationsPanelState.collapsed;
+    const activeFactionName =
+        relationFactions.find(
+            (faction) => faction.id === activeRelationFaction,
+        )?.name ?? "全部陣營";
+    const factionOptions = [
+        { id: "", name: "全部陣營" },
+        ...relationFactions.map((faction) => ({
+            id: faction.id,
+            name: faction.name,
+        })),
+    ];
+    const relationFilter =
+        !relationsCollapsed && relationFactions.length > 1
+            ? `<div class="cv-relations__filter-wrap">
+                <button class="cv-relations__filter-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="cv-relations-filter-menu" aria-label="依陣營篩選關聯人物：${esc(activeFactionName)}" title="依陣營篩選" data-relations-filter-trigger>
+                  <span>${esc(activeFactionName)}</span>
+                  <span class="cv-relations__filter-caret" aria-hidden="true">${icon("arrow_drop_down")}</span>
+                </button>
+                <div class="cv-relations__filter-menu" id="cv-relations-filter-menu" role="listbox" aria-label="依陣營篩選" hidden>
+                  ${factionOptions
+                      .map((option) => {
+                          const active = option.id === activeRelationFaction;
+                          return `<button class="cv-relations__filter-option${active ? " active" : ""}" type="button" role="option" aria-selected="${active}" data-relations-filter-option data-faction-id="${esc(option.id)}">${esc(option.name)}</button>`;
+                      })
+                      .join("")}
+                </div>
+              </div>`
+            : "";
+    const relationsBlock = `<section class="cv-block cv-relations" aria-label="關聯人物">
+          <div class="cv-relations__head">
+            <h3 class="cv-section-label cv-relations__title">
+              <button class="cv-relations__toggle" type="button" data-relations-toggle aria-expanded="${!relationsCollapsed}" aria-controls="cv-relations-list" title="${relationsCollapsed ? "展開關聯人物" : "收合關聯人物"}">
+                <span>關聯人物 · RELATIONS</span>
+                <span class="cv-count">${filteredRelations.length}</span>
+                <span class="cv-relations__chevron" aria-hidden="true">${icon("expand_more")}</span>
+              </button>
+            </h3>
+            ${relationFilter}
+          </div>
+          <div class="cv-relations__body" id="cv-relations-list"${relationsCollapsed ? " hidden" : ""}>
+            ${
+                filteredRelations.length
+                    ? `<ul class="cv-relations__list">${relationItems}</ul>`
+                    : '<p class="cv-empty-line">此年份沒有可顯示的關係。</p>'
+            }
+          </div>
+        </section>`;
     const prev = nodes[(index - 1 + nodes.length) % nodes.length];
     const next = nodes[(index + 1) % nodes.length];
     const yearTabs = personalYears
@@ -657,6 +820,7 @@ export function renderCharacterView(options = {}) {
           <h3 class="cv-section-label">習慣 · HABITS</h3>
           ${habitsBlock}
         </section>
+        ${relationsBlock}
         <footer class="cv-panel__footer">
           <div class="cv-pager-group">
             <button class="cv-pager" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("arrow_back")}</button>
@@ -726,9 +890,55 @@ export function renderCharacterView(options = {}) {
     });
 }
 
+/** @returns {HTMLElement | null} */
+function relationsFilterMenu() {
+    const menu = dom.characterView.querySelector(
+        ".cv-relations__filter-menu",
+    );
+    return menu instanceof HTMLElement ? menu : null;
+}
+
+/**
+ * @param {boolean} open
+ * @param {boolean} [focusActive]
+ */
+function setRelationsFilterMenuOpen(open, focusActive = false) {
+    const menu = relationsFilterMenu();
+    const trigger = dom.characterView.querySelector(
+        "[data-relations-filter-trigger]",
+    );
+    if (!menu || !(trigger instanceof HTMLElement)) return;
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+    if (open && focusActive) {
+        const active = menu.querySelector(
+            ".cv-relations__filter-option.active",
+        );
+        if (active instanceof HTMLElement) {
+            active.focus({ preventScroll: true });
+        }
+    }
+}
+
 export function initCharacterView() {
     dom.characterView.addEventListener("click", (event) => {
         if (!(event.target instanceof Element)) return;
+        const filterTrigger = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-relations-filter-trigger]")
+        );
+        if (filterTrigger) {
+            const menu = relationsFilterMenu();
+            if (menu) setRelationsFilterMenuOpen(menu.hidden === true);
+            return;
+        }
+        const filterOption = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-relations-filter-option]")
+        );
+        if (filterOption) {
+            relationsPanelState.faction = filterOption.dataset.factionId ?? "";
+            renderCharacterView({ instant: true });
+            return;
+        }
         const abilityToggle = /** @type {HTMLElement | null} */ (
             event.target.closest("[data-ability-toggle]")
         );
@@ -742,6 +952,14 @@ export function initCharacterView() {
                 collapsed ? "展開戰力數值" : "收合戰力數值",
             );
             if (panel) animateAbilityPanel(panel, collapsed);
+            return;
+        }
+        const relationsToggle = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-relations-toggle]")
+        );
+        if (relationsToggle) {
+            relationsPanelState.collapsed = !relationsPanelState.collapsed;
+            renderCharacterView({ instant: true });
             return;
         }
         const yearButton = /** @type {HTMLElement | null} */ (
@@ -760,5 +978,68 @@ export function initCharacterView() {
         );
         if (!button?.dataset.characterId) return;
         setCharacter(button.dataset.characterId);
+    });
+    dom.characterView.addEventListener("keydown", (event) => {
+        if (!(event.target instanceof Element)) return;
+        const menu = relationsFilterMenu();
+        if (!menu) return;
+        const trigger = dom.characterView.querySelector(
+            "[data-relations-filter-trigger]",
+        );
+        if (event.key === "Escape" && !menu.hidden) {
+            event.preventDefault();
+            event.stopPropagation();
+            setRelationsFilterMenuOpen(false);
+            if (trigger instanceof HTMLElement) trigger.focus();
+            return;
+        }
+        if (event.target === trigger) {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                setRelationsFilterMenuOpen(true, true);
+            }
+            return;
+        }
+        if (
+            !(event.target instanceof HTMLElement) ||
+            !event.target.matches("[data-relations-filter-option]") ||
+            !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+        ) {
+            return;
+        }
+        const options = Array.from(
+            menu.querySelectorAll("[data-relations-filter-option]"),
+        ).filter((item) => item instanceof HTMLElement);
+        if (!options.length) return;
+        const currentIndex = options.indexOf(event.target);
+        let nextIndex = currentIndex < 0 ? 0 : currentIndex;
+        if (event.key === "ArrowDown") {
+            nextIndex = (nextIndex + 1) % options.length;
+        } else if (event.key === "ArrowUp") {
+            nextIndex = (nextIndex - 1 + options.length) % options.length;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else {
+            nextIndex = options.length - 1;
+        }
+        event.preventDefault();
+        options[nextIndex].focus({ preventScroll: true });
+    });
+    dom.characterView.addEventListener("focusout", (event) => {
+        const menu = relationsFilterMenu();
+        if (!menu || menu.hidden) return;
+        const wrap = menu.closest(".cv-relations__filter-wrap");
+        const next = event.relatedTarget;
+        if (next instanceof Node && wrap?.contains(next)) return;
+        setRelationsFilterMenuOpen(false);
+    });
+    document.addEventListener("pointerdown", (event) => {
+        const menu = relationsFilterMenu();
+        if (!menu || menu.hidden) return;
+        const wrap = menu.closest(".cv-relations__filter-wrap");
+        if (event.target instanceof Node && wrap?.contains(event.target)) {
+            return;
+        }
+        setRelationsFilterMenuOpen(false);
     });
 }
