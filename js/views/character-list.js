@@ -24,6 +24,7 @@ import {
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
 /** @typedef {import("../core/types.js").StoryYear} StoryYear */
+/** @typedef {import("../core/icons.js").IconName} IconName */
 
 /** @param {number} value */
 function pad2(value) {
@@ -213,6 +214,9 @@ function radarSvg(stats) {
 
 /** Collapsed state of the stage ability panel, kept across re-renders. */
 const abilityPanelState = { collapsed: false };
+
+/** Collapsed state and faction filter of the character file relations block. */
+const relationsPanelState = { collapsed: true, faction: "" };
 
 /**
  * @typedef {Object} RenderedCharacter
@@ -627,49 +631,104 @@ export function renderCharacterView(options = {}) {
     const relationEdges = showsCharacter
         ? relationsAtYear(doc, rawNode, activeYear)
         : [];
-    const relationItems = relationEdges
-        .map((edge) => {
-            const outgoing = edge.from === rawNode.id;
-            const otherId = outgoing ? edge.to : edge.from;
-            const otherRaw = doc.nodes.find((item) => item.id === otherId);
-            if (!otherRaw) return "";
-            const otherResolved = model.resolveNodeAtYear(
-                otherRaw,
-                activeYear,
-                activeYear,
-            );
-            const otherShown = otherResolved.node;
-            const otherAvatar =
-                otherShown.image && !hasImageFailed(otherShown.image)
-                    ? otherShown.image
-                    : "";
-            const otherIsDead = otherResolved.status === "dead";
-            const arrowIcon = edge.both
-                ? "swap_horiz"
-                : outgoing
-                  ? "arrow_forward"
-                  : "arrow_back";
-            const relationColor = doc.relationColors[edge.type];
-            const avatar = otherAvatar
-                ? `<img class="cv-relations__img${otherIsDead ? " cv-relations__img--dead" : ""}" data-image-url="${esc(otherAvatar)}" src="${esc(imageSrc(otherAvatar))}" alt="">`
-                : `<span class="cv-relations__initial" aria-hidden="true">${esc(otherRaw.name.trim().slice(0, 1) || "？")}</span>`;
-            return `<li class="cv-relations__item">
-              <button class="cv-relations__avatar" type="button" data-character-id="${esc(otherRaw.id)}" aria-label="前往${esc(otherRaw.name)}的角色檔案" title="前往${esc(otherRaw.name)}的角色檔案">${avatar}</button>
-              <span class="cv-relations__name">${esc(otherRaw.name)}</span>
+    /** @type {{ id: string, name: string, factionId: string, avatar: string, arrowIcon: IconName, color: string, label: string }[]} */
+    const relationEntries = [];
+    for (const edge of relationEdges) {
+        const outgoing = edge.from === rawNode.id;
+        const otherId = outgoing ? edge.to : edge.from;
+        const otherRaw = doc.nodes.find((item) => item.id === otherId);
+        if (!otherRaw) continue;
+        const otherResolved = model.resolveNodeAtYear(
+            otherRaw,
+            activeYear,
+            activeYear,
+        );
+        const otherShown = otherResolved.node;
+        const otherAvatar =
+            otherShown.image && !hasImageFailed(otherShown.image)
+                ? otherShown.image
+                : "";
+        const otherIsDead = otherResolved.status === "dead";
+        /** @type {IconName} */
+        const arrowIcon = edge.both
+            ? "swap_horiz"
+            : outgoing
+              ? "arrow_forward"
+              : "arrow_back";
+        const avatar = otherAvatar
+            ? `<img class="cv-relations__img${otherIsDead ? " cv-relations__img--dead" : ""}" data-image-url="${esc(otherAvatar)}" src="${esc(imageSrc(otherAvatar))}" alt="">`
+            : `<span class="cv-relations__initial" aria-hidden="true">${esc(otherRaw.name.trim().slice(0, 1) || "？")}</span>`;
+        relationEntries.push({
+            id: otherRaw.id,
+            name: otherRaw.name,
+            factionId: otherShown.faction || "",
+            avatar,
+            arrowIcon,
+            color: doc.relationColors[edge.type] ?? "",
+            label: edge.label,
+        });
+    }
+    const relationFactionIds = new Set(
+        relationEntries.map((entry) => entry.factionId).filter(Boolean),
+    );
+    const relationFactions = doc.factions.filter((faction) =>
+        relationFactionIds.has(faction.id),
+    );
+    if (
+        relationsPanelState.faction &&
+        !relationFactionIds.has(relationsPanelState.faction)
+    ) {
+        relationsPanelState.faction = "";
+    }
+    const activeRelationFaction = relationsPanelState.faction;
+    const filteredRelations = activeRelationFaction
+        ? relationEntries.filter(
+              (entry) => entry.factionId === activeRelationFaction,
+          )
+        : relationEntries;
+    const relationItems = filteredRelations
+        .map(
+            (entry) => `<li class="cv-relations__item">
+              <button class="cv-relations__avatar" type="button" data-character-id="${esc(entry.id)}" aria-label="前往${esc(entry.name)}的角色檔案" title="前往${esc(entry.name)}的角色檔案">${entry.avatar}</button>
+              <span class="cv-relations__name">${esc(entry.name)}</span>
               <span class="cv-relations__relation">
-                <span class="cv-relations__arrow"${relationColor ? ` style="color:${esc(relationColor)}"` : ""}>${icon(arrowIcon)}</span>
-                <span class="cv-relations__label" title="${esc(edge.label)}">${esc(edge.label)}</span>
+                <span class="cv-relations__arrow"${entry.color ? ` style="color:${esc(entry.color)}"` : ""}>${icon(entry.arrowIcon)}</span>
+                <span class="cv-relations__label" title="${esc(entry.label)}">${esc(entry.label)}</span>
               </span>
-            </li>`;
-        })
-        .filter(Boolean);
+            </li>`,
+        )
+        .join("");
+    const relationFilter =
+        relationFactions.length > 1
+            ? `<select class="cv-relations__filter" data-relations-filter aria-label="依陣營篩選關聯人物" title="依陣營篩選">
+                <option value=""${activeRelationFaction === "" ? " selected" : ""}>全部陣營</option>
+                ${relationFactions
+                    .map(
+                        (faction) =>
+                            `<option value="${esc(faction.id)}"${activeRelationFaction === faction.id ? " selected" : ""}>${esc(faction.name)}</option>`,
+                    )
+                    .join("")}
+              </select>`
+            : "";
+    const relationsCollapsed = relationsPanelState.collapsed;
     const relationsBlock = `<section class="cv-block cv-relations" aria-label="關聯人物">
-          <h3 class="cv-section-label">關聯人物 · RELATIONS <span class="cv-count">${relationItems.length}</span></h3>
-          ${
-              relationItems.length
-                  ? `<ul class="cv-relations__list">${relationItems.join("")}</ul>`
-                  : '<p class="cv-empty-line">此年份沒有可顯示的關係。</p>'
-          }
+          <div class="cv-relations__head">
+            <h3 class="cv-section-label cv-relations__title">
+              <button class="cv-relations__toggle" type="button" data-relations-toggle aria-expanded="${!relationsCollapsed}" aria-controls="cv-relations-list" title="${relationsCollapsed ? "展開關聯人物" : "收合關聯人物"}">
+                <span>關聯人物 · RELATIONS</span>
+                <span class="cv-count">${filteredRelations.length}</span>
+                <span class="cv-relations__chevron" aria-hidden="true">${icon("expand_more")}</span>
+              </button>
+            </h3>
+            ${relationFilter}
+          </div>
+          <div class="cv-relations__body" id="cv-relations-list"${relationsCollapsed ? " hidden" : ""}>
+            ${
+                filteredRelations.length
+                    ? `<ul class="cv-relations__list">${relationItems}</ul>`
+                    : '<p class="cv-empty-line">此年份沒有可顯示的關係。</p>'
+            }
+          </div>
         </section>`;
     const prev = nodes[(index - 1 + nodes.length) % nodes.length];
     const next = nodes[(index + 1) % nodes.length];
@@ -833,6 +892,21 @@ export function initCharacterView() {
             if (panel) animateAbilityPanel(panel, collapsed);
             return;
         }
+        const relationsToggle = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-relations-toggle]")
+        );
+        if (relationsToggle) {
+            relationsPanelState.collapsed = !relationsPanelState.collapsed;
+            const collapsed = relationsPanelState.collapsed;
+            relationsToggle.setAttribute("aria-expanded", String(!collapsed));
+            relationsToggle.setAttribute(
+                "title",
+                collapsed ? "展開關聯人物" : "收合關聯人物",
+            );
+            const body = dom.characterView.querySelector("#cv-relations-list");
+            if (body instanceof HTMLElement) body.hidden = collapsed;
+            return;
+        }
         const yearButton = /** @type {HTMLElement | null} */ (
             event.target.closest("[data-character-year]")
         );
@@ -849,5 +923,12 @@ export function initCharacterView() {
         );
         if (!button?.dataset.characterId) return;
         setCharacter(button.dataset.characterId);
+    });
+    dom.characterView.addEventListener("change", (event) => {
+        if (!(event.target instanceof Element)) return;
+        if (!event.target.matches("[data-relations-filter]")) return;
+        const select = /** @type {HTMLSelectElement} */ (event.target);
+        relationsPanelState.faction = select.value;
+        renderCharacterView({ instant: true });
     });
 }
