@@ -6149,23 +6149,29 @@ body.dark .cv-page {
 .cv-relations__filter {
   margin-left: auto;
   max-width: 55%;
-  height: 26px;
-  padding: 0 6px 0 8px;
-  border: 1px solid var(--cv-rule);
-  border-radius: 2px;
-  background: var(--panel);
-  color: var(--ink-soft);
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--input-bg);
+  color: var(--ink);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.5;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease,
+    background-color 0.15s ease;
 }
 
-.cv-relations__filter:hover,
-.cv-relations__filter:focus-visible {
-  border-color: var(--cv-accent-strong);
-  color: var(--ink);
+.cv-relations__filter:hover {
+  border-color: var(--line-strong);
+}
+
+.cv-relations__filter:focus {
+  border-color: var(--focus-border);
+  background: var(--input-bg-focus);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .cv-relations__list {
