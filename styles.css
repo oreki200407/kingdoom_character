@@ -6085,22 +6085,24 @@ body.dark .cv-page {
 
 .cv-relations__list {
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
 }
 
 .cv-relations__item {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: 6px 10px;
-  padding: 6px 10px 6px 7px;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 8px 10px;
   border: 1px solid var(--cv-rule);
   border-radius: 2px;
   background: color-mix(in srgb, var(--panel) 55%, transparent);
+  text-align: center;
 }
 
 .cv-relations__avatar {
@@ -6108,12 +6110,12 @@ body.dark .cv-page {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 52px;
+  height: 52px;
   padding: 0;
   overflow: hidden;
-  border: 1.5px solid var(--cv-rule);
-  border-radius: 2px;
+  border: 2px solid color-mix(in srgb, var(--cv-accent) 55%, transparent);
+  border-radius: 50%;
   background: var(--panel);
   color: var(--cv-accent-strong);
   cursor: pointer;
@@ -6123,7 +6125,7 @@ body.dark .cv-page {
 .cv-relations__avatar:hover,
 .cv-relations__avatar:focus-visible {
   border-color: var(--cv-accent-strong);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cv-accent) 24%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cv-accent) 24%, transparent);
 }
 
 .cv-relations__img {
@@ -6139,14 +6141,14 @@ body.dark .cv-page {
 
 .cv-relations__initial {
   font-family: var(--cv-serif);
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 900;
   line-height: 1;
 }
 
 .cv-relations__name {
-  min-width: 0;
-  font-size: 13.5px;
+  max-width: 100%;
+  font-size: 13px;
   font-weight: 800;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -6155,21 +6157,22 @@ body.dark .cv-page {
 .cv-relations__relation {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
   min-width: 0;
-  margin-left: auto;
 }
 
 .cv-relations__arrow {
   display: inline-flex;
   flex: none;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1;
 }
 
 .cv-relations__label {
   min-width: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-soft);
   white-space: nowrap;
