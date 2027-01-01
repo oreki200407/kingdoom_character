@@ -6098,10 +6098,7 @@ body.dark .cv-page {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 12px 8px 10px;
-  border: 1px solid var(--cv-rule);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  padding: 4px 6px 2px;
   text-align: center;
 }
 
