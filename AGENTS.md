@@ -1,6 +1,6 @@
 # AGENTS.md — Project Guidelines
 
-《亡國之戰》．劇情圖表 is a pure static frontend site: a character relationship graph, a world map, and a 角色檔案 character showcase tab (direction A「戰記編集」). There is no build step and no backend. Read the Quick Start first, then jump to the section you need.
+《亡國之戰》 is a pure static frontend site developed toward an official-website spec: a character relationship graph, a world map, and a 角色檔案 character showcase tab (direction A「戰記編集」). There is no build step and no backend. Read the Quick Start first, then jump to the section you need.
 
 ## 0. Quick Start (read this first)
 

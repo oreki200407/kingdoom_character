@@ -1,6 +1,6 @@
 # Repository Map
 
-Per-module and per-file responsibilities for 《亡國之戰》．劇情圖表. Linked from `AGENTS.md` §2; the quick "I need to change…" map is in `AGENTS.md` §0.
+Per-module and per-file responsibilities for 《亡國之戰》. Linked from `AGENTS.md` §2; the quick "I need to change…" map is in `AGENTS.md` §0.
 
 ## `js/core/` — shared foundations
 

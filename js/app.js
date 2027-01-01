@@ -64,7 +64,7 @@ import {
  * @param {string} message
  */
 function showStateError(message) {
-    dom.stateTitle.textContent = "無法載入劇情圖表";
+    dom.stateTitle.textContent = "無法載入資料";
     dom.stateMessage.textContent = message;
     dom.stateMessage.hidden = false;
     dom.stateRetry.hidden = false;
@@ -191,7 +191,7 @@ async function loadPublishedDocument() {
 }
 
 async function boot() {
-    dom.stateTitle.textContent = "正在載入劇情圖表…";
+    dom.stateTitle.textContent = "正在載入…";
     dom.stateMessage.hidden = true;
     dom.stateRetry.hidden = true;
     dom.stateScreen.hidden = false;
