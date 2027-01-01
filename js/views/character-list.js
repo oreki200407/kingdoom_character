@@ -61,12 +61,12 @@ function yearOfKey(key) {
 }
 
 /**
- * @param {{ era: string, year: number }[]} years
+ * @param {{ year: number }[]} years
  * @param {number} reference
- * @returns {{ era: string, year: number } | undefined}
+ * @returns {{ year: number } | undefined}
  */
 function nearestYear(years, reference) {
-    /** @type {{ era: string, year: number } | undefined} */
+    /** @type {{ year: number } | undefined} */
     let best;
     let bestDistance = Infinity;
     for (const year of years) {
@@ -109,7 +109,7 @@ function nearestGlobalYear(years, target) {
  * graph without duplicating the graph's relation list layout.
  * @param {KingdomDocument} doc
  * @param {CharacterNode} node
- * @param {{ era: string, year: number }} activeYear
+ * @param {{ year: number }} activeYear
  * @returns {RelationEdge[]}
  */
 function relationsAtYear(doc, node, activeYear) {
@@ -528,7 +528,6 @@ export function renderCharacterView(options = {}) {
             personalYears[personalYears.length - 1]?.year ??
             0;
         activeYear = nearestYear(personalYears, reference) ?? {
-            era: doc.years?.[0]?.era ?? "",
             year: reference,
         };
         state.characterYearKey = model.yearKeyOf(activeYear);
@@ -546,8 +545,8 @@ export function renderCharacterView(options = {}) {
         isDead && rawNode.deathYear !== undefined
             ? model.resolveNodeAtYear(
                   rawNode,
-                  { era: "", year: rawNode.deathYear },
-                  { era: "", year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
               )
             : null;
     const shown = lastRecord?.node ?? profile.node;
@@ -762,8 +761,8 @@ export function renderCharacterView(options = {}) {
             const active = node.id === rawNode.id;
             const resolved = model.resolveNodeAtYear(
                 node,
-                { era: "", year: activeYear.year },
-                { era: "", year: activeYear.year },
+                { year: activeYear.year },
+                { year: activeYear.year },
             ).node;
             const avatar =
                 resolved.image && !hasImageFailed(resolved.image)

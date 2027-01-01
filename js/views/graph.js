@@ -19,8 +19,9 @@ import { hasImageFailed, imageSrc, markImageFailed } from '../core/images.js';
 import { fallbackRaceOf } from '../data/model.js';
 
 /** @typedef {import('../core/types.js').CharacterNode} CharacterNode */
+/** @typedef {import('../core/types.js').Faction} Faction */
+/** @typedef {import('../core/types.js').FactionBox} FactionBox */
 /** @typedef {import('../core/types.js').GraphState} GraphState */
-/** @typedef {import('../core/types.js').Panel} Panel */
 /** @typedef {import('../core/types.js').Point} Point */
 /** @typedef {import('../core/types.js').Race} Race */
 /** @typedef {import('../core/types.js').RelationEdge} RelationEdge */
@@ -37,8 +38,8 @@ import { fallbackRaceOf } from '../data/model.js';
  * @property {(id: string | null) => void} onSelect
  * @property {(id: string, x: number, y: number) => void} onNodeMove
  * @property {(id: string, patch: Partial<RelationEdge>) => void} onEdgeChange
- * @property {(id: string, patch: Partial<Panel>) => void} onPanelChange
- * @property {(panel: Panel) => void} onPanelEdit
+ * @property {(factionId: string, patch: Partial<FactionBox>) => void} onBoxChange
+ * @property {(faction: Faction) => void} onBoxEdit
  * @property {(percent: number) => void} [onZoomChange]
  */
 
@@ -81,30 +82,30 @@ import { fallbackRaceOf } from '../data/model.js';
  */
 
 /**
- * @typedef {Object} PanelMoveInteraction
- * @property {'panel-move'} kind
+ * @typedef {Object} BoxMoveInteraction
+ * @property {'box-move'} kind
  * @property {number} pointerId
- * @property {string} panelId
+ * @property {string} factionId
  * @property {Point} startClient
  * @property {Point} startWorld
- * @property {Panel} startPanel
+ * @property {FactionBox} startBox
  * @property {boolean} moved
  */
 
 /**
- * @typedef {Object} PanelResizeInteraction
- * @property {'panel-resize'} kind
+ * @typedef {Object} BoxResizeInteraction
+ * @property {'box-resize'} kind
  * @property {number} pointerId
- * @property {string} panelId
+ * @property {string} factionId
  * @property {string} corner
  * @property {Point} startClient
  * @property {Point} startWorld
- * @property {Panel} startPanel
+ * @property {FactionBox} startBox
  * @property {boolean} moved
  */
 
 /**
- * @typedef {PanInteraction | NodeInteraction | CurveInteraction | AnchorInteraction | PanelMoveInteraction | PanelResizeInteraction} Interaction
+ * @typedef {PanInteraction | NodeInteraction | CurveInteraction | AnchorInteraction | BoxMoveInteraction | BoxResizeInteraction} Interaction
  */
 
 /**
@@ -119,9 +120,9 @@ import { fallbackRaceOf } from '../data/model.js';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 5;
-const PANEL_MIN_W = 160;
-const PANEL_MIN_H = 120;
-const PANEL_CORNERS = ['nw', 'ne', 'sw', 'se'];
+const BOX_MIN_W = 160;
+const BOX_MIN_H = 120;
+const BOX_CORNERS = ['nw', 'ne', 'sw', 'se'];
 
 /** Square avatar geometry inside a 224 x 88 node card. */
 const AVATAR_X = 8;
@@ -164,7 +165,7 @@ function closestSvg(target, selector) {
 
 /**
  * Renders the graph into an existing <svg> and owns view panning/zooming plus
- * all pointer editing (nodes, curves, anchors, panels). Document mutations are
+ * all pointer editing (nodes, curves, anchors, faction boxes). Document mutations are
  * reported through callbacks; this class never mutates the document itself.
  */
 export class GraphView {
@@ -197,7 +198,7 @@ export class GraphView {
     /** @type {PinchState | null} */
     this.pinch = null;
     /** @type {{ id: string, at: number } | null} */
-    this.lastPanelClick = null;
+    this.lastBoxClick = null;
 
     this.svg.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     this.svg.addEventListener('pointermove', (event) => this.onPointerMove(event));
@@ -382,27 +383,27 @@ export class GraphView {
       }
     }
 
-    const panelsHtml = doc.panels
-      .map((panel) => {
-        const colors = panel.colors;
+    const boxesHtml = doc.factions
+      .filter((faction) => faction.box && !faction.box.hidden)
+      .map((faction) => {
+        const box = /** @type {FactionBox} */ (faction.box);
+        const colors = box.colors;
         const hit = editMode
-          ? `<rect class="panel-hit" data-panel-id="${esc(panel.id)}" x="${panel.x}" y="${panel.y}" width="${panel.width}" height="${panel.height}" rx="28" fill="none" stroke="transparent" stroke-width="16" pointer-events="stroke"/>`
+          ? `<rect class="faction-box-hit" data-box-id="${esc(faction.id)}" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="28" fill="none" stroke="transparent" stroke-width="16" pointer-events="stroke"/>`
           : '';
         const handles = editMode
-          ? PANEL_CORNERS.map((corner) => {
-              const cx = corner === 'nw' || corner === 'sw' ? panel.x : panel.x + panel.width;
-              const cy = corner === 'nw' || corner === 'ne' ? panel.y : panel.y + panel.height;
+          ? BOX_CORNERS.map((corner) => {
+              const cx = corner === 'nw' || corner === 'sw' ? box.x : box.x + box.width;
+              const cy = corner === 'nw' || corner === 'ne' ? box.y : box.y + box.height;
               const cursor = corner === 'nw' || corner === 'se' ? 'nwse-resize' : 'nesw-resize';
-              return `<rect class="panel-resize" data-panel-id="${esc(panel.id)}" data-corner="${corner}" x="${cx - 6}" y="${cy - 6}" width="12" height="12" rx="3" style="cursor:${cursor}"/>`;
+              return `<rect class="faction-box-resize" data-box-id="${esc(faction.id)}" data-corner="${corner}" x="${cx - 6}" y="${cy - 6}" width="12" height="12" rx="3" style="cursor:${cursor}"/>`;
             }).join('')
           : '';
-        const labelClass = editMode ? 'panel-title panel-title--edit' : 'panel-title';
-        const subClass = editMode ? 'panel-subtitle panel-subtitle--edit' : 'panel-subtitle';
-        return `<g data-panel-group="${esc(panel.id)}">
-          <rect class="panel-bg" x="${panel.x}" y="${panel.y}" width="${panel.width}" height="${panel.height}" rx="28" fill="${esc(colors.fill)}" stroke="${esc(colors.stroke)}" stroke-dasharray="5 7" style="fill:${esc(colors.fill)};stroke:${esc(colors.stroke)}" pointer-events="none"/>
+        const titleClass = editMode ? 'faction-box-title faction-box-title--edit' : 'faction-box-title';
+        return `<g data-box-group="${esc(faction.id)}" data-box-id="${esc(faction.id)}">
+          <rect class="faction-box-bg" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="28" fill="${esc(colors.fill)}" stroke="${esc(colors.stroke)}" stroke-dasharray="5 7" style="fill:${esc(colors.fill)};stroke:${esc(colors.stroke)}" pointer-events="none"/>
           ${hit}
-          <text class="${labelClass}" data-panel-id="${esc(panel.id)}" x="${panel.x + 38}" y="${panel.y + 48}" style="fill:${esc(colors.text)}">${esc(panel.title)}</text>
-          <text class="${subClass}" data-panel-id="${esc(panel.id)}" x="${panel.x + 38}" y="${panel.y + 71}" style="fill:${esc(colors.text)}">${esc(panel.subtitle)}</text>
+          <text class="${titleClass}" data-box-id="${esc(faction.id)}" x="${box.x + 38}" y="${box.y + 48}" style="fill:${esc(colors.text)}">${esc(faction.name)}</text>
           ${handles}
         </g>`;
       })
@@ -472,7 +473,7 @@ export class GraphView {
       <rect width="${CANVAS_W}" height="${CANVAS_H}" fill="${bg}" pointer-events="none"/>
       <rect width="${CANVAS_W}" height="${CANVAS_H}" fill="url(#canvas-dots)" opacity="0.55" pointer-events="none"/>
       <g id="world" transform="${transform}">
-        <g id="panels">${panelsHtml}</g>
+        <g id="boxes">${boxesHtml}</g>
         <g id="edges">${edgesHtml}</g>
         <g id="nodes">${nodesHtml}</g>
         ${editMode ? `<g id="edgeHandles">${handlesHtml}</g>` : ''}
@@ -581,7 +582,7 @@ export class GraphView {
     this.applyView();
   }
 
-  /* ---- Pointer interactions (pan, node, edge, panel) ---- */
+  /* ---- Pointer interactions (pan, node, edge, box) ---- */
 
   /**
    * @param {PointerEvent} event
@@ -608,19 +609,21 @@ export class GraphView {
     const { editMode } = this.state;
 
     if (editMode) {
-      const resize = closest('.panel-resize');
+      const resize = closest('.faction-box-resize');
       if (resize) {
-        const panel = doc.panels.find((item) => item.id === resize.dataset.panelId);
-        if (panel) {
+        const faction = doc.factions.find(
+          (item) => item.id === resize.dataset.boxId && item.box,
+        );
+        if (faction?.box) {
           event.preventDefault();
           this.interaction = {
-            kind: 'panel-resize',
+            kind: 'box-resize',
             pointerId: event.pointerId,
-            panelId: panel.id,
+            factionId: faction.id,
             corner: resize.dataset.corner ?? '',
             startClient,
             startWorld: this.worldFromClient(startClient),
-            startPanel: { ...panel },
+            startBox: { ...faction.box },
             moved: false,
           };
           this.capture(event.pointerId);
@@ -674,18 +677,20 @@ export class GraphView {
     }
 
     if (editMode) {
-      const panelEl = closest('[data-panel-id]');
-      if (panelEl) {
-        const panel = doc.panels.find((item) => item.id === panelEl.dataset.panelId);
-        if (panel) {
+      const boxEl = closest('[data-box-id]');
+      if (boxEl) {
+        const faction = doc.factions.find(
+          (item) => item.id === boxEl.dataset.boxId && item.box,
+        );
+        if (faction?.box) {
           event.preventDefault();
           this.interaction = {
-            kind: 'panel-move',
+            kind: 'box-move',
             pointerId: event.pointerId,
-            panelId: panel.id,
+            factionId: faction.id,
             startClient,
             startWorld: this.worldFromClient(startClient),
-            startPanel: { ...panel },
+            startBox: { ...faction.box },
             moved: false,
           };
           this.capture(event.pointerId);
@@ -790,41 +795,41 @@ export class GraphView {
       return;
     }
 
-    if (interaction.kind === 'panel-move') {
+    if (interaction.kind === 'box-move') {
       if (!interaction.moved && !exceedsDragThreshold(interaction.startClient, client)) return;
       interaction.moved = true;
       const world = this.worldFromClient(client);
-      this.callbacks.onPanelChange(interaction.panelId, {
-        x: round1(interaction.startPanel.x + world.x - interaction.startWorld.x),
-        y: round1(interaction.startPanel.y + world.y - interaction.startWorld.y),
+      this.callbacks.onBoxChange(interaction.factionId, {
+        x: round1(interaction.startBox.x + world.x - interaction.startWorld.x),
+        y: round1(interaction.startBox.y + world.y - interaction.startWorld.y),
       });
       return;
     }
 
-    if (interaction.kind === 'panel-resize') {
+    if (interaction.kind === 'box-resize') {
       if (!interaction.moved && !exceedsDragThreshold(interaction.startClient, client)) return;
       interaction.moved = true;
       const world = this.worldFromClient(client);
       const dx = world.x - interaction.startWorld.x;
       const dy = world.y - interaction.startWorld.y;
-      const start = interaction.startPanel;
+      const start = interaction.startBox;
       let x = start.x;
       let y = start.y;
       let width;
       let height;
       if (interaction.corner === 'ne' || interaction.corner === 'se') {
-        width = Math.max(PANEL_MIN_W, start.width + dx);
+        width = Math.max(BOX_MIN_W, start.width + dx);
       } else {
-        width = Math.max(PANEL_MIN_W, start.width - dx);
+        width = Math.max(BOX_MIN_W, start.width - dx);
         x = start.x + start.width - width;
       }
       if (interaction.corner === 'sw' || interaction.corner === 'se') {
-        height = Math.max(PANEL_MIN_H, start.height + dy);
+        height = Math.max(BOX_MIN_H, start.height + dy);
       } else {
-        height = Math.max(PANEL_MIN_H, start.height - dy);
+        height = Math.max(BOX_MIN_H, start.height - dy);
         y = start.y + start.height - height;
       }
-      this.callbacks.onPanelChange(interaction.panelId, {
+      this.callbacks.onBoxChange(interaction.factionId, {
         x: round1(x),
         y: round1(y),
         width: round1(width),
@@ -873,26 +878,28 @@ export class GraphView {
         : interaction.moved;
 
     if (interaction.kind === 'node' && !moved) {
-      this.lastPanelClick = null;
+      this.lastBoxClick = null;
       this.callbacks.onSelect(interaction.id);
       return;
     }
     if (interaction.kind === 'pan' && !moved) {
-      this.lastPanelClick = null;
+      this.lastBoxClick = null;
       this.callbacks.onSelect(null);
       return;
     }
-    if (interaction.kind === 'panel-move' && !moved) {
+    if (interaction.kind === 'box-move' && !moved) {
       // Pointer capture retargets native dblclick to the SVG; detect the second
       // quick press ourselves so double-click-to-edit still works.
       const now = performance.now();
-      const previous = this.lastPanelClick;
-      if (previous && previous.id === interaction.panelId && now - previous.at < 450) {
-        this.lastPanelClick = null;
-        const panel = this.state.doc?.panels.find((item) => item.id === interaction.panelId);
-        if (panel) this.callbacks.onPanelEdit(panel);
+      const previous = this.lastBoxClick;
+      if (previous && previous.id === interaction.factionId && now - previous.at < 450) {
+        this.lastBoxClick = null;
+        const faction = this.state.doc?.factions.find(
+          (item) => item.id === interaction.factionId,
+        );
+        if (faction) this.callbacks.onBoxEdit(faction);
       } else {
-        this.lastPanelClick = { id: interaction.panelId, at: now };
+        this.lastBoxClick = { id: interaction.factionId, at: now };
       }
     }
   }

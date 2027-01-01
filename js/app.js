@@ -5,7 +5,7 @@
  * own DOM listeners in their feature modules.
  */
 import { dom } from "./core/dom.js";
-import { openNodeEditor, openPanelEditor } from "./ui/editors.js";
+import { openFactionEditor, openNodeEditor } from "./ui/editors.js";
 import { GraphView } from "./views/graph.js";
 import { hydrateIcons } from "./core/icons.js";
 import { openManager } from "./ui/managers.js";
@@ -100,19 +100,28 @@ function initGraph() {
                 };
                 applyDoc(next, { transient: true });
             },
-            onPanelChange(id, patch) {
+            onBoxChange(factionId, patch) {
                 const doc = state.doc;
                 if (!doc) return;
                 const next = {
                     ...doc,
-                    panels: doc.panels.map((panel) =>
-                        panel.id === id ? { ...panel, ...patch } : panel,
+                    factions: doc.factions.map((faction) =>
+                        faction.id === factionId && faction.box
+                            ? {
+                                  ...faction,
+                                  box: { ...faction.box, ...patch },
+                              }
+                            : faction,
                     ),
                 };
                 applyDoc(next, { transient: true });
             },
-            onPanelEdit(panel) {
-                openPanelEditor(panel, false);
+            onBoxEdit(faction) {
+                const current =
+                    state.doc?.factions.find(
+                        (item) => item.id === faction.id,
+                    ) ?? faction;
+                openFactionEditor(current, false);
             },
             onZoomChange(percent) {
                 if (state.activeView !== "graph") return;

@@ -6,6 +6,17 @@
       "fill": "#eaf1ff",
       "stroke": "#4b73c8",
       "text": "#1c315a"
+    },
+    "box": {
+      "x": 0,
+      "y": 0,
+      "width": 750,
+      "height": 550,
+      "colors": {
+        "fill": "#edf2fb",
+        "stroke": "#d4deee",
+        "text": "#5b6875"
+      }
     }
   },
   {
@@ -15,6 +26,17 @@
       "fill": "#fff4df",
       "stroke": "#ce9233",
       "text": "#594016"
+    },
+    "box": {
+      "x": 800,
+      "y": 0,
+      "width": 750,
+      "height": 350,
+      "colors": {
+        "fill": "#fff8eb",
+        "stroke": "#efdfbd",
+        "text": "#5b6875"
+      }
     }
   },
   {
@@ -24,6 +46,17 @@
       "fill": "#f2ece4",
       "stroke": "#99774a",
       "text": "#4b3822"
+    },
+    "box": {
+      "x": 0,
+      "y": 600,
+      "width": 750,
+      "height": 350,
+      "colors": {
+        "fill": "#f4f0e9",
+        "stroke": "#e6dac9",
+        "text": "#5b6875"
+      }
     }
   },
   {
@@ -42,6 +75,17 @@
       "fill": "#fff9dc",
       "stroke": "#c4a322",
       "text": "#554814"
+    },
+    "box": {
+      "x": 800,
+      "y": 400,
+      "width": 750,
+      "height": 950,
+      "colors": {
+        "fill": "#f2f5f7",
+        "stroke": "#dce3e8",
+        "text": "#5b6875"
+      }
     }
   },
   {
@@ -51,6 +95,17 @@
       "fill": "#e8f6ed",
       "stroke": "#369365",
       "text": "#174d31"
+    },
+    "box": {
+      "x": 1600,
+      "y": 0,
+      "width": 750,
+      "height": 550,
+      "colors": {
+        "fill": "#edf7f3",
+        "stroke": "#d2e8dc",
+        "text": "#5b6875"
+      }
     }
   },
   {
@@ -60,6 +115,17 @@
       "fill": "#fdeaea",
       "stroke": "#d45a5a",
       "text": "#591d1d"
+    },
+    "box": {
+      "x": 1600,
+      "y": 600,
+      "width": 750,
+      "height": 350,
+      "colors": {
+        "fill": "#fff0ef",
+        "stroke": "#f0d7d5",
+        "text": "#5b6875"
+      }
     }
   },
   {
@@ -69,6 +135,17 @@
       "fill": "#f2eafa",
       "stroke": "#8960b2",
       "text": "#3b2450"
+    },
+    "box": {
+      "x": 0,
+      "y": 1000,
+      "width": 750,
+      "height": 350,
+      "colors": {
+        "fill": "#f5effa",
+        "stroke": "#e5d8f0",
+        "text": "#5b6875"
+      }
     }
   },
   {
@@ -87,6 +164,17 @@
       "fill": "#e6f6fc",
       "stroke": "#2499bd",
       "text": "#12495b"
+    },
+    "box": {
+      "x": 1600,
+      "y": 1000,
+      "width": 750,
+      "height": 350,
+      "colors": {
+        "fill": "#eef5fc",
+        "stroke": "#9fc2e3",
+        "text": "#365b7d"
+      }
     }
   }
 ]

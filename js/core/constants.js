@@ -7,6 +7,9 @@
 
 export const SCHEMA_VERSION = 1;
 
+/** Fixed era name for every story year; labels read e.g. `聖曆1827年`. */
+export const ERA_NAME = '聖曆';
+
 /** @type {RelationType[]} */
 export const RELATION_TYPES = ['family', 'hierarchy', 'bond', 'deal', 'conflict', 'identity'];
 
@@ -67,8 +70,10 @@ export const STAT_LABELS = {
 
 /* ------------------------------ Default colors ---------------------------- */
 
-/** @type {Colors} */
-export const DEFAULT_PANEL_COLORS = { fill: '#eef5fc', stroke: '#9fc2e3', text: '#365b7d' };
+/** Default size of a newly drawn faction box on the graph. */
+export const FACTION_BOX_W = 750;
+export const FACTION_BOX_H = 550;
+
 /** @type {Colors} */
 export const DEFAULT_FACTION_COLORS = { fill: '#eef2f7', stroke: '#6f8aa3', text: '#2e4052' };
 /** @type {Colors} */

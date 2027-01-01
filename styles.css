@@ -1099,7 +1099,7 @@ body.dark .race-swatch {
 }
 
 /* ---------- SVG canvas content ---------- */
-.panel-bg {
+.faction-box-bg {
   fill: var(--group-fill);
   stroke: var(--group-stroke);
   stroke-width: 1.6;
@@ -1108,7 +1108,7 @@ body.dark .race-swatch {
   transition: stroke 0.15s ease, opacity 0.15s ease;
 }
 
-.panel-title {
+.faction-box-title {
   font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1117,15 +1117,7 @@ body.dark .race-swatch {
   pointer-events: none;
 }
 
-.panel-subtitle {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  fill: var(--muted);
-  pointer-events: none;
-}
-
-.panel-resize {
+.faction-box-resize {
   fill: var(--handle-fill);
   stroke: var(--handle-stroke);
   stroke-width: 2;
@@ -1134,32 +1126,32 @@ body.dark .race-swatch {
   transition: fill 0.15s ease, stroke 0.15s ease, opacity 0.15s ease;
 }
 
-.panel-resize:hover {
+.faction-box-resize:hover {
   fill: var(--accent);
   stroke: var(--accent);
 }
 
-.panel-resize[data-handle="n"],
-.panel-resize[data-handle="s"],
-.panel-resize[data-corner="n"],
-.panel-resize[data-corner="s"] {
+.faction-box-resize[data-handle="n"],
+.faction-box-resize[data-handle="s"],
+.faction-box-resize[data-corner="n"],
+.faction-box-resize[data-corner="s"] {
   cursor: ns-resize;
 }
 
-.panel-resize[data-handle="e"],
-.panel-resize[data-handle="w"],
-.panel-resize[data-corner="e"],
-.panel-resize[data-corner="w"] {
+.faction-box-resize[data-handle="e"],
+.faction-box-resize[data-handle="w"],
+.faction-box-resize[data-corner="e"],
+.faction-box-resize[data-corner="w"] {
   cursor: ew-resize;
 }
 
-.panel-resize[data-corner="nw"],
-.panel-resize[data-corner="se"] {
+.faction-box-resize[data-corner="nw"],
+.faction-box-resize[data-corner="se"] {
   cursor: nwse-resize;
 }
 
-.panel-resize[data-corner="ne"],
-.panel-resize[data-corner="sw"] {
+.faction-box-resize[data-corner="ne"],
+.faction-box-resize[data-corner="sw"] {
   cursor: nesw-resize;
 }
 
@@ -1230,14 +1222,14 @@ body.dark .race-swatch {
 body:not(.edit-mode) .curve-guide,
 body:not(.edit-mode) .curve-handle,
 body:not(.edit-mode) .anchor-handle,
-body:not(.edit-mode) .panel-resize {
+body:not(.edit-mode) .faction-box-resize {
   display: none;
 }
 
 body.edit-mode .curve-guide,
 body.edit-mode .curve-handle,
 body.edit-mode .anchor-handle,
-body.edit-mode .panel-resize {
+body.edit-mode .faction-box-resize {
   visibility: visible;
 }
 
@@ -1245,7 +1237,7 @@ body.edit-mode .anchor-handle {
   opacity: 0.9;
 }
 
-body.edit-mode .panel-resize {
+body.edit-mode .faction-box-resize {
   opacity: 0.95;
   pointer-events: all;
 }
@@ -2223,6 +2215,42 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
   outline-offset: 1px;
 }
 
+.manager-row__eye {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.manager-row__eye .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.manager-row__eye:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.manager-row__eye:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.manager-row__eye[aria-pressed="false"] {
+  color: var(--faint);
+}
+
 .manager-row.is-dragging {
   position: relative;
   z-index: 2;
@@ -2699,12 +2727,11 @@ body.edit-mode .graph-svg {
   display: none !important;
 }
 
-.panel-hit {
+.faction-box-hit {
   cursor: move;
 }
 
-body.edit-mode .panel-title--edit,
-body.edit-mode .panel-subtitle--edit {
+body.edit-mode .faction-box-title--edit {
   pointer-events: auto;
   cursor: move;
 }
@@ -4951,11 +4978,6 @@ body:not(.view-map) .map-tray-controls {
   white-space: nowrap;
 }
 
-.map-coord-hint {
-  display: block;
-  margin: 0;
-}
-
 @media (max-width: 650px) {
   .view-tabs {
     padding: 3px;
@@ -6110,7 +6132,7 @@ body.dark .cv-page {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 
 .cv-relations__title {

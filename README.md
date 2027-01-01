@@ -6,9 +6,9 @@
 
 - **角色關係圖**：拖曳平移、滾輪或雙指縮放。點人物會在右下角開啟資訊卡，查看介紹與關係連線；再點同一個人物、點空白處或按 Esc 即可取消選取。
 - **世界地圖**：以 `public/world_map.webp` 為底圖，標出人物所在位置。縮放至 160% 以上會從種族色點變成圓形頭貼；點標記同樣會開啟資訊卡。地圖上的資訊卡固定跟隨地圖自己的目前年份且為唯讀；編輯模式下，工具列第二列會列出未定位人物，最左側圖示開關切換「放置／刪除」模式，刪除模式會隱藏人物清單，點擊已放置標記即可把人物移出地圖（角色與連線保留）。
-- **年份與時間線**：關係圖與世界地圖各自記住自己的目前年份（畫布左上角切換），互不影響。人物的身分、陣營、介紹、年齡、登場狀態存在單一「各年份變動」清單（每筆以年份為主體，可選圖表年份或自填年號／年份）；圖片另以年份圖片組獨立管理，指定年份缺圖時取最近的圖片組（距離相同取較新）。清單中離目前年份最近的一筆自動視為「預設」底稿，其他年份依時間先後套用有填寫的欄位。關係圖資訊卡另有「目前」與該角色自訂年份的分頁；切換只影響卡片，不改變目前年份、關係圖或世界地圖。
-- **編輯模式**（限桌機，寬度超過 650px）：不用登入，直接新增、修改、刪除人物、連線、陣營方框、陣營、種族與圖表年份。手機版為唯讀。
-- **編輯面板**：右上角「編輯模式：ON／OFF」按鈕附狀態燈，點擊開啟面板；標題列開關切換編輯模式，成員／陣營／種族／方框／圖表年份五個分頁直接列出各類資料，底部是未匯出變更指示、「新增」按鈕與「匯出 JSON」（需開啟編輯模式後才可新增與編輯）。
+- **年份與時間線**：關係圖與世界地圖各自記住自己的目前年份（畫布左上角切換），互不影響。人物的身分、陣營、介紹、年齡、登場狀態存在單一「各年份變動」清單（每筆以年份為主體，可選圖表年份或自填年份；年號一律為聖曆）；圖片另以年份圖片組獨立管理，指定年份缺圖時取最近的圖片組（距離相同取較新）。清單中離目前年份最近的一筆自動視為「預設」底稿，其他年份依時間先後套用有填寫的欄位。關係圖資訊卡另有「目前」與該角色自訂年份的分頁；切換只影響卡片，不改變目前年份、關係圖或世界地圖。
+- **編輯模式**（限桌機，寬度超過 650px）：不用登入，直接新增、修改、刪除人物、連線、陣營（含圖表方框）、種族與圖表年份。手機版為唯讀。
+- **編輯面板**：右上角「編輯模式：ON／OFF」按鈕附狀態燈，點擊開啟面板；標題列開關切換編輯模式，成員／陣營／種族／圖表年份四個分頁直接列出各類資料，底部是未匯出變更指示、「新增」按鈕與「匯出 JSON」（需開啟編輯模式後才可新增與編輯）。
 - **圖片預覽**：資訊卡的大頭貼可點擊開啟預覽（滑鼠移入會顯示全螢幕圖示）；全身照（同時放三視圖）欄位保留給角色檔案分頁使用。
 - **使用說明**：標題與分頁之間的資訊圖示會開啟多頁圖解說明。
 
@@ -31,7 +31,7 @@
 
 ## 資料放在哪裡
 
-資料都在 `data/`，全部是純文字 JSON，沒有二進位格式。網站啟動時會把這八個檔案合併成一份文件（`KingdomDocument`，也就是以前 `modification.json` 的內容）。
+資料都在 `data/`，全部是純文字 JSON，沒有二進位格式。網站啟動時會把這七個檔案合併成一份文件（`KingdomDocument`，也就是以前 `modification.json` 的內容）。
 
 | 檔案                   | 內容                                          |
 | ---------------------- | --------------------------------------------- |
@@ -40,8 +40,7 @@
 | `data/nodes.json`      | 人物                                          |
 | `data/edges.json`      | 人物之間的關係連線                            |
 | `data/years.json`      | 圖表年份                                      |
-| `data/panels.json`     | 陣營方框                                      |
-| `data/factions.json`   | 陣營                                          |
+| `data/factions.json`   | 陣營（含可選的圖表方框 `box`）                |
 | `data/races.json`      | 種族                                          |
 
 想小幅手動修改文字或座標，直接編輯對應的 JSON 檔再重新整理就好。
@@ -49,11 +48,10 @@
 <details>
 <summary><strong>資料格式重點（欄位與代號）</strong></summary>
 
-- **人物（`nodes`）**：`id`、`name`、`race`、關係圖座標 `x`／`y`，以及可選填的 `mapX`／`mapY`（世界地圖座標，0–802，需成對出現）、`birthYear`／`deathYear`（故事年份）。`changes` 是各年份變動（至少一筆，依年份排序），每筆 `{ id, era, year, globalYearId?, age?, role?, note?, faction, hidden? }`；`faction` 必填，`globalYearId` 代表連到圖表年份。`images` 是年份圖片組，每筆 `{ id, era, year, globalYearId?, image?, fullBodyImage? }`，與 `changes` 分開管理。人物不再有獨立的預設身分／陣營／介紹／圖片欄位。
+- **人物（`nodes`）**：`id`、`name`、`race`、關係圖座標 `x`／`y`，以及可選填的 `mapX`／`mapY`（世界地圖座標，0–802，需成對出現）、`birthYear`／`deathYear`（故事年份）。`changes` 是各年份變動（至少一筆，依年份排序），每筆 `{ id, year, globalYearId?, age?, role?, note?, faction, hidden? }`；`faction` 必填，`globalYearId` 代表連到圖表年份。`images` 是年份圖片組，每筆 `{ id, year, globalYearId?, image?, fullBodyImage? }`，與 `changes` 分開管理。年號固定為聖曆，年份只存數字。人物不再有獨立的預設身分／陣營／介紹／圖片欄位。
 - **關係（`edges`）**：`id`、`from`／`to`（人物 ID）、`label`、`type`（`family`、`hierarchy`、`bond`、`deal`、`conflict`、`identity`）、`curve`、`both`，以及可選的自訂端點 `anchorFrom`／`anchorTo`。可選填 `fromYear`／`toYear` 限制關係存在的年份，並用 `timeline` 變更描述或類型。
-- **年份（`years`）**：圖表年份 `{ id, era, year }`，依年份由早到晚排列且不可重複，至少要有一個年份。人物的自訂年份直接存在 `changes`／`images` 裡（沒有 `globalYearId` 或年號年份與所有圖表年份不同者），不會新增圖表年份。
-- **方框（`panels`）**：標題、副標、位置、大小與配色。
-- **陣營／種族（`factions`、`races`）**：`id`、`name`、`colors`（`fill`、`stroke`、`text`）；人物的 `faction`／`race` 參照這些 ID。刪除時改歸的 fallback 陣營／種族識別碼由 `fallbacks.json` 設定（`{ faction, race }`，預設為 `neutral` 與 `unknown`），對應的項目不可刪除。
+- **年份（`years`）**：圖表年份 `{ id, year }`，依年份由早到晚排列且不可重複，至少要有一個年份。人物的自訂年份直接存在 `changes`／`images` 裡（沒有 `globalYearId` 或年份與所有圖表年份不同者），不會新增圖表年份。
+- **陣營／種族（`factions`、`races`）**：`id`、`name`、`colors`（`fill`、`stroke`、`text`）；人物的 `faction`／`race` 參照這些 ID。陣營可另有圖表方框 `box: { x, y, width, height, hidden?, colors }`，方框標題固定為陣營名稱，`colors` 與陣營配色分開；`hidden` 為 `true` 時不顯示。刪除時改歸的 fallback 陣營／種族識別碼由 `fallbacks.json` 設定（`{ faction, race }`，預設為 `neutral` 與 `unknown`），對應的項目不可刪除。
 - **`relationColors`**：六種關係類型的線條顏色（`#RRGGBB`）。
 
 更完整的欄位定義見 `js/core/types.js` 的 JSDoc 型別，驗證規則在 `js/data/model.js`。
@@ -107,7 +105,7 @@ js/core/                 共用基礎：常數、型別、狀態、DOM 參照、
 js/data/                 資料模型、localStorage 草稿、store
 js/views/                關係圖、世界地圖與繪圖計算
 js/ui/                   畫面繪製、資訊卡、對話框、表單、編輯器、列表、刪除確認
-data/                    網站資料（八個 JSON 檔）
+data/                    網站資料（七個 JSON 檔）
 public/                  世界地圖底圖、Logo 與人物圖片
 tools/split-data.mjs     npm run split 的指令碼
 tests/                   model／forms／images 的單元測試

@@ -194,8 +194,8 @@ export function renderProfileCard() {
         isDead && rawNode.deathYear !== undefined
             ? model.resolveNodeAtYear(
                   rawNode,
-                  { era: "", year: rawNode.deathYear },
-                  { era: "", year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
               )
             : null;
     const shown = lastRecord?.node ?? resolved;
