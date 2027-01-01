@@ -5595,10 +5595,18 @@ body.dark .cv-page {
   background-color: var(--cv-paper);
   background-image: radial-gradient(var(--cv-paper-dot) 1px, transparent 1.2px);
   background-size: 14px 14px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(128, 128, 128, 0.28) transparent;
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* Chromium ignores ::-webkit-scrollbar once standard scrollbar properties
+   are set, which brings back the native up/down stepper buttons; apply the
+   standard properties only where ::-webkit-scrollbar is unsupported. */
+@supports not selector(::-webkit-scrollbar) {
+  .cv-panel {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(128, 128, 128, 0.28) transparent;
+  }
 }
 
 .cv-panel::-webkit-scrollbar {
