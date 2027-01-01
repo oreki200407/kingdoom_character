@@ -698,19 +698,35 @@ export function renderCharacterView(options = {}) {
             </li>`,
         )
         .join("");
-    const relationFilter =
-        relationFactions.length > 1
-            ? `<select class="cv-relations__filter" data-relations-filter aria-label="依陣營篩選關聯人物" title="依陣營篩選">
-                <option value=""${activeRelationFaction === "" ? " selected" : ""}>全部陣營</option>
-                ${relationFactions
-                    .map(
-                        (faction) =>
-                            `<option value="${esc(faction.id)}"${activeRelationFaction === faction.id ? " selected" : ""}>${esc(faction.name)}</option>`,
-                    )
-                    .join("")}
-              </select>`
-            : "";
     const relationsCollapsed = relationsPanelState.collapsed;
+    const activeFactionName =
+        relationFactions.find(
+            (faction) => faction.id === activeRelationFaction,
+        )?.name ?? "全部陣營";
+    const factionOptions = [
+        { id: "", name: "全部陣營" },
+        ...relationFactions.map((faction) => ({
+            id: faction.id,
+            name: faction.name,
+        })),
+    ];
+    const relationFilter =
+        !relationsCollapsed && relationFactions.length > 1
+            ? `<div class="cv-relations__filter-wrap">
+                <button class="cv-relations__filter-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="cv-relations-filter-menu" aria-label="依陣營篩選關聯人物：${esc(activeFactionName)}" title="依陣營篩選" data-relations-filter-trigger>
+                  <span>${esc(activeFactionName)}</span>
+                  <span class="cv-relations__filter-caret" aria-hidden="true">${icon("arrow_drop_down")}</span>
+                </button>
+                <div class="cv-relations__filter-menu" id="cv-relations-filter-menu" role="listbox" aria-label="依陣營篩選" hidden>
+                  ${factionOptions
+                      .map((option) => {
+                          const active = option.id === activeRelationFaction;
+                          return `<button class="cv-relations__filter-option${active ? " active" : ""}" type="button" role="option" aria-selected="${active}" data-relations-filter-option data-faction-id="${esc(option.id)}">${esc(option.name)}</button>`;
+                      })
+                      .join("")}
+                </div>
+              </div>`
+            : "";
     const relationsBlock = `<section class="cv-block cv-relations" aria-label="關聯人物">
           <div class="cv-relations__head">
             <h3 class="cv-section-label cv-relations__title">
@@ -720,9 +736,9 @@ export function renderCharacterView(options = {}) {
                 <span class="cv-relations__chevron" aria-hidden="true">${icon("expand_more")}</span>
               </button>
             </h3>
+            ${relationFilter}
           </div>
           <div class="cv-relations__body" id="cv-relations-list"${relationsCollapsed ? " hidden" : ""}>
-            ${relationFilter ? `<div class="cv-relations__toolbar">${relationFilter}</div>` : ""}
             ${
                 filteredRelations.length
                     ? `<ul class="cv-relations__list">${relationItems}</ul>`
@@ -874,9 +890,55 @@ export function renderCharacterView(options = {}) {
     });
 }
 
+/** @returns {HTMLElement | null} */
+function relationsFilterMenu() {
+    const menu = dom.characterView.querySelector(
+        ".cv-relations__filter-menu",
+    );
+    return menu instanceof HTMLElement ? menu : null;
+}
+
+/**
+ * @param {boolean} open
+ * @param {boolean} [focusActive]
+ */
+function setRelationsFilterMenuOpen(open, focusActive = false) {
+    const menu = relationsFilterMenu();
+    const trigger = dom.characterView.querySelector(
+        "[data-relations-filter-trigger]",
+    );
+    if (!menu || !(trigger instanceof HTMLElement)) return;
+    menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+    if (open && focusActive) {
+        const active = menu.querySelector(
+            ".cv-relations__filter-option.active",
+        );
+        if (active instanceof HTMLElement) {
+            active.focus({ preventScroll: true });
+        }
+    }
+}
+
 export function initCharacterView() {
     dom.characterView.addEventListener("click", (event) => {
         if (!(event.target instanceof Element)) return;
+        const filterTrigger = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-relations-filter-trigger]")
+        );
+        if (filterTrigger) {
+            const menu = relationsFilterMenu();
+            if (menu) setRelationsFilterMenuOpen(menu.hidden === true);
+            return;
+        }
+        const filterOption = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-relations-filter-option]")
+        );
+        if (filterOption) {
+            relationsPanelState.faction = filterOption.dataset.factionId ?? "";
+            renderCharacterView({ instant: true });
+            return;
+        }
         const abilityToggle = /** @type {HTMLElement | null} */ (
             event.target.closest("[data-ability-toggle]")
         );
@@ -897,14 +959,7 @@ export function initCharacterView() {
         );
         if (relationsToggle) {
             relationsPanelState.collapsed = !relationsPanelState.collapsed;
-            const collapsed = relationsPanelState.collapsed;
-            relationsToggle.setAttribute("aria-expanded", String(!collapsed));
-            relationsToggle.setAttribute(
-                "title",
-                collapsed ? "展開關聯人物" : "收合關聯人物",
-            );
-            const body = dom.characterView.querySelector("#cv-relations-list");
-            if (body instanceof HTMLElement) body.hidden = collapsed;
+            renderCharacterView({ instant: true });
             return;
         }
         const yearButton = /** @type {HTMLElement | null} */ (
@@ -924,11 +979,67 @@ export function initCharacterView() {
         if (!button?.dataset.characterId) return;
         setCharacter(button.dataset.characterId);
     });
-    dom.characterView.addEventListener("change", (event) => {
+    dom.characterView.addEventListener("keydown", (event) => {
         if (!(event.target instanceof Element)) return;
-        if (!event.target.matches("[data-relations-filter]")) return;
-        const select = /** @type {HTMLSelectElement} */ (event.target);
-        relationsPanelState.faction = select.value;
-        renderCharacterView({ instant: true });
+        const menu = relationsFilterMenu();
+        if (!menu) return;
+        const trigger = dom.characterView.querySelector(
+            "[data-relations-filter-trigger]",
+        );
+        if (event.key === "Escape" && !menu.hidden) {
+            event.preventDefault();
+            event.stopPropagation();
+            setRelationsFilterMenuOpen(false);
+            if (trigger instanceof HTMLElement) trigger.focus();
+            return;
+        }
+        if (event.target === trigger) {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                setRelationsFilterMenuOpen(true, true);
+            }
+            return;
+        }
+        if (
+            !(event.target instanceof HTMLElement) ||
+            !event.target.matches("[data-relations-filter-option]") ||
+            !["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+        ) {
+            return;
+        }
+        const options = Array.from(
+            menu.querySelectorAll("[data-relations-filter-option]"),
+        ).filter((item) => item instanceof HTMLElement);
+        if (!options.length) return;
+        const currentIndex = options.indexOf(event.target);
+        let nextIndex = currentIndex < 0 ? 0 : currentIndex;
+        if (event.key === "ArrowDown") {
+            nextIndex = (nextIndex + 1) % options.length;
+        } else if (event.key === "ArrowUp") {
+            nextIndex = (nextIndex - 1 + options.length) % options.length;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else {
+            nextIndex = options.length - 1;
+        }
+        event.preventDefault();
+        options[nextIndex].focus({ preventScroll: true });
+    });
+    dom.characterView.addEventListener("focusout", (event) => {
+        const menu = relationsFilterMenu();
+        if (!menu || menu.hidden) return;
+        const wrap = menu.closest(".cv-relations__filter-wrap");
+        const next = event.relatedTarget;
+        if (next instanceof Node && wrap?.contains(next)) return;
+        setRelationsFilterMenuOpen(false);
+    });
+    document.addEventListener("pointerdown", (event) => {
+        const menu = relationsFilterMenu();
+        if (!menu || menu.hidden) return;
+        const wrap = menu.closest(".cv-relations__filter-wrap");
+        if (event.target instanceof Node && wrap?.contains(event.target)) {
+            return;
+        }
+        setRelationsFilterMenuOpen(false);
     });
 }
