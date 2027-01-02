@@ -1034,7 +1034,9 @@ export function openNodeEditor(node, isNew) {
     );
     const traitsSectionHtml = formSection(
         "個人特徵",
-        `<p class="dialog__hint">五項能力皆為 0–${STAT_MAX} 分；全部留空則不顯示雷達圖。</p>
+        `${formSection(
+            "戰力數值",
+            `<p class="dialog__hint">五項皆為 0–${STAT_MAX} 分；全部留空則不顯示雷達圖。</p>
       <div class="form-grid">
         ${STAT_KEYS.map((key) =>
             inputField(
@@ -1044,6 +1046,11 @@ export function openNodeEditor(node, isNew) {
                 { type: "number", min: 0, max: STAT_MAX, step: 1 },
             ),
         ).join("")}
+      </div>`,
+        )}
+      ${formSection(
+          "習慣",
+          `<div class="form-grid">
         ${textareaField(
             "習慣（每行一項）",
             "habits",
@@ -1051,6 +1058,7 @@ export function openNodeEditor(node, isNew) {
             { full: true, rows: 3 },
         )}
       </div>`,
+      )}`,
     );
     const imagesSectionHtml = formSection(
         "圖片",
