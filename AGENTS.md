@@ -250,11 +250,15 @@ These came out of UI review discussions and apply to every view, dialog, editor,
 
 Research notes, reference-page breakdown, planned files (`js/core/motion.js`, `js/data/load.js`, `js/views/character-motion.js`, `js/views/character-page.js`, `character.html`, `character.css`), motion rules, and the quick-start checklist live in [`docs/character-page-plan.md`](docs/character-page-plan.md). Read it before starting character-page work.
 
+Official-site rework (site-wide 「戰記編集」 visual system, hash routing, landing page, `?edit` editor entry; mockup-first gate) is specified in [`docs/official-site-plan.md`](docs/official-site-plan.md). Read it before visual-restyle or routing work; visual details are not final until the UI mockup is approved.
+
 ## 8. Local Skills (gitignored, not committed)
 
 `.claude/` is local-only and listed in `.gitignore`; not shared across clones or devices. Before UI work, check `.claude/skills/<name>/SKILL.md`; if missing, fetch/install it yourself or proceed with the rules in this file:
 
 - `verify-ui`: run once at the end of a UI milestone for a batched check (types, tests, page at 390 / 768 / 1440 widths). Adapt to this repo: use `npm run typecheck` (not `vue-tsc`), `npm test`, and `python -m http.server 8080` (not port 5173); skip checklist items that do not exist here (tabs, statistics, tab rail).
+- `frontend-design`: design-direction guidance (aesthetic thesis, typography, anti-templated defaults) from `anthropics/skills`; read before visual redesign or landing-page work.
+- `unslop`: anti-AI-look audit/polish pass (`/unslop audit|polish`) with a CJK typography reference; use to review new UI in both themes.
 - `ui-ux-pro-max`: UI/UX reviews of layout, accessibility, interaction, responsive behavior, typography, and color in both themes.
 - `ui-styling`: reference for accessibility, theming, and layout patterns only; ignore Tailwind / shadcn / Radix recommendations (plain CSS + vanilla JS repo).
 - `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-utils`, `gsap-performance` (plus `gsap-react` / `gsap-frameworks` for reference): official GreenSock skills from `https://github.com/greensock/gsap-skills`; use for any GSAP motion work (see `docs/character-page-plan.md`). If missing, copy the repo's `skills/*` folders into `.claude/skills/` or run `npx skills add https://github.com/greensock/gsap-skills`.
