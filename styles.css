@@ -6878,21 +6878,24 @@ body.dark .cv-index {
 .cv-index__sections {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 56px;
 }
 
 .cv-faction {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .cv-faction__bar {
   display: flex;
+  align-self: center;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
+  min-width: min(240px, 100%);
+  padding: 8px 32px 8px 22px;
   border: 1px solid var(--cv-faction-stroke);
+  border-left-width: 6px;
   border-radius: 2px;
   background: var(--cv-faction-fill);
   color: var(--cv-faction-text);
@@ -7246,11 +7249,12 @@ body.dark .cv-index {
   }
 
   .cv-index__sections {
-    gap: 22px;
+    gap: 38px;
   }
 
   .cv-faction__bar {
-    padding: 7px 12px;
+    min-width: min(180px, 100%);
+    padding: 7px 24px 7px 16px;
   }
 
   .cv-faction__grid {
