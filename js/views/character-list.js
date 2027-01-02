@@ -649,7 +649,7 @@ function characterIndexHtml(doc) {
         .join("");
     return `<div class="cv-index">
         <header class="cv-index__head">
-          <p class="cv-eyebrow">CHARACTER ARCHIVE <span>· 角色檔案</span></p>
+          <p class="cv-eyebrow">CHARACTER OVERVIEW</p>
           <h2 class="cv-index__title">角色一覽</h2>
         </header>
         <div class="cv-index__sections">${sections}</div>
