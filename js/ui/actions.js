@@ -1,14 +1,10 @@
 /**
- * Add helpers (new node / panel) and delete-with-confirm actions.
+ * Add helpers (new node) and delete-with-confirm actions.
  * Every destructive action asks via window.confirm() and explains what else
  * changes (related edges deleted, members falling back to defaults).
  */
-import {
-    DEFAULT_PANEL_COLORS,
-    NODE_H,
-    NODE_W,
-} from "../core/constants.js";
-import { openNodeEditor, openPanelEditor } from "./editors.js";
+import { NODE_H, NODE_W } from "../core/constants.js";
+import { openNodeEditor } from "./editors.js";
 import * as model from "../data/model.js";
 import { showToast } from "./render.js";
 import { graph, state } from "../core/state.js";
@@ -16,7 +12,6 @@ import { applyDoc } from "../data/store.js";
 
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").Faction} Faction */
-/** @typedef {import("../core/types.js").Panel} Panel */
 /** @typedef {import("../core/types.js").Race} Race */
 /** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
 /** @typedef {import("../core/types.js").StoryYear} StoryYear */
@@ -50,7 +45,6 @@ export function openAddNode() {
             changes: [
                 {
                     id: "c1",
-                    era: String(activeYear.era).trim(),
                     year: activeYear.year,
                     globalYearId: activeYear.id,
                     faction,
@@ -127,40 +121,6 @@ export function deleteEdgeWithConfirm(edge) {
     showToast("已刪除連線");
 }
 
-export function openAddPanel() {
-    const doc = state.doc;
-    if (!doc || !graph) return;
-    const center = graph.getViewportCenter();
-    openPanelEditor(
-        {
-            id: model.uniqueId(
-                "panel-",
-                doc.panels.map((panel) => panel.id),
-            ),
-            title: "新陣營方框",
-            subtitle: "",
-            x: Math.round(center.x - 280),
-            y: Math.round(center.y - 180),
-            width: 560,
-            height: 360,
-            colors: { ...DEFAULT_PANEL_COLORS },
-        },
-        true,
-    );
-}
-
-/**
- * @param {Panel} panel
- */
-export function deletePanelWithConfirm(panel) {
-    if (!window.confirm(`確定刪除方框「${panel.title}」？人物與連線會保留。`))
-        return;
-    const doc = state.doc;
-    if (!doc) return;
-    applyDoc(model.deletePanel(doc, panel.id));
-    showToast("已刪除方框");
-}
-
 /**
  * @param {Faction} faction
  */
@@ -178,9 +138,10 @@ export function deleteFactionWithConfirm(faction) {
     const affected = doc.nodes.filter((node) =>
         node.changes.some((entry) => entry.faction === faction.id),
     ).length;
-    const note = affected
-        ? `\n\n${affected} 位成員會改歸「${fallback}」。`
-        : "";
+    const details = [];
+    if (faction.box) details.push("圖表方框會一併刪除。");
+    if (affected) details.push(`${affected} 位成員會改歸「${fallback}」。`);
+    const note = details.length ? `\n\n${details.join("\n")}` : "";
     if (!window.confirm(`確定刪除陣營「${faction.name}」？${note}`)) return;
     applyDoc(model.deleteFaction(doc, faction.id));
     showToast(`已刪除陣營「${faction.name}」`);

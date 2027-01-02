@@ -1,9 +1,11 @@
 /**
  * 角色檔案 tab: a read-only, full-page editorial character showcase.
- * Direction A「戰記編集」: a paper editorial panel beside an always-dark 立繪
- * stage (giant outlined index numeral, full-height front-view art, circular
- * avatar roster rail). Each character follows its own personal years
- * (change/image entry years), never the document's global year list.
+ * Landing screen is a faction-grouped index of standing-art cards; opening a
+ * character shows Direction A「戰記編集」: a paper editorial panel beside an
+ * always-dark 立繪 stage (giant outlined numeral, full-height front-view art,
+ * circular avatar roster rail scoped to that character's faction). Each
+ * character follows its own personal years (change/image entry years), never
+ * the document's global year list.
  */
 import { STAT_KEYS, STAT_LABELS, STAT_MAX } from "../core/constants.js";
 import { dom } from "../core/dom.js";
@@ -17,10 +19,13 @@ import {
     cancelCharacterMotion,
     playCharacterEnter,
     playCharacterExit,
+    playIndexEnter,
+    playIndexExit,
 } from "./character-motion.js";
 
 /** @typedef {import("../core/types.js").CharacterNode} CharacterNode */
 /** @typedef {import("../core/types.js").CharacterStats} CharacterStats */
+/** @typedef {import("../core/types.js").Faction} Faction */
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
 /** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
 /** @typedef {import("../core/types.js").StoryYear} StoryYear */
@@ -61,12 +66,12 @@ function yearOfKey(key) {
 }
 
 /**
- * @param {{ era: string, year: number }[]} years
+ * @param {{ year: number }[]} years
  * @param {number} reference
- * @returns {{ era: string, year: number } | undefined}
+ * @returns {{ year: number } | undefined}
  */
 function nearestYear(years, reference) {
-    /** @type {{ era: string, year: number } | undefined} */
+    /** @type {{ year: number } | undefined} */
     let best;
     let bestDistance = Infinity;
     for (const year of years) {
@@ -109,7 +114,7 @@ function nearestGlobalYear(years, target) {
  * graph without duplicating the graph's relation list layout.
  * @param {KingdomDocument} doc
  * @param {CharacterNode} node
- * @param {{ era: string, year: number }} activeYear
+ * @param {{ year: number }} activeYear
  * @returns {RelationEdge[]}
  */
 function relationsAtYear(doc, node, activeYear) {
@@ -122,15 +127,6 @@ function relationsAtYear(doc, node, activeYear) {
 }
 
 /**
- * @param {KingdomDocument} doc
- * @returns {string | null}
- */
-export function defaultCharacterId(doc) {
-    const preferred = doc.nodes.find((node) => node.id === "TM");
-    return preferred?.id ?? doc.nodes[0]?.id ?? null;
-}
-
-/**
  * Character showcase order: follows the member order of the edit console
  * (`doc.nodes`).
  * @param {KingdomDocument} doc
@@ -138,6 +134,58 @@ export function defaultCharacterId(doc) {
  */
 export function orderedCharacterNodes(doc) {
     return [...doc.nodes];
+}
+
+/**
+ * Primary faction of a character on the index: the faction resolved at the
+ * document's default (first) global year.
+ * @param {KingdomDocument} doc
+ * @param {CharacterNode} node
+ * @returns {string}
+ */
+function primaryFactionId(doc, node) {
+    const defaultYear = doc.years?.[0];
+    if (!defaultYear) return "";
+    return model.resolveNodeForYear(doc, node, defaultYear.id).faction ?? "";
+}
+
+/**
+ * Character index groups: every faction in `doc.factions` order with its
+ * members in showcase order. Factions without members are omitted.
+ * @param {KingdomDocument} doc
+ * @returns {{ faction: Faction, nodes: CharacterNode[] }[]}
+ */
+export function factionGroupsOf(doc) {
+    /** @type {Map<string, CharacterNode[]>} */
+    const members = new Map();
+    for (const node of orderedCharacterNodes(doc)) {
+        const factionId = primaryFactionId(doc, node);
+        const list = members.get(factionId);
+        if (list) list.push(node);
+        else members.set(factionId, [node]);
+    }
+    return doc.factions
+        .map((faction) => ({
+            faction,
+            nodes: members.get(faction.id) ?? [],
+        }))
+        .filter((group) => group.nodes.length > 0);
+}
+
+/**
+ * Characters sharing a character's primary faction, in showcase order. The
+ * detail rail, pager and arrow keys navigate only inside this list.
+ * @param {KingdomDocument} doc
+ * @param {string} nodeId
+ * @returns {CharacterNode[]}
+ */
+export function factionPeersOf(doc, nodeId) {
+    const node = doc.nodes.find((item) => item.id === nodeId);
+    if (!node) return [];
+    const factionId = primaryFactionId(doc, node);
+    return orderedCharacterNodes(doc).filter(
+        (item) => primaryFactionId(doc, item) === factionId,
+    );
 }
 
 /**
@@ -219,15 +267,26 @@ const abilityPanelState = { collapsed: false };
 const relationsPanelState = { collapsed: true, faction: "" };
 
 /**
+ * @typedef {"index" | "detail" | "none"} CharacterRenderKind
  * @typedef {Object} RenderedCharacter
  * @property {string | null} id Character currently mounted in the view.
  * @property {string | null} yearKey Personal year currently mounted.
+ * @property {CharacterRenderKind} kind Which screen is mounted.
  * @property {string} html Markup currently mounted.
  * @property {boolean} visible Whether the tab was visible at that mount.
  */
 
 /** @type {RenderedCharacter} */
-let lastRender = { id: null, yearKey: null, html: "", visible: false };
+let lastRender = {
+    id: null,
+    yearKey: null,
+    kind: "none",
+    html: "",
+    visible: false,
+};
+
+/** Scroll position of the index, restored when returning to it. */
+let indexScrollTop = 0;
 
 /** Bumped on every render so a superseded exit continuation becomes a no-op. */
 let transitionToken = 0;
@@ -291,10 +350,14 @@ function bindCharacterView(view) {
             { once: true },
         );
     });
-    view.querySelectorAll(".cv-stage__art").forEach((element) => {
+    view.querySelectorAll(".cv-stage__art, .cv-card__art").forEach((element) => {
         const img = /** @type {HTMLImageElement} */ (element);
         const markSheet = () => {
             if (img.naturalWidth > img.naturalHeight * 1.05) {
+                if (img.classList.contains("cv-card__art")) {
+                    img.classList.add("cv-card__art--sheet");
+                    return;
+                }
                 img.classList.add("cv-stage__art--sheet");
                 img.closest(".cv-stage__frame")?.classList.add(
                     "cv-stage__frame--sheet",
@@ -319,13 +382,17 @@ function bindCharacterView(view) {
  * Replace the view markup with the freshly computed page and restore scroll.
  * @param {HTMLElement} view
  * @param {string} html
- * @param {string} nextId
+ * @param {string | null} nextId
  */
 function mountCharacterHtml(view, html, nextId) {
     const displayedId = lastRender.id;
     const previousPanel = view.querySelector(".cv-panel");
     const panelScroll =
         previousPanel instanceof HTMLElement ? previousPanel.scrollTop : 0;
+    const previousIndex = view.querySelector(".cv-index");
+    if (previousIndex instanceof HTMLElement) {
+        indexScrollTop = previousIndex.scrollTop;
+    }
     view.innerHTML = html;
     bindCharacterView(view);
     const ringActive = view.querySelector(".cv-ring__item.is-active");
@@ -336,46 +403,78 @@ function mountCharacterHtml(view, html, nextId) {
     if (panel instanceof HTMLElement) {
         panel.scrollTop = displayedId === nextId ? panelScroll : 0;
     }
+    const index = view.querySelector(".cv-index");
+    if (index instanceof HTMLElement) {
+        index.scrollTop = indexScrollTop;
+    }
     if (displayedId !== nextId) view.scrollTop = 0;
 }
 
 /**
  * @typedef {Object} CharacterRenderRequest
  * @property {string} html
- * @property {string} id
+ * @property {string | null} id Character id, or null for the index.
+ * @property {CharacterRenderKind} kind
  * @property {string | null} yearKey
  * @property {boolean} visible
  * @property {boolean} instant
- * @property {CharacterNode[]} nodes
+ * @property {CharacterNode[]} nodes Faction peers for switch direction.
  */
 
 /**
+ * Play the outgoing screen's exit, then mount and enter the new screen.
  * @param {HTMLElement} view
  * @param {CharacterRenderRequest} request
- * @param {"character" | "year"} mode
+ * @param {"character" | "year" | "index-to-detail" | "detail-to-index"} mode
  * @param {string} direction
  */
 function startCharacterTransition(view, request, mode, direction) {
     const token = ++transitionToken;
     cancelCharacterMotion();
+    clearLeaving(view);
+    const leavingIndex = view.querySelector(".cv-index") !== null;
     const swap = () => {
         mountCharacterHtml(view, request.html, request.id);
         lastRender = {
             id: request.id,
             yearKey: request.yearKey,
+            kind: request.kind,
             html: request.html,
             visible: true,
         };
-        playCharacterEnter(view, { mode, direction });
+        if (request.kind === "index") {
+            playIndexEnter(view, "detail-to-index");
+        } else if (leavingIndex) {
+            playCharacterEnter(view, { mode: "character", direction: "none" });
+        } else {
+            playCharacterEnter(view, {
+                mode: mode === "year" ? "year" : "character",
+                direction,
+            });
+        }
     };
-    if (!view.querySelector(".cv-page")) {
-        swap();
-        return;
-    }
-    playCharacterExit(view, { mode, direction }).then(() => {
+    const exit = leavingIndex
+        ? playIndexExit(view)
+        : playCharacterExit(view, {
+              mode: mode === "year" ? "year" : "character",
+              direction:
+                  mode === "index-to-detail" || mode === "detail-to-index"
+                      ? "none"
+                      : direction,
+          });
+    exit.then(() => {
         if (token !== transitionToken) return;
         swap();
     });
+}
+
+/**
+ * @param {HTMLElement} view
+ */
+function clearLeaving(view) {
+    view.querySelector("[data-cv-leaving]")?.removeAttribute(
+        "data-cv-leaving",
+    );
 }
 
 /**
@@ -385,22 +484,20 @@ function startCharacterTransition(view, request, mode, direction) {
  * @param {CharacterRenderRequest} request
  */
 function commitCharacterRender(view, request) {
-    const { html, id, yearKey, visible, instant, nodes } = request;
+    const { html, id, kind, yearKey, visible, instant, nodes } = request;
     const previous = lastRender;
     const sameHtml = previous.html === html && Boolean(view.firstElementChild);
-    const wasVisible = previous.visible && previous.id !== null;
+    const wasVisible = previous.visible && previous.kind !== "none";
     /** @param {boolean} isVisible */
     const record = (isVisible) => {
-        lastRender = { id, yearKey, html, visible: isVisible };
+        lastRender = { id, yearKey, kind, html, visible: isVisible };
     };
 
     if (!visible || instant) {
         transitionToken += 1;
         cancelCharacterMotion();
         if (!sameHtml) mountCharacterHtml(view, html, id);
-        view.querySelector("[data-cv-leaving]")?.removeAttribute(
-            "data-cv-leaving",
-        );
+        clearLeaving(view);
         record(visible);
         return;
     }
@@ -410,27 +507,50 @@ function commitCharacterRender(view, request) {
         transitionToken += 1;
         cancelCharacterMotion();
         if (!sameHtml) mountCharacterHtml(view, html, id);
-        view.querySelector("[data-cv-leaving]")?.removeAttribute(
-            "data-cv-leaving",
-        );
+        clearLeaving(view);
         record(true);
-        playCharacterEnter(view, { mode: "initial", direction: "none" });
+        if (kind === "index") {
+            playIndexEnter(view, "initial");
+        } else {
+            playCharacterEnter(view, { mode: "initial", direction: "none" });
+        }
         return;
     }
 
     if (sameHtml) {
-        // Same profile and same markup: just stop any in-flight transition
+        // Same screen and same markup: just stop any in-flight transition
         // (e.g. the visitor navigated back before an exit finished).
         transitionToken += 1;
         cancelCharacterMotion();
-        view.querySelector("[data-cv-leaving]")?.removeAttribute(
-            "data-cv-leaving",
-        );
+        clearLeaving(view);
         record(true);
         return;
     }
 
-    if (previous.id !== id) {
+    if (kind === "index") {
+        if (previous.kind === "detail") {
+            startCharacterTransition(
+                view,
+                request,
+                "detail-to-index",
+                "none",
+            );
+            return;
+        }
+        // Index markup changed (edit-mode toggle or data edit): soft refresh.
+        transitionToken += 1;
+        cancelCharacterMotion();
+        mountCharacterHtml(view, html, id);
+        record(true);
+        playIndexEnter(view, "refresh");
+        return;
+    }
+
+    if (previous.kind === "index") {
+        startCharacterTransition(view, request, "index-to-detail", "none");
+        return;
+    }
+    if (previous.id !== id && id !== null) {
         startCharacterTransition(
             view,
             request,
@@ -485,6 +605,58 @@ function abilityPanelHtml(stats) {
 }
 
 /**
+ * Landing index markup: standing-art cards grouped under faction-colored
+ * title bars. Card art resolves at the document's default (first) global year.
+ * @param {KingdomDocument} doc
+ * @returns {string}
+ */
+function characterIndexHtml(doc) {
+    const defaultYear = doc.years?.[0] ?? null;
+    const sections = factionGroupsOf(doc)
+        .map(({ faction, nodes }) => {
+            const style = `--cv-faction-fill:${esc(faction.colors.fill)};--cv-faction-stroke:${esc(faction.colors.stroke)};--cv-faction-text:${esc(faction.colors.text)}`;
+            const cards = nodes
+                .map((node) => {
+                    const resolved = defaultYear
+                        ? model.resolveNodeForYear(doc, node, defaultYear.id)
+                        : node;
+                    const status = defaultYear
+                        ? model.characterStatus(doc, node, defaultYear.id)
+                        : "present";
+                    const dead = status === "dead";
+                    const art =
+                        resolved.fullBodyImage &&
+                        !hasImageFailed(resolved.fullBodyImage)
+                            ? resolved.fullBodyImage
+                            : "";
+                    const initial = esc(node.name.trim().slice(0, 1) || "？");
+                    const media = art
+                        ? `<img class="cv-card__art${dead ? " cv-card__art--dead" : ""}" data-image-url="${esc(art)}" src="${esc(imageSrc(art))}" alt="">`
+                        : `<span class="cv-card__initial" aria-hidden="true">${initial}</span>`;
+                    return `<li><button class="cv-card${art ? "" : " cv-card--fallback"}" type="button" data-character-id="${esc(node.id)}" title="${esc(node.name)}">
+                        <span class="cv-card__media">${media}</span>
+                        <span class="cv-card__name">${esc(node.name)}</span>
+                      </button></li>`;
+                })
+                .join("");
+            return `<section class="cv-faction" style="${style}" aria-labelledby="cv-faction-${esc(faction.id)}">
+                <header class="cv-faction__bar">
+                  <h3 class="cv-faction__name" id="cv-faction-${esc(faction.id)}">${esc(faction.name)}</h3>
+                </header>
+                <ul class="cv-faction__grid">${cards}</ul>
+              </section>`;
+        })
+        .join("");
+    return `<div class="cv-index">
+        <header class="cv-index__head">
+          <p class="cv-eyebrow">CHARACTER ARCHIVE <span>· 角色檔案</span></p>
+          <h2 class="cv-index__title">角色一覽</h2>
+        </header>
+        <div class="cv-index__sections">${sections}</div>
+      </div>`;
+}
+
+/**
  * @param {{ instant?: boolean }} [options] `instant` skips transitions (used
  *     when repairing a failed image so the fallback swaps without a flash).
  */
@@ -495,27 +667,51 @@ export function renderCharacterView(options = {}) {
         transitionToken += 1;
         cancelCharacterMotion();
         view.innerHTML = "";
-        lastRender = { id: null, yearKey: null, html: "", visible: false };
-        return;
-    }
-    const nodes = orderedCharacterNodes(doc);
-    if (!nodes.length) {
-        transitionToken += 1;
-        cancelCharacterMotion();
-        view.innerHTML = '<div class="cv-empty">尚未建立人物資料。</div>';
-        lastRender = { id: null, yearKey: null, html: "", visible: false };
+        lastRender = {
+            id: null,
+            yearKey: null,
+            kind: "none",
+            html: "",
+            visible: false,
+        };
         return;
     }
     const visible = !view.hidden && state.activeView === "characters";
-    const currentId =
-        state.characterId &&
-        nodes.some((node) => node.id === state.characterId)
-            ? state.characterId
-            : defaultCharacterId(doc);
-    state.characterId = currentId;
-    const rawNode =
-        nodes.find((node) => node.id === currentId) ?? nodes[0];
-    const index = nodes.findIndex((node) => node.id === rawNode.id);
+    if (!doc.nodes.length) {
+        transitionToken += 1;
+        cancelCharacterMotion();
+        view.innerHTML = '<div class="cv-empty">尚未建立人物資料。</div>';
+        lastRender = {
+            id: null,
+            yearKey: null,
+            kind: "none",
+            html: "",
+            visible: false,
+        };
+        return;
+    }
+    const rawNode = state.characterId
+        ? doc.nodes.find((node) => node.id === state.characterId)
+        : undefined;
+    if (!rawNode) {
+        state.characterId = null;
+        commitCharacterRender(view, {
+            html: characterIndexHtml(doc),
+            id: null,
+            kind: "index",
+            yearKey: null,
+            visible,
+            instant: Boolean(options.instant),
+            nodes: [],
+        });
+        return;
+    }
+    const peers = factionPeersOf(doc, rawNode.id);
+    const nodes = peers.length ? peers : [rawNode];
+    const index = Math.max(
+        0,
+        nodes.findIndex((node) => node.id === rawNode.id),
+    );
 
     const personalYears = model.personalYearsOf(rawNode);
     let activeYear = personalYears.find(
@@ -528,7 +724,6 @@ export function renderCharacterView(options = {}) {
             personalYears[personalYears.length - 1]?.year ??
             0;
         activeYear = nearestYear(personalYears, reference) ?? {
-            era: doc.years?.[0]?.era ?? "",
             year: reference,
         };
         state.characterYearKey = model.yearKeyOf(activeYear);
@@ -546,8 +741,8 @@ export function renderCharacterView(options = {}) {
         isDead && rawNode.deathYear !== undefined
             ? model.resolveNodeAtYear(
                   rawNode,
-                  { era: "", year: rawNode.deathYear },
-                  { era: "", year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
               )
             : null;
     const shown = lastRecord?.node ?? profile.node;
@@ -762,8 +957,8 @@ export function renderCharacterView(options = {}) {
             const active = node.id === rawNode.id;
             const resolved = model.resolveNodeAtYear(
                 node,
-                { era: "", year: activeYear.year },
-                { era: "", year: activeYear.year },
+                { year: activeYear.year },
+                { year: activeYear.year },
             ).node;
             const avatar =
                 resolved.image && !hasImageFailed(resolved.image)
@@ -822,10 +1017,13 @@ export function renderCharacterView(options = {}) {
         </section>
         ${relationsBlock}
         <footer class="cv-panel__footer">
-          <div class="cv-pager-group">
-            <button class="cv-pager" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("arrow_back")}</button>
-            <span class="cv-counter" aria-label="第 ${index + 1} 位，共 ${nodes.length} 位"><strong>${indexLabel}</strong><span>/ ${totalLabel}</span></span>
-            <button class="cv-pager cv-pager--next" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("arrow_forward")}</button>
+          <div class="cv-panel__foot-main">
+            <button class="cv-back" type="button" data-character-back title="返回角色一覽">${icon("arrow_back")}<span>返回一覽</span></button>
+            <div class="cv-pager-group">
+              <button class="cv-pager" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("arrow_back")}</button>
+              <span class="cv-counter" aria-label="同陣營第 ${index + 1} 位，共 ${nodes.length} 位"><strong>${indexLabel}</strong><span>/ ${totalLabel}</span></span>
+              <button class="cv-pager cv-pager--next" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("arrow_forward")}</button>
+            </div>
           </div>
           <span class="cv-panel__hint"><kbd>←</kbd><kbd>→</kbd> 切換人物</span>
         </footer>
@@ -870,7 +1068,7 @@ export function renderCharacterView(options = {}) {
             ${visualHtml}
           </div>
         </figure>
-        <nav class="cv-ring" aria-label="人物切換">
+        <nav class="cv-ring" aria-label="同陣營人物切換">
           <button class="cv-ring__nav cv-ring__nav--up" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("expand_more")}</button>
           <ol class="cv-ring__list">${rosterHtml}</ol>
           <button class="cv-ring__nav" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("expand_more")}</button>
@@ -883,6 +1081,7 @@ export function renderCharacterView(options = {}) {
     commitCharacterRender(view, {
         html,
         id: rawNode.id,
+        kind: "detail",
         yearKey: state.characterYearKey,
         visible,
         instant: Boolean(options.instant),
@@ -923,6 +1122,14 @@ function setRelationsFilterMenuOpen(open, focusActive = false) {
 export function initCharacterView() {
     dom.characterView.addEventListener("click", (event) => {
         if (!(event.target instanceof Element)) return;
+        const backButton = /** @type {HTMLElement | null} */ (
+            event.target.closest("[data-character-back]")
+        );
+        if (backButton) {
+            state.characterId = null;
+            renderCharacterView();
+            return;
+        }
         const filterTrigger = /** @type {HTMLElement | null} */ (
             event.target.closest("[data-relations-filter-trigger]")
         );

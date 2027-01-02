@@ -183,9 +183,11 @@ export function contentBounds(doc) {
     if (y > maxY) maxY = y;
   };
 
-  for (const panel of doc.panels) {
-    include(panel.x, panel.y);
-    include(panel.x + panel.width, panel.y + panel.height);
+  for (const faction of doc.factions) {
+    const box = faction.box;
+    if (!box || box.hidden) continue;
+    include(box.x, box.y);
+    include(box.x + box.width, box.y + box.height);
   }
   for (const node of doc.nodes) {
     include(node.x, node.y);

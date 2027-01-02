@@ -15,7 +15,6 @@ const COLORS = {
 function baseChange(overrides = {}) {
     return {
         id: "c1",
-        era: "聖曆",
         year: 1827,
         globalYearId: "base",
         faction: "f1",
@@ -39,7 +38,6 @@ function makeDoc() {
                 images: [
                     {
                         id: "im1",
-                        era: "聖曆",
                         year: 1827,
                         globalYearId: "base",
                         image: "",
@@ -56,7 +54,6 @@ function makeDoc() {
                 changes: [
                     {
                         id: "c1",
-                        era: "聖曆",
                         year: 1827,
                         globalYearId: "base",
                         faction: "neutral",
@@ -74,7 +71,6 @@ function makeDoc() {
                 changes: [
                     {
                         id: "c1",
-                        era: "聖曆",
                         year: 1827,
                         globalYearId: "base",
                         faction: "f1",
@@ -103,18 +99,6 @@ function makeDoc() {
                 both: true,
             },
         ],
-        panels: [
-            {
-                id: "p1",
-                title: "方框一",
-                subtitle: "SUB",
-                x: 50,
-                y: 60,
-                width: 560,
-                height: 360,
-                colors: { ...COLORS },
-            },
-        ],
         factions: [
             { id: "neutral", name: "中立", colors: { ...COLORS } },
             { id: "f1", name: "陣營一", colors: { ...COLORS } },
@@ -132,7 +116,7 @@ function makeDoc() {
             identity: "#8a83d5",
         },
         fallbacks: { faction: "neutral", race: "unknown" },
-        years: [{ id: "base", era: "聖曆", year: 1827 }],
+        years: [{ id: "base", year: 1827 }],
     };
 }
 
@@ -155,16 +139,15 @@ function withFixture(mutate) {
 function makeYearDoc() {
     const doc = makeDoc();
     doc.years = [
-        { id: "y1", era: "聖曆", year: 1818 },
-        { id: "y2", era: "聖曆", year: 1827 },
-        { id: "y3", era: "聖曆", year: 1835 },
+        { id: "y1", year: 1818 },
+        { id: "y2", year: 1827 },
+        { id: "y3", year: 1835 },
     ];
     for (const node of doc.nodes) {
         node.changes = node.changes.map((entry) => ({
             ...entry,
             year: 1827,
             globalYearId: "y2",
-            era: "聖曆",
         }));
     }
     for (const node of doc.nodes) {
@@ -173,7 +156,6 @@ function makeYearDoc() {
                 ...entry,
                 year: 1827,
                 globalYearId: "y2",
-                era: "聖曆",
             }));
         }
     }
@@ -330,8 +312,16 @@ test("validateDocument rejects invalid nodes and legacy fields", () => {
     assert.match(model.validateDocument(emptyChanges), /至少需要一筆年份變動/);
 
     const badChangeShape = makeDoc();
-    badChangeShape.nodes[0].changes[0].era = " ";
+    badChangeShape.nodes[0].changes[0].year = "1827";
     assert.match(model.validateDocument(badChangeShape), /年份變動格式錯誤/);
+
+    const legacyEraChange = makeDoc();
+    /** @type {Record<string, unknown>} */ (legacyEraChange.nodes[0].changes[0]).era = "聖曆";
+    assert.match(model.validateDocument(legacyEraChange), /舊版年號欄位/);
+
+    const legacyEraYear = makeDoc();
+    /** @type {Record<string, unknown>} */ (legacyEraYear.years[0]).era = "聖曆";
+    assert.match(model.validateDocument(legacyEraYear), /舊版年號欄位/);
 
     const dupChangeId = makeDoc();
     dupChangeId.nodes[0].changes = [
@@ -342,8 +332,8 @@ test("validateDocument rejects invalid nodes and legacy fields", () => {
 
     const dupChangeYear = makeDoc();
     dupChangeYear.nodes[0].changes = [
-        baseChange({ id: "c1", era: "聖曆", year: 1827 }),
-        baseChange({ id: "c2", era: "聖曆", year: 1827 }),
+        baseChange({ id: "c1", year: 1827 }),
+        baseChange({ id: "c2", year: 1827 }),
     ];
     // Second entry is at 1827 without global link but same year number.
     assert.match(model.validateDocument(dupChangeYear), /年份變動重複|數字重複/);
@@ -355,7 +345,6 @@ test("validateDocument rejects invalid nodes and legacy fields", () => {
             id: "c1",
             year: 1818,
             globalYearId: undefined,
-            era: "聖曆",
         }),
     ];
     assert.match(model.validateDocument(unordered), /依時間先後排列/);
@@ -406,7 +395,6 @@ test("validateDocument validates image sets", () => {
     const dupId = makeDoc();
     dupId.nodes[0].images.push({
         id: "im1",
-        era: "聖曆",
         year: 1830,
         image: "x",
     });
@@ -415,7 +403,6 @@ test("validateDocument validates image sets", () => {
     const dupYear = makeDoc();
     dupYear.nodes[0].images.push({
         id: "im2",
-        era: "聖曆",
         year: 1827,
         fullBodyImage: "x",
     });
@@ -423,8 +410,8 @@ test("validateDocument validates image sets", () => {
 
     const unordered = makeDoc();
     unordered.nodes[0].images = [
-        { id: "im2", era: "聖曆", year: 1830 },
-        { id: "im1", era: "聖曆", year: 1827 },
+        { id: "im2", year: 1830 },
+        { id: "im1", year: 1827 },
     ];
     assert.match(model.validateDocument(unordered), /圖片必須依時間先後排列/);
 
@@ -514,31 +501,25 @@ test("addNode trims habits and drops an empty list", () => {
 test("personalYearsOf merges change and image years without duplicates", () => {
     const node = makeDoc().nodes[0];
     node.changes = [
-        baseChange({ id: "c1", era: "聖曆", year: 1827, globalYearId: "base" }),
-        baseChange({ id: "c2", era: "聖曆", year: 1818, globalYearId: undefined }),
+        baseChange({ id: "c1", year: 1827, globalYearId: "base" }),
+        baseChange({ id: "c2", year: 1818, globalYearId: undefined }),
     ];
     node.images = [
         {
             id: "im2",
-            era: "聖曆",
             year: 1830,
             image: "b.png",
         },
         {
             id: "im1",
-            era: "聖曆",
             year: 1827,
             globalYearId: "base",
             image: "a.png",
         },
     ];
     assert.deepEqual(
-        model.personalYearsOf(node).map((year) => [year.era, year.year]),
-        [
-            ["聖曆", 1818],
-            ["聖曆", 1827],
-            ["聖曆", 1830],
-        ],
+        model.personalYearsOf(node).map((year) => year.year),
+        [1818, 1827, 1830],
     );
 });
 
@@ -625,27 +606,48 @@ test("validateDocument rejects invalid edge periods and timelines", () => {
     assert.match(model.validateDocument(badType), /年份變化類型無效/);
 });
 
-test("validateDocument rejects invalid panels and relationColors", () => {
-    const badPanel = makeDoc();
-    badPanel.panels[0].width = 10;
-    assert.match(model.validateDocument(badPanel), /位置或尺寸無效/);
+test("validateDocument rejects invalid faction boxes and relationColors", () => {
+    const badSize = makeDoc();
+    badSize.factions[1].box = {
+        x: 0,
+        y: 0,
+        width: 10,
+        height: 100,
+        colors: { ...COLORS },
+    };
+    assert.match(model.validateDocument(badSize), /圖表方框尺寸無效/);
 
-    const dupPanel = makeDoc();
-    dupPanel.panels.push({
-        id: "p1",
-        title: "重複",
-        subtitle: "",
+    const badColors = makeDoc();
+    badColors.factions[1].box = {
         x: 0,
         y: 0,
         width: 100,
         height: 100,
-        colors: { ...COLORS },
-    });
-    assert.match(model.validateDocument(dupPanel), /方框識別碼重複/);
+        colors: { ...COLORS, fill: "red" },
+    };
+    assert.match(model.validateDocument(badColors), /圖表方框顏色格式錯誤/);
 
-    const badColors = makeDoc();
-    badColors.relationColors.bond = "green";
-    assert.match(model.validateDocument(badColors), /relationColors\.bond/);
+    const badHidden = makeDoc();
+    badHidden.factions[1].box = {
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        hidden: "yes",
+        colors: { ...COLORS },
+    };
+    assert.match(model.validateDocument(badHidden), /圖表方框隱藏設定無效/);
+
+    const legacyPanels = makeDoc();
+    legacyPanels.panels = [];
+    assert.match(model.validateDocument(legacyPanels), /舊版 panels/);
+
+    const badRelationColors = makeDoc();
+    badRelationColors.relationColors.bond = "green";
+    assert.match(
+        model.validateDocument(badRelationColors),
+        /relationColors\.bond/,
+    );
 });
 
 /* -------------------------------- Nodes ---------------------------------- */
@@ -663,8 +665,8 @@ test("addNode adds a node, normalizes year entries, and does not mutate", () => 
                 baseChange({ id: "c1" }),
             ],
             images: [
-                { id: "im2", era: "聖曆", year: 1830, image: "b.png" },
-                { id: "im1", era: "聖曆", year: 1827, globalYearId: "base", image: "a.png" },
+                { id: "im2", year: 1830, image: "b.png" },
+                { id: "im1", year: 1827, globalYearId: "base", image: "a.png" },
             ],
         }),
     );
@@ -1089,57 +1091,136 @@ test("deleteRace falls members back to unknown and protects unknown", () => {
     assert.throws(() => model.deleteRace(makeDoc(), "unknown"), /不能刪除/);
 });
 
-/* -------------------------------- Panels --------------------------------- */
+/* ----------------------------- Faction boxes ----------------------------- */
 
-test("addPanel adds a panel without mutating the document", () => {
-    const { result } = withFixture((doc) =>
-        model.addPanel(doc, {
-            id: "p2",
-            title: "方框二",
-            subtitle: "",
-            x: 1,
-            y: 2,
-            width: 200,
-            height: 120,
-            colors: { ...COLORS },
-        }),
-    );
-    assert.equal(result.panels.length, 2);
-});
-
-test("addPanel rejects duplicates and invalid fields", () => {
-    const panel = {
-        id: "p2",
-        title: "方框二",
-        subtitle: "",
-        x: 1,
-        y: 2,
-        width: 200,
-        height: 120,
+/**
+ * @param {ReturnType<typeof makeDoc>} doc
+ * @param {string} factionId
+ * @returns {any}
+ */
+function withBox(doc, factionId) {
+    const faction = doc.factions.find((item) => item.id === factionId);
+    faction.box = {
+        x: 10,
+        y: 20,
+        width: 300,
+        height: 200,
         colors: { ...COLORS },
     };
-    assert.throws(() => model.addPanel(makeDoc(), { ...panel, id: "p1" }), /方框識別碼已存在/);
-    assert.throws(() => model.addPanel(makeDoc(), { ...panel, title: "" }), /方框標題不可空白/);
-    assert.throws(() => model.addPanel(makeDoc(), { ...panel, width: 10 }), /方框寬度至少/);
-    assert.throws(() => model.addPanel(makeDoc(), { ...panel, colors: { ...COLORS, fill: "x" } }), /顏色格式錯誤/);
+    return doc;
+}
+
+test("createFactionBox centers a new box on the chart and copies colors", () => {
+    const doc = makeDoc();
+    const box = model.createFactionBox(doc, COLORS);
+    // Nodes span x 100..924 and y 120..448 (NODE_W 224, NODE_H 88).
+    assert.deepEqual(box, {
+        x: 137,
+        y: 9,
+        width: 750,
+        height: 550,
+        colors: { ...COLORS },
+    });
+    assert.notEqual(box.colors, COLORS);
+    const empty = { ...doc, nodes: [] };
+    const emptyBox = model.createFactionBox(empty, COLORS);
+    assert.equal(emptyBox.width, 750);
+    assert.equal(emptyBox.height, 550);
+    assert.equal(model.chartCenterOf(empty).x, 1350);
 });
 
-test("replacePanel and deletePanel update only the matching panel", () => {
-    const replaced = model.replacePanel(makeDoc(), {
-        ...makeDoc().panels[0],
-        title: "新標題",
+test("replacing a faction with a newly added box moves it topmost", () => {
+    const doc = makeDoc();
+    withBox(doc, "f1");
+    doc.factions = [doc.factions[1], doc.factions[0]];
+    const result = model.replaceFaction(doc, "neutral", {
+        ...doc.factions[1],
+        box: {
+            x: 1,
+            y: 2,
+            width: 300,
+            height: 200,
+            colors: { ...COLORS },
+        },
     });
-    assert.equal(replaced.panels[0].title, "新標題");
+    assert.deepEqual(
+        result.factions.map((faction) => faction.id),
+        ["f1", "neutral"],
+    );
+    assert.equal(result.factions[1].box?.width, 300);
+    assert.equal(result.factions[1].box?.hidden, undefined);
+    // Editing a faction that already has a box keeps its list position.
+    const edited = model.replaceFaction(doc, "f1", {
+        ...doc.factions[0],
+        colors: { ...COLORS, fill: "#ffffff" },
+    });
+    assert.deepEqual(
+        edited.factions.map((faction) => faction.id),
+        ["f1", "neutral"],
+    );
+});
+
+test("setFactionBoxHidden hides in place and re-shows at chart center topmost", () => {
+    const doc = makeDoc();
+    withBox(doc, "f1");
+    const hidden = model.setFactionBoxHidden(doc, "f1", true);
+    assert.equal(hidden.factions[1].box?.hidden, true);
+    assert.equal(hidden.factions[1].box?.x, 10);
+    const away = withBox(makeDoc(), "neutral");
+    away.factions[0].box.hidden = true;
+    away.factions[0].box.x = 999;
+    away.factions[0].box.y = 999;
+    const shown = model.setFactionBoxHidden(away, "neutral", false);
+    assert.equal(shown.factions[1].id, "neutral");
+    assert.equal(shown.factions[1].box?.hidden, undefined);
+    assert.equal(shown.factions[1].box?.x, 362);
+    assert.equal(shown.factions[1].box?.y, 184);
+    assert.throws(
+        () => model.setFactionBoxHidden(makeDoc(), "neutral", false),
+        /沒有圖表方框/,
+    );
+});
+
+test("addFaction and replaceFaction reject invalid boxes", () => {
+    const faction = { id: "f2", name: "陣營二", colors: { ...COLORS } };
     assert.throws(
         () =>
-            model.replacePanel(makeDoc(), {
-                ...makeDoc().panels[0],
-                id: "missing",
+            model.addFaction(makeDoc(), {
+                ...faction,
+                box: {
+                    x: 0,
+                    y: 0,
+                    width: 10,
+                    height: 100,
+                    colors: { ...COLORS },
+                },
             }),
-        /找不到要編輯的方框/,
+        /圖表方框尺寸無效/,
     );
-    const deleted = model.deletePanel(makeDoc(), "p1");
-    assert.deepEqual(deleted.panels, []);
+    assert.throws(
+        () =>
+            model.replaceFaction(makeDoc(), "f1", {
+                ...makeDoc().factions[1],
+                box: {
+                    x: 0,
+                    y: 0,
+                    width: 100,
+                    height: 100,
+                    colors: { ...COLORS, fill: "x" },
+                },
+            }),
+        /圖表方框顏色格式錯誤/,
+    );
+});
+
+test("deleteFaction removes the faction together with its box", () => {
+    const doc = withBox(makeDoc(), "f1");
+    const result = model.deleteFaction(doc, "f1");
+    assert.equal(result.factions.some((item) => item.id === "f1"), false);
+    assert.equal(
+        result.factions.some((item) => item.box),
+        false,
+    );
 });
 
 test("moveListItem reorders top-level lists, clamps edges, and never mutates input", () => {
@@ -1163,16 +1244,6 @@ test("moveListItem reorders top-level lists, clamps edges, and never mutates inp
     assert.deepEqual(
         races.races.map((item) => item.id),
         ["r1", "unknown"],
-    );
-    const withPanel = model.addPanel(doc, {
-        ...doc.panels[0],
-        id: "p2",
-        title: "方框二",
-    });
-    const panels = model.moveListItem(withPanel, "panels", "p2", -1);
-    assert.deepEqual(
-        panels.panels.map((item) => item.id),
-        ["p2", "p1"],
     );
     assert.equal(snapshot(doc), before);
 });
@@ -1218,26 +1289,22 @@ test("relatedEdges returns edges where the node is from or to", () => {
 
 test("addYear inserts centered years chronologically and rejects duplicates", () => {
     const doc = makeYearDoc();
-    const result = model.addYear(doc, { id: "y0", era: " 聖曆 ", year: 1800 });
+    const result = model.addYear(doc, { id: "y0", year: 1800 });
     assert.deepEqual(
         result.years.map((year) => year.id),
         ["y0", "y1", "y2", "y3"],
     );
-    assert.equal(result.years[0].era, "聖曆");
+    assert.equal(model.yearLabelFull(result.years[0]), "聖曆1800年");
     assert.throws(
-        () => model.addYear(doc, { id: "y2", era: "聖曆", year: 1820 }),
+        () => model.addYear(doc, { id: "y2", year: 1820 }),
         /年份識別碼已存在/,
     );
     assert.throws(
-        () => model.addYear(doc, { id: "y9", era: "聖曆", year: 1827 }),
+        () => model.addYear(doc, { id: "y9", year: 1827 }),
         /年份重複/,
     );
     assert.throws(
-        () => model.addYear(doc, { id: "y9", era: "新曆", year: 1827 }),
-        /年份數字重複/,
-    );
-    assert.throws(
-        () => model.addYear(doc, { id: "y9", era: "聖曆", year: 1827.5 }),
+        () => model.addYear(doc, { id: "y9", year: 1827.5 }),
         /年份必須是整數/,
     );
 });
@@ -1245,36 +1312,32 @@ test("addYear inserts centered years chronologically and rejects duplicates", ()
 test("replaceYear syncs linked entries, re-sorts, and rejects inversions", () => {
     const doc = makeYearDoc();
     doc.nodes[0].changes.push(
-        baseChange({ id: "c2", year: 1830, globalYearId: "y3", era: "聖曆" }),
+        baseChange({ id: "c2", year: 1830, globalYearId: "y3" }),
     );
     // y3 is 1835; fix entry to match it.
     doc.nodes[0].changes[1].year = 1835;
     doc.nodes[0].images.push({
         id: "im2",
-        era: "聖曆",
         year: 1835,
         globalYearId: "y3",
         image: "b.png",
     });
     const result = model.replaceYear(doc, "y3", {
         id: "y3",
-        era: "新曆",
         year: 1840,
     });
     const node = result.nodes[0];
-    assert.equal(node.changes[1].era, "新曆");
     assert.equal(node.changes[1].year, 1840);
-    assert.equal(node.images[1].era, "新曆");
     assert.equal(node.images[1].year, 1840);
+    assert.equal(model.yearLabelFull(result.years[2]), "聖曆1840年");
 
     // Renumbering y1 to 1830 collides with an existing entry in the node.
     const collision = makeYearDoc();
     collision.nodes[0].changes = [
-        baseChange({ id: "c1", era: "聖曆", year: 1818, globalYearId: "y1", role: "少年" }),
+        baseChange({ id: "c1", year: 1818, globalYearId: "y1", role: "少年" }),
         baseChange({ id: "c2" }),
         baseChange({
             id: "c3",
-            era: "聖曆",
             year: 1830,
             globalYearId: undefined,
             role: "成年",
@@ -1284,7 +1347,6 @@ test("replaceYear syncs linked entries, re-sorts, and rejects inversions", () =>
         () =>
             model.replaceYear(collision, "y1", {
                 id: "y1",
-                era: "聖曆",
                 year: 1830,
             }),
         /年份變動/,
@@ -1298,13 +1360,12 @@ test("replaceYear syncs linked entries, re-sorts, and rejects inversions", () =>
         () =>
             model.replaceYear(inverted, "y3", {
                 id: "y3",
-                era: "聖曆",
                 year: 1800,
             }),
         /結束年份不可早於起始年份/,
     );
     assert.throws(
-        () => model.replaceYear(makeYearDoc(), "missing", { id: "missing", era: "聖曆", year: 1800 }),
+        () => model.replaceYear(makeYearDoc(), "missing", { id: "missing", year: 1800 }),
         /找不到要編輯的年份/,
     );
 });
@@ -1314,7 +1375,6 @@ test("deleteYear unlinks character entries and adjusts edges", () => {
     doc.nodes[0].changes.push(
         baseChange({
             id: "c2",
-            era: "聖曆",
             year: 1835,
             globalYearId: "y3",
             role: "後期",
@@ -1322,7 +1382,6 @@ test("deleteYear unlinks character entries and adjusts edges", () => {
     );
     doc.nodes[0].images.push({
         id: "im2",
-        era: "聖曆",
         year: 1835,
         globalYearId: "y3",
         image: "late.png",
@@ -1381,8 +1440,8 @@ test("addNode and replaceNode preserve lifecycles and normalize year entries", (
         birthYear: 1800,
         deathYear: 1850,
         changes: [
-            baseChange({ id: "c2", era: "聖曆", year: 1830, globalYearId: undefined, role: "成年" }),
-            baseChange({ id: "c1", era: "聖曆", year: 1827, globalYearId: "y2", role: "少年" }),
+            baseChange({ id: "c2", year: 1830, globalYearId: undefined, role: "成年" }),
+            baseChange({ id: "c1", year: 1827, globalYearId: "y2", role: "少年" }),
         ],
     });
     const saved = added.nodes.at(-1);
@@ -1420,14 +1479,12 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
         changes: [
             {
                 id: "c1",
-                era: "聖曆",
                 year: 1818,
                 faction: "neutral",
                 note: "少年時期",
             },
             {
                 id: "c2",
-                era: "聖曆",
                 year: 1827,
                 globalYearId: "base",
                 faction: "f1",
@@ -1436,7 +1493,6 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
             },
             {
                 id: "c3",
-                era: "聖曆",
                 year: 1830,
                 faction: "neutral",
                 role: "反叛者",
@@ -1448,8 +1504,8 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
     // Reference 1827: 1827 entry is default; 1818 overrides only what it defines.
     const at1818 = model.resolveNodeAtYear(
         node,
-        { era: "聖曆", year: 1818 },
-        { era: "聖曆", year: 1827 },
+        { year: 1818 },
+        { year: 1827 },
     );
     assert.equal(at1818.node.role, "主角");
     assert.equal(at1818.node.faction, "neutral");
@@ -1458,8 +1514,8 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
 
     const at1830 = model.resolveNodeAtYear(
         node,
-        { era: "聖曆", year: 1830 },
-        { era: "聖曆", year: 1827 },
+        { year: 1830 },
+        { year: 1827 },
     );
     assert.equal(at1830.node.role, "反叛者");
     assert.equal(at1830.node.faction, "neutral");
@@ -1470,7 +1526,6 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
     // Hidden can be restored by a later explicit false entry.
     node.changes.push({
         id: "c4",
-        era: "聖曆",
         year: 1832,
         faction: "f1",
         role: "回歸者",
@@ -1478,8 +1533,8 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
     });
     const at1833 = model.resolveNodeAtYear(
         node,
-        { era: "聖曆", year: 1833 },
-        { era: "聖曆", year: 1827 },
+        { year: 1833 },
+        { year: 1827 },
     );
     assert.equal(at1833.status, "present");
     assert.equal(at1833.node.role, "回歸者");
@@ -1489,8 +1544,8 @@ test("resolveNodeAtYear inherits changes relative to the reference global year",
     // 1818 entry is the base, so 1827-only fields have not happened yet.
     const refEarly = model.resolveNodeAtYear(
         node,
-        { era: "聖曆", year: 1818 },
-        { era: "聖曆", year: 1818 },
+        { year: 1818 },
+        { year: 1818 },
     );
     assert.equal(refEarly.node.role, "");
     assert.equal(refEarly.node.faction, "neutral");
@@ -1511,8 +1566,8 @@ test("lifecycle uses unborn and dead boundaries with the death year already dead
     const resolve = (year) =>
         model.resolveNodeAtYear(
             node,
-            { era: "聖曆", year },
-            { era: "聖曆", year: 1827 },
+            { year },
+            { year: 1827 },
         );
     assert.equal(resolve(1814).status, "unborn");
     assert.equal(resolve(1815).status, "present");
@@ -1535,8 +1590,8 @@ test("lifecycle uses unborn and dead boundaries with the death year already dead
     };
     const hiddenAt1827 = model.resolveNodeAtYear(
         hidden,
-        { era: "聖曆", year: 1827 },
-        { era: "聖曆", year: 1827 },
+        { year: 1827 },
+        { year: 1827 },
     );
     assert.equal(hiddenAt1827.status, "hidden");
 });
@@ -1550,10 +1605,9 @@ test("images pick the nearest year and prefer the newer set on a tie", () => {
         y: 0,
         changes: [baseChange({ year: 1827, globalYearId: "base" })],
         images: [
-            { id: "im1", era: "聖曆", year: 1818, image: "a1818.png" },
+            { id: "im1", year: 1818, image: "a1818.png" },
             {
                 id: "im2",
-                era: "聖曆",
                 year: 1830,
                 image: "a1830.png",
                 fullBodyImage: "f1830.png",
@@ -1563,8 +1617,8 @@ test("images pick the nearest year and prefer the newer set on a tie", () => {
     const at = (year) =>
         model.resolveNodeAtYear(
             node,
-            { era: "聖曆", year },
-            { era: "聖曆", year: 1827 },
+            { year },
+            { year: 1827 },
         ).node;
     assert.equal(at(1810).image, "a1818.png");
     assert.equal(at(1820).image, "a1818.png");
@@ -1575,7 +1629,6 @@ test("images pick the nearest year and prefer the newer set on a tie", () => {
     // Full-body resolves independently of avatar availability.
     node.images.push({
         id: "im3",
-        era: "聖曆",
         year: 1825,
         fullBodyImage: "f1825.png",
     });
@@ -1587,19 +1640,16 @@ test("custom year helpers classify global and custom years", () => {
     const doc = makeYearDoc();
     const node = doc.nodes[0];
     node.changes.push(
-        baseChange({ id: "c2", era: "聖曆", year: 1820, globalYearId: undefined, role: "少年" }),
+        baseChange({ id: "c2", year: 1820, globalYearId: undefined, role: "少年" }),
     );
-    assert.equal(model.isGlobalYear(doc, { era: "聖曆", year: 1827 }), true);
-    assert.equal(model.isGlobalYear(doc, { era: "聖曆", year: 1820 }), false);
+    assert.equal(model.isGlobalYear(doc, { year: 1827 }), true);
+    assert.equal(model.isGlobalYear(doc, { year: 1820 }), false);
     assert.deepEqual(
         model.customYearsOf(doc, node).map((year) => year.year),
         [1820],
     );
-    assert.equal(model.globalYearOf(doc, { era: "聖曆", year: 1818 })?.id, "y1");
-    assert.equal(
-        model.yearKeyOf({ era: " 聖曆 ", year: 1820 }),
-        model.yearKeyOf({ era: "聖曆", year: 1820 }),
-    );
+    assert.equal(model.globalYearOf(doc, { year: 1818 })?.id, "y1");
+    assert.equal(model.yearKeyOf({ year: 1820 }), "1820");
 });
 
 test("viewDocument and mapDocument resolve years and filter characters", () => {
@@ -1651,7 +1701,7 @@ test("viewDocument and mapDocument resolve years and filter characters", () => {
 test("characterStatus and ageTextForYear wrappers honor the reference year", () => {
     const doc = makeYearDoc();
     doc.nodes[0].changes.push(
-        baseChange({ id: "c2", year: 1818, globalYearId: "y1", era: "聖曆", role: "少年" }),
+        baseChange({ id: "c2", year: 1818, globalYearId: "y1", role: "少年" }),
     );
     assert.equal(model.characterStatus(doc, doc.nodes[0], "y2", "y2"), "present");
     assert.equal(model.ageTextForYear(doc, doc.nodes[0], "y1", "y2"), "");
@@ -1676,7 +1726,6 @@ test("resolveProfileNode follows the global year or a custom year", () => {
     doc.nodes[0].changes.push(
         baseChange({
             id: "c2",
-            era: "聖曆",
             year: 1820,
             globalYearId: undefined,
             role: "少年",
@@ -1686,7 +1735,6 @@ test("resolveProfileNode follows the global year or a custom year", () => {
     doc.nodes[0].images = [
         {
             id: "im1",
-            era: "聖曆",
             year: 1827,
             globalYearId: "y2",
             image: "adult.png",
@@ -1694,7 +1742,6 @@ test("resolveProfileNode follows the global year or a custom year", () => {
         },
         {
             id: "im2",
-            era: "聖曆",
             year: 1820,
             image: "young.png",
         },
@@ -1706,16 +1753,16 @@ test("resolveProfileNode follows the global year or a custom year", () => {
     assert.equal(globalProfile.node.role, "主角");
     assert.equal(globalProfile.node.image, "adult.png");
 
-    const customKey = model.yearKeyOf({ era: "聖曆", year: 1820 });
+    const customKey = model.yearKeyOf({ year: 1820 });
     const customProfile = model.resolveProfileNode(doc, node, "y2", customKey);
     assert.equal(customProfile.computedFromCustomYear, true);
-    assert.deepEqual(customProfile.customYear, { era: "聖曆", year: 1820 });
+    assert.deepEqual(customProfile.customYear, { year: 1820 });
     assert.equal(customProfile.node.role, "少年");
     assert.equal(customProfile.node.note, "少年介紹");
     assert.equal(customProfile.node.image, "young.png");
 
     // A global year is not a valid custom card year.
-    const globalKey = model.yearKeyOf({ era: "聖曆", year: 1827 });
+    const globalKey = model.yearKeyOf({ year: 1827 });
     const rejected = model.resolveProfileNode(doc, node, "y2", globalKey);
     assert.equal(rejected.computedFromCustomYear, false);
     assert.equal(rejected.node.role, "主角");

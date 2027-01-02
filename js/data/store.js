@@ -6,10 +6,7 @@
 import { dom } from "../core/dom.js";
 import { renderManager } from "../ui/managers.js";
 import { renderProfileCard } from "../ui/profile-card.js";
-import {
-    renderCharacterView,
-    defaultCharacterId,
-} from "../views/character-list.js";
+import { renderCharacterView } from "../views/character-list.js";
 import {
     applyTheme,
     graphState,
@@ -71,10 +68,10 @@ export function applyDoc(next, options = {}) {
         state.selectedId = null;
     }
     if (
-        !state.characterId ||
+        state.characterId &&
         !next.nodes.some((node) => node.id === state.characterId)
     ) {
-        state.characterId = defaultCharacterId(next);
+        state.characterId = null;
     }
     const characterNode = next.nodes.find(
         (node) => node.id === state.characterId,
@@ -168,10 +165,16 @@ export function setActiveYear(yearId) {
 }
 
 /**
+ * Switch the active view. Entering the 角色檔案 tab lands on the character
+ * index unless the caller already chose a character (profile card link).
  * @param {ViewKind} view
+ * @param {{ keepCharacter?: boolean }} [options]
  */
-export function setActiveView(view) {
+export function setActiveView(view, options = {}) {
     if (state.activeView === view) return;
+    if (view === "characters" && !options.keepCharacter) {
+        state.characterId = null;
+    }
     state.activeView = view;
     syncViewUi();
     renderYearPicker();

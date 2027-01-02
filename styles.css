@@ -1099,7 +1099,7 @@ body.dark .race-swatch {
 }
 
 /* ---------- SVG canvas content ---------- */
-.panel-bg {
+.faction-box-bg {
   fill: var(--group-fill);
   stroke: var(--group-stroke);
   stroke-width: 1.6;
@@ -1108,7 +1108,7 @@ body.dark .race-swatch {
   transition: stroke 0.15s ease, opacity 0.15s ease;
 }
 
-.panel-title {
+.faction-box-title {
   font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1117,15 +1117,7 @@ body.dark .race-swatch {
   pointer-events: none;
 }
 
-.panel-subtitle {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  fill: var(--muted);
-  pointer-events: none;
-}
-
-.panel-resize {
+.faction-box-resize {
   fill: var(--handle-fill);
   stroke: var(--handle-stroke);
   stroke-width: 2;
@@ -1134,32 +1126,32 @@ body.dark .race-swatch {
   transition: fill 0.15s ease, stroke 0.15s ease, opacity 0.15s ease;
 }
 
-.panel-resize:hover {
+.faction-box-resize:hover {
   fill: var(--accent);
   stroke: var(--accent);
 }
 
-.panel-resize[data-handle="n"],
-.panel-resize[data-handle="s"],
-.panel-resize[data-corner="n"],
-.panel-resize[data-corner="s"] {
+.faction-box-resize[data-handle="n"],
+.faction-box-resize[data-handle="s"],
+.faction-box-resize[data-corner="n"],
+.faction-box-resize[data-corner="s"] {
   cursor: ns-resize;
 }
 
-.panel-resize[data-handle="e"],
-.panel-resize[data-handle="w"],
-.panel-resize[data-corner="e"],
-.panel-resize[data-corner="w"] {
+.faction-box-resize[data-handle="e"],
+.faction-box-resize[data-handle="w"],
+.faction-box-resize[data-corner="e"],
+.faction-box-resize[data-corner="w"] {
   cursor: ew-resize;
 }
 
-.panel-resize[data-corner="nw"],
-.panel-resize[data-corner="se"] {
+.faction-box-resize[data-corner="nw"],
+.faction-box-resize[data-corner="se"] {
   cursor: nwse-resize;
 }
 
-.panel-resize[data-corner="ne"],
-.panel-resize[data-corner="sw"] {
+.faction-box-resize[data-corner="ne"],
+.faction-box-resize[data-corner="sw"] {
   cursor: nesw-resize;
 }
 
@@ -1230,14 +1222,14 @@ body.dark .race-swatch {
 body:not(.edit-mode) .curve-guide,
 body:not(.edit-mode) .curve-handle,
 body:not(.edit-mode) .anchor-handle,
-body:not(.edit-mode) .panel-resize {
+body:not(.edit-mode) .faction-box-resize {
   display: none;
 }
 
 body.edit-mode .curve-guide,
 body.edit-mode .curve-handle,
 body.edit-mode .anchor-handle,
-body.edit-mode .panel-resize {
+body.edit-mode .faction-box-resize {
   visibility: visible;
 }
 
@@ -1245,7 +1237,7 @@ body.edit-mode .anchor-handle {
   opacity: 0.9;
 }
 
-body.edit-mode .panel-resize {
+body.edit-mode .faction-box-resize {
   opacity: 0.95;
   pointer-events: all;
 }
@@ -2223,6 +2215,42 @@ dialog.dialog--preview.is-avatar-preview .preview-stage {
   outline-offset: 1px;
 }
 
+.manager-row__eye {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.manager-row__eye .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.manager-row__eye:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.manager-row__eye:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.manager-row__eye[aria-pressed="false"] {
+  color: var(--faint);
+}
+
 .manager-row.is-dragging {
   position: relative;
   z-index: 2;
@@ -2699,12 +2727,11 @@ body.edit-mode .graph-svg {
   display: none !important;
 }
 
-.panel-hit {
+.faction-box-hit {
   cursor: move;
 }
 
-body.edit-mode .panel-title--edit,
-body.edit-mode .panel-subtitle--edit {
+body.edit-mode .faction-box-title--edit {
   pointer-events: auto;
   cursor: move;
 }
@@ -4951,11 +4978,6 @@ body:not(.view-map) .map-tray-controls {
   white-space: nowrap;
 }
 
-.map-coord-hint {
-  display: block;
-  margin: 0;
-}
-
 @media (max-width: 650px) {
   .view-tabs {
     padding: 3px;
@@ -5552,7 +5574,8 @@ body.view-characters .graph-shell {
   font-size: 13px;
 }
 
-.cv-page {
+.cv-page,
+.cv-index {
   --cv-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "Source Han Serif TC",
     Georgia, serif;
   --cv-paper: var(--paper);
@@ -5565,14 +5588,18 @@ body.view-characters .graph-shell {
   --cv-on-stage: #f0ece0;
   --cv-on-stage-muted: #a39d8f;
   --cv-stage-line: rgba(255, 255, 255, 0.16);
+  color: var(--ink);
+}
+
+.cv-page {
   display: grid;
   grid-template-columns: minmax(0, 45%) minmax(0, 55%);
   height: 100%;
   min-height: 0;
-  color: var(--ink);
 }
 
-body.dark .cv-page {
+body.dark .cv-page,
+body.dark .cv-index {
   --cv-paper: var(--paper);
   --cv-rule: var(--line);
   --cv-accent-strong: var(--cv-accent);
@@ -5603,25 +5630,30 @@ body.dark .cv-page {
    are set, which brings back the native up/down stepper buttons; apply the
    standard properties only where ::-webkit-scrollbar is unsupported. */
 @supports not selector(::-webkit-scrollbar) {
-  .cv-panel {
+  .cv-panel,
+  .cv-index {
     scrollbar-width: thin;
     scrollbar-color: rgba(128, 128, 128, 0.28) transparent;
   }
 }
 
-.cv-panel::-webkit-scrollbar {
+.cv-panel::-webkit-scrollbar,
+.cv-index::-webkit-scrollbar {
   width: 5px;
 }
 
-.cv-panel::-webkit-scrollbar-button {
+.cv-panel::-webkit-scrollbar-button,
+.cv-index::-webkit-scrollbar-button {
   display: none;
 }
 
-.cv-panel::-webkit-scrollbar-track {
+.cv-panel::-webkit-scrollbar-track,
+.cv-index::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.cv-panel::-webkit-scrollbar-thumb {
+.cv-panel::-webkit-scrollbar-thumb,
+.cv-index::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: rgba(128, 128, 128, 0.28);
 }
@@ -5685,6 +5717,37 @@ body.dark .cv-page {
   align-items: flex-end;
   gap: 6px;
   margin-left: auto;
+}
+
+/* Back-to-index pill on the character detail page. */
+.cv-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 14px 0 9px;
+  border: 1px solid var(--cv-rule);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.cv-back .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.cv-back:hover {
+  border-color: var(--cv-accent);
+  background: var(--soft);
+  color: var(--ink);
 }
 
 /* Edit-character pill: transparent fill, race-colored outline. */
@@ -6110,7 +6173,7 @@ body.dark .cv-page {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 
 .cv-relations__title {
@@ -6383,6 +6446,13 @@ body.dark .cv-page {
   padding: 9px 0 12px;
   border-top: 1px solid var(--cv-rule);
   background: var(--cv-paper);
+}
+
+.cv-panel__foot-main {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
 }
 
 .cv-pager-group {
@@ -6773,8 +6843,196 @@ body.dark .cv-page {
 }
 
 /* Page transitions are driven by js/views/character-motion.js. */
-.cv-page[data-cv-leaving] {
+.cv-page[data-cv-leaving],
+.cv-index[data-cv-leaving] {
   pointer-events: none;
+}
+
+/* ---- Character index (faction-grouped landing) ---- */
+.cv-index {
+  height: 100%;
+  overflow-y: auto;
+  padding: 30px clamp(24px, 7vw, 110px) 56px;
+  background-color: var(--cv-paper);
+  background-image: radial-gradient(var(--cv-paper-dot) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+
+.cv-index__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cv-rule);
+}
+
+.cv-index__title {
+  margin: 0;
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.1em;
+}
+
+.cv-index__sections {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+.cv-faction {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cv-faction__bar {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  min-width: min(240px, 100%);
+  padding: 8px 32px 8px 22px;
+  border: 1px solid var(--cv-faction-stroke);
+  border-left-width: 6px;
+  border-radius: 2px;
+  background: var(--cv-faction-fill);
+  color: var(--cv-faction-text);
+  text-align: center;
+}
+
+.cv-faction__name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.cv-faction__grid {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px 16px;
+  margin: 0;
+  padding: 0;
+}
+
+.cv-faction__grid > li {
+  flex: 0 0 clamp(128px, 13vw, 172px);
+  min-width: 0;
+}
+
+.cv-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+
+.cv-card:hover {
+  transform: translateY(-3px);
+}
+
+.cv-card:focus-visible {
+  outline: 2px solid var(--cv-faction-stroke);
+  outline-offset: 2px;
+}
+
+.cv-card__media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in srgb, var(--cv-faction-stroke) 55%, transparent);
+  border-radius: 2px;
+  background-color: #0d0f13;
+  background-image: radial-gradient(
+      ellipse 70% 60% at 50% 50%,
+      color-mix(in srgb, var(--cv-faction-stroke) 42%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.2px);
+  background-size: auto, 12px 12px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cv-card:hover .cv-card__media {
+  border-color: var(--cv-faction-stroke);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Upper-body crop: portrait art fills the width from the top edge. */
+.cv-card__art {
+  position: absolute;
+  top: 0;
+  left: -14%;
+  display: block;
+  width: 128%;
+  height: auto;
+  max-width: none;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45));
+}
+
+/* Legacy three-view sheets: zoom into the front figure's upper body. */
+.cv-card__art--sheet {
+  left: -21%;
+  width: 316%;
+}
+
+.cv-card__art--dead {
+  filter: grayscale(1) drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45));
+}
+
+.cv-card--fallback .cv-card__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-color: var(--cv-faction-stroke);
+  background-color: var(--cv-faction-fill);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--cv-faction-stroke) 24%, transparent) 1px,
+    transparent 1.3px
+  );
+  background-size: 12px 12px;
+}
+
+.cv-card__initial {
+  font-family: var(--cv-serif);
+  font-size: clamp(40px, 4vw, 60px);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--cv-faction-text);
+}
+
+.cv-card__name {
+  display: block;
+  padding: 6px 8px;
+  overflow: hidden;
+  border: 1px solid
+    color-mix(in srgb, var(--cv-faction-stroke) 60%, transparent);
+  border-radius: 2px;
+  background: var(--cv-faction-fill);
+  color: var(--cv-faction-text);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* ---- Responsive ---- */
@@ -6817,6 +7075,10 @@ body.dark .cv-page {
     flex-direction: column;
     height: auto;
     min-height: 100%;
+  }
+
+  .cv-index {
+    padding: 20px 20px 36px;
   }
 
   .cv-stage {
@@ -6977,13 +7239,44 @@ body.dark .cv-page {
   .cv-panel__hint {
     display: none;
   }
+
+  .cv-index {
+    padding: 16px 18px 28px;
+  }
+
+  .cv-index__head {
+    margin-bottom: 16px;
+  }
+
+  .cv-index__sections {
+    gap: 38px;
+  }
+
+  .cv-faction__bar {
+    min-width: min(180px, 100%);
+    padding: 7px 24px 7px 16px;
+  }
+
+  .cv-faction__grid {
+    gap: 14px 10px;
+  }
+
+  .cv-faction__grid > li {
+    flex-basis: clamp(108px, 30vw, 140px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cv-ring__item,
   .cv-ring__nav,
   .cv-pager,
-  .cv-years__tab {
+  .cv-years__tab,
+  .cv-card,
+  .cv-back {
     transition: none;
+  }
+
+  .cv-card:hover {
+    transform: none;
   }
 }

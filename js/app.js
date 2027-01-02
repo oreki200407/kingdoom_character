@@ -5,7 +5,7 @@
  * own DOM listeners in their feature modules.
  */
 import { dom } from "./core/dom.js";
-import { openNodeEditor, openPanelEditor } from "./ui/editors.js";
+import { openFactionEditor, openNodeEditor } from "./ui/editors.js";
 import { GraphView } from "./views/graph.js";
 import { hydrateIcons } from "./core/icons.js";
 import { openManager } from "./ui/managers.js";
@@ -13,9 +13,8 @@ import { MapView } from "./views/map.js";
 import { removeNodeFromMap } from "./ui/actions.js";
 import * as model from "./data/model.js";
 import {
-    defaultCharacterId,
+    factionPeersOf,
     initCharacterView,
-    orderedCharacterNodes,
     setCharacter,
 } from "./views/character-list.js";
 import { renderProfileCard } from "./ui/profile-card.js";
@@ -100,19 +99,28 @@ function initGraph() {
                 };
                 applyDoc(next, { transient: true });
             },
-            onPanelChange(id, patch) {
+            onBoxChange(factionId, patch) {
                 const doc = state.doc;
                 if (!doc) return;
                 const next = {
                     ...doc,
-                    panels: doc.panels.map((panel) =>
-                        panel.id === id ? { ...panel, ...patch } : panel,
+                    factions: doc.factions.map((faction) =>
+                        faction.id === factionId && faction.box
+                            ? {
+                                  ...faction,
+                                  box: { ...faction.box, ...patch },
+                              }
+                            : faction,
                     ),
                 };
                 applyDoc(next, { transient: true });
             },
-            onPanelEdit(panel) {
-                openPanelEditor(panel, false);
+            onBoxEdit(faction) {
+                const current =
+                    state.doc?.factions.find(
+                        (item) => item.id === faction.id,
+                    ) ?? faction;
+                openFactionEditor(current, false);
             },
             onZoomChange(percent) {
                 if (state.activeView !== "graph") return;
@@ -223,7 +231,7 @@ async function boot() {
         state.graphYearId = firstYearId;
         state.mapYearId = firstYearId;
         state.characterYearKey = null;
-        state.characterId = state.doc ? defaultCharacterId(state.doc) : null;
+        state.characterId = null;
         state.cardYearByNode = {};
 
         if (!graph) initGraph();
@@ -457,12 +465,12 @@ window.addEventListener("keydown", (event) => {
         return;
     }
     const doc = state.doc;
-    if (!doc || !doc.nodes.length) return;
-    const ordered = orderedCharacterNodes(doc);
-    const index = ordered.findIndex((node) => node.id === state.characterId);
+    if (!doc || !state.characterId) return;
+    const peers = factionPeersOf(doc, state.characterId);
+    const index = peers.findIndex((node) => node.id === state.characterId);
     if (index < 0) return;
     const step = event.key === "ArrowLeft" ? -1 : 1;
-    const next = ordered[(index + step + ordered.length) % ordered.length];
+    const next = peers[(index + step + peers.length) % peers.length];
     event.preventDefault();
     setCharacter(next.id);
 });

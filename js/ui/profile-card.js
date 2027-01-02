@@ -194,8 +194,8 @@ export function renderProfileCard() {
         isDead && rawNode.deathYear !== undefined
             ? model.resolveNodeAtYear(
                   rawNode,
-                  { era: "", year: rawNode.deathYear },
-                  { era: "", year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
+                  { year: rawNode.deathYear },
               )
             : null;
     const shown = lastRecord?.node ?? resolved;
@@ -400,7 +400,7 @@ dom.profileCard.addEventListener("click", (event) => {
             state.characterYearKey = model.yearKeyOf(targetYear);
         }
         state.characterId = rawNode.id;
-        setActiveView("characters");
+        setActiveView("characters", { keepCharacter: true });
         return;
     }
     if (action === "toggle-relations") {

@@ -23,7 +23,7 @@
 - **Escape all HTML.** Use `esc()` from `js/core/html.js`; never interpolate unescaped data into `innerHTML`.
 - **User-visible text is Traditional Chinese.** UI icons are Material Icons only, via `icon()` / `hydrateIcons()`; no emoji or bare Unicode glyphs.
 - **No `console.log` or dead code.** Annotate new exported functions/objects with JSDoc so `npm run typecheck` stays green.
-- **Do not commit, push, or open a PR unless the user explicitly asks.**
+- **Branch & push policy:** after finishing requested work, commit and push to a feature branch; open a PR only when the user explicitly asks; never commit or push to `main`.
 
 ### Context budget
 
@@ -45,7 +45,7 @@
 | Local edit-session draft | `js/data/session.js` |
 | Re-render orchestration | `js/data/store.js` |
 | Graph / map / geometry | `js/views/graph.js`, `js/views/map.js`, `js/views/geometry.js` |
-| 角色檔案 tab（人物誌・A 戰記編集） | `js/views/character-list.js`, `styles.css`（`.cv-*`）, `data/nodes.json`（`stats`／`habits`） |
+| 角色檔案 tab（陣營一覽＋A 戰記編集詳情頁） | `js/views/character-list.js`, `styles.css`（`.cv-*`）, `data/nodes.json`（`stats`／`habits`） |
 | Chrome, legends, year picker, toast | `js/ui/render.js` |
 | Profile card | `js/ui/profile-card.js` |
 | Dialogs, preview, info pager | `js/ui/dialogs.js` |
@@ -89,26 +89,27 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 
 ### 4.2 Global years & timeline
 
-- `doc.years` is sorted chronologically by `year`; each entry is `{ id, era, year }` (e.g. `聖曆` + `1827`). At least one global year is required; year numbers must be unique and strictly increasing. There is no all-years view.
+- Era is fixed to `聖曆` (`ERA_NAME` in `js/core/constants.js`): data stores only year numbers, and labels always read `聖曆1827年`. No `era` field exists in data; validation rejects legacy `era` fields.
+- `doc.years` is sorted chronologically by `year`; each entry is `{ id, year }` (e.g. `1827`). At least one global year is required; year numbers must be unique and strictly increasing. There is no all-years view.
 - Graph and map have independent active global years (`state.graphYearId` / `state.mapYearId`), both always valid once loaded (fall back to first year; `data/years.json` starts with `聖曆1827年`). `viewYearId()` returns the current view's year.
 - `viewDocument(doc, yearId)` / `mapDocument(doc, yearId)` return derived views for graph/map. Always edit and persist raw `state.doc` (IDs stay stable) and derive views with these helpers.
 - Display years:
   - `yearLabelFull()` (`聖曆1827年`) in managers, dialogs, confirmations, hints, profile-card status messages.
   - `yearLabelShort()` (`1827`) in compact controls (canvas year tabs, profile-card custom-year trigger/menu, change/image cards, edge period selects).
-- Race, name, coordinates, map position, and panels never change by year. Race is a permanent character attribute.
+- Race, name, coordinates, map position, and faction boxes never change by year. Race is a permanent character attribute.
 - Year operations:
   - `addYear` inserts in chronological order.
-  - `replaceYear` syncs linked change/image entry `era`/`year`, re-sorts entries, and rejects renumbering that duplicates entry years or inverts any edge period.
-  - `deleteYear` refuses to remove the last remaining year (`至少需要保留一個顯示年份`); converts linked character change/image entries into custom-year entries (drops `globalYearId`, keeps era/year/data); shrinks edge period bounds pointing at it to the nearest surviving year (deleting edges whose period becomes empty); removes edge timeline entries anchored on it; deletes edges that belonged only to that year.
+  - `replaceYear` syncs linked change/image entry `year`, re-sorts entries, and rejects renumbering that duplicates entry years or inverts any edge period.
+  - `deleteYear` refuses to remove the last remaining year (`至少需要保留一個顯示年份`); converts linked character change/image entries into custom-year entries (drops `globalYearId`, keeps year/data); shrinks edge period bounds pointing at it to the nearest surviving year (deleting edges whose period becomes empty); removes edge timeline entries anchored on it; deletes edges that belonged only to that year.
   - When the active graph/map year is removed, `applyDoc` falls back to the first remaining year and clears `cardYearByNode` selections that no longer exist.
 
 ### 4.3 Character data & resolution
 
 - Character data is stored in two independent year-keyed lists on each node, each normalized sorted by `year` with unique IDs and unique year numbers:
-  - `node.changes` (required, at least one): `{ id, era, year, globalYearId?, age?, role?, note?, faction, hidden? }`. `faction` is required; optional `globalYearId` links to a global year and mirrors its era/year.
-  - `node.images` (optional): `{ id, era, year, globalYearId?, image?, fullBodyImage? }`.
+  - `node.changes` (required, at least one): `{ id, year, globalYearId?, age?, role?, note?, faction, hidden? }`. `faction` is required; optional `globalYearId` links to a global year and mirrors its year.
+  - `node.images` (optional): `{ id, year, globalYearId?, image?, fullBodyImage? }`.
 - Legacy base fields (`role`, `faction`, `note`, `image`, `fullBodyImage`, `timeline`, `personalYears`) are rejected by validation.
-- An entry whose era + year matches a global year is global (`isGlobalYear` / `globalYearOf`); `customYearsOf(doc, node)` returns the character's sorted non-global change years.
+- An entry whose year matches a global year is global (`isGlobalYear` / `globalYearOf`); `customYearsOf(doc, node)` returns the character's sorted non-global change years.
 - Resolution: `resolveNodeAtYear(node, target, reference)`:
   1. The change entry nearest the reference year (tie keeps the earlier entry) supplies default/base data — switching the active global year changes the default; future entries never act as base.
   2. Every entry with `year <= target.year` then overrides only the fields it defines (blank role/note/age inherits; `hidden: true` hides from that year; explicit `false` restores).
@@ -135,12 +136,21 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 
 ### 4.6 Editing, persistence & destructive actions
 
+- View state vs. document state: display-only state (e.g. active year, zoom, profile-card custom year) is view behavior — its controls live on the graph/map and it is not persisted in data. Anything that changes document data (e.g. box position, box visibility) is edit behavior — its controls live in 編輯中控台 (or edit mode) and persist to the document (`localStorage` draft → 匯出 JSON → `data/*.json`).
 - Edit mode edits apply immediately and persist to `localStorage` as a draft. Leaving edit mode keeps the draft; only page close discards it after the existing warning flow. Do not break draft restore or the unexported-changes indicator.
-- Deleting a node, edge, faction, race, panel, or year must ask via `window.confirm()` describing consequences:
+- Deleting a node, edge, faction, race, or year must ask via `window.confirm()` describing consequences:
   - Node: related edges deleted.
-  - Faction/race: affected members/change entries fall back to configured default.
+  - Faction/race: affected members/change entries fall back to configured default; a faction's chart box is deleted with it.
   - Year: linked character changes/images become custom years, edge periods adjust, edges belonging only to that year are deleted.
   - The last remaining year cannot be deleted and its delete button is hidden.
+
+### 4.7 Faction boxes
+
+- A faction may carry an optional graph box `faction.box = { x, y, width, height, hidden?, colors }`. Its title is always the faction name (no title override or subtitle), and box `colors` are independent of the faction colors (new boxes seed them from the faction colors). There is no `doc.panels` / `data/panels.json`; validation rejects legacy `panels`.
+- Boxes render behind edges/nodes in `doc.factions` order (later = topmost); hidden boxes don't render and are ignored by fit bounds. Default new box: 750×550 centered on the chart (`model.createFactionBox`; chart center = all node cards' bounding-box center via `chartCenterOf`).
+- Adding a box (faction editor 「圖表方框」 section: 新增方框／移除方框 + box colors only) or re-showing a hidden box (`model.setFactionBoxHidden(doc, id, false)`) moves the faction to the end of `doc.factions` (topmost); re-showing also recenters the box. Hiding keeps its position. No overlap detection.
+- 陣營 tab rows show an edit-mode-only eye toggle for factions that have a box; toggling writes `box.hidden` into the document draft. In graph edit mode boxes can be dragged/resized; double-clicking a box opens the faction editor.
+- No raw coordinate/size/curve/ID inputs: box X/Y/width/height, node graph/map coordinates (「圖表座標」 section removed; drag node on graph, place/drag/delete on map), edge curve (「曲線弧度」 removed; drag curve handles on graph), and IDs are not hand-typed. Editor IDs are read-only displays; new items auto-generate their IDs.
 
 ## 5. UI & Interaction Rules
 
@@ -154,8 +164,8 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 ### 5.2 Top chrome, graph & map
 
 - Header layout: title row = brand logo + view tabs; top-right actions = 使用說明 (info), theme toggle, 「編輯模式：ON／OFF」 button with a status lamp (primary style, opens `#edit-dialog`), WEBTOON link. No description copy under the title (help lives in the info dialog).
-- Edit panel (`#edit-dialog`, title 編輯中控台): the edit-mode switch (`#edit-switch`, `role="switch"`) sits in the title bar; five tabs (成員／陣營／種族／方框／圖表年份) render the manager lists inline (read-only preview with a short hint outside edit mode); the active tab's add button (edit mode only) sits in the title bar beside the X, and the footer holds the unsaved-changes indicator and 匯出 JSON. Closes via header X, backdrop, or Escape; there is no separate manager dialog.
-- Toolbar row 1 = zoom controls/reset on the left, race legend on the right. Graph row 2 = search + relation filters. Map row 2 = edit-mode placement candidates (switch + hint + unplaced list) on the left, map status pinned right. The 角色檔案 tab hides the toolbar and shared global year layer; it has no global year, only the selected character's personal years (`state.characterYearKey`, `model.personalYearsOf`).
+- Edit panel (`#edit-dialog`, title 編輯中控台): the edit-mode switch (`#edit-switch`, `role="switch"`) sits in the title bar; four tabs (成員／陣營／種族／圖表年份) render the manager lists inline (read-only preview with a short hint outside edit mode); the active tab's add button (edit mode only) sits in the title bar beside the X, and the footer holds the unsaved-changes indicator and 匯出 JSON. Closes via header X, backdrop, or Escape; there is no separate manager dialog.
+- Toolbar row 1 = zoom controls/reset on the left, race legend on the right. Graph row 2 = search + relation filters. Map row 2 = edit-mode placement candidates (switch + hint + unplaced list) on the left, map status pinned right. The 角色檔案 tab hides the toolbar and shared global year layer; it has no global year, only the selected character's personal years (`state.characterYearKey`, `model.personalYearsOf`). Entering the tab lands on the character index (`state.characterId` null): factions in `doc.factions` order with standing-art cards grouped by each character's faction resolved at the first global year (empty factions hidden, deceased art grayscale, no-art characters get a faction-colored initial card). Opening a character shows the detail page; its rail, pager and ←／→ keys cycle only within that character's index faction, and 「返回一覽」 clears `state.characterId`. The profile card's 「角色檔案」 link still opens the detail page directly (`setActiveView("characters", { keepCharacter: true })`).
 - Graph supports mouse wheel zoom, drag-to-pan, two-finger pinch zoom on touch. Do not hijack scrolling inside scrollable UI regions on touch devices.
 - Relation type filters are multi-select toggle buttons (`state.activeFilters`, `aria-pressed`), no 「全部關係」 button. Clicking an active type clears it; empty selection shows all relation types (including `identity`, which has no filter button).
 - World map shares selection/profile card with the graph, but its card is read-only: follows the map's own global year, no custom-year selector, no edit actions (even in edit mode).
@@ -201,14 +211,14 @@ Per-module and per-file responsibilities live in [`docs/architecture.md`](docs/a
 ### 5.5 Node, edge & year editor layout
 
 - Node editor sections are collapsible `<details>`, regardless of how many years exist; top-level sections use bordered cards with tinted header bars and accent markers:
-  - 「基本資料」: id, name, race, lifecycle `birthYear`/`deathYear` with live status indicator (color dot + label; green blinking `present`, red static `dead`, muted/warn dots for other states).
-  - 「圖片」: independent collapsible image-set cards for `images`, collapsed by default with newly added cards open. Summary row: year label, eye-icon 「預覽」 button beside it (`title` / `aria-label` 「預覽本年照片」; opens image preview without toggling card), derived 「預設」 badge nearest the current graph global year. Expanded: year source select / custom era+year, avatar filename, full-body filename, remove. Default card pinned first; remaining cards newest→oldest. Button `#add-image-btn` 新增圖片.
-  - 「各年份變動」: collapsible change-card list for `changes`, collapsed by default with newly added cards open. Summary row: year label + derived 「預設」 badge on the card nearest the current graph global year. Expanded: year source select (自訂年份 or global year), custom era + year number inputs, age override, role, required faction select, intro, tri-state appearance (inherit / hide from this year / show again from this year), remove. Default card pinned first; remaining newest→oldest. Buttons `#add-change-btn` 新增年份變動 and `#open-add-year` 新增圖表年份.
+  - 「基本資料」: read-only id, name, race, lifecycle `birthYear`/`deathYear` with live status indicator (color dot + label; green blinking `present`, red static `dead`, muted/warn dots for other states).
+  - 「圖片」: independent collapsible image-set cards for `images`, collapsed by default with newly added cards open. Summary row: year label, eye-icon 「預覽」 button beside it (`title` / `aria-label` 「預覽本年照片」; opens image preview without toggling card), derived 「預設」 badge nearest the current graph global year. Expanded: year source select / custom year number, avatar filename, full-body filename, remove. Default card pinned first; remaining cards newest→oldest. Button `#add-image-btn` 新增圖片.
+  - 「各年份變動」: collapsible change-card list for `changes`, collapsed by default with newly added cards open. Summary row: year label + derived 「預設」 badge on the card nearest the current graph global year. Expanded: year source select (自訂年份 or global year), custom year number input, age override, role, required faction select, intro, tri-state appearance (inherit / hide from this year / show again from this year), remove. Default card pinned first; remaining newest→oldest. Buttons `#add-change-btn` 新增年份變動 and `#open-add-year` 新增圖表年份.
   - 「各年份預覽」: same-level collapsible section directly after 「各年份變動」, collapsed by default. Table rows for union of global years + change/image years sorted chronologically; automatic 圖表年份/自訂年份 badges; status, age, faction, role; current graph global year highlighted.
-  - 「圖表座標」: collapsed by default; graph and map coordinates.
-- Change/image cards default new years to the next unused global year near the active one, otherwise a custom year after the latest used year. Changing a year source links entries automatically when era+year matches a global year.
-- Edge editor shows collapsible 「關係期間」 (`fromYear`/`toYear` selects) and 「關係內容變更」 change-point cards (`label`/`type`) for every document; new edges default to starting at `state.graphYearId`.
-- Year editor takes era + year number with a live full/short preview.
+- Change/image cards default new years to the next unused global year near the active one, otherwise a custom year after the latest used year. Changing a year source links entries automatically when the year matches a global year.
+- Edge editor shows collapsible 「關係期間」 (`fromYear`/`toYear` selects) and 「關係內容變更」 change-point cards (`label`/`type`) for every document; new edges default to starting at `state.graphYearId`. There is no curve input — adjust curves by dragging handles on the graph in edit mode.
+- Faction editor includes a 「圖表方框」 section (新增方框／移除方框 + box colors only; see §4.7).
+- Faction, race, and year editors show the ID as a read-only field; year editor takes a year number with a live full/short preview.
 
 ### 5.6 Themes, responsive & motion
 
@@ -230,7 +240,7 @@ These came out of UI review discussions and apply to every view, dialog, editor,
 - **Prefer intuitive controls to instructions.** Let controls explain themselves: clear labels, icons, switches, defaults, live previews, derived badges like 「預設」 or automatic 圖表年份/自訂年份. No helper paragraphs around form fields; at most one short hint where interaction isn't obvious (map tray place/delete hint, full-body preview zoom hint).
 - **Icons over words for compact controls.** Use Material Icons with `title` and `aria-label` and switches for small actions/mode toggles. No emoji or bare Unicode glyphs.
 - **Reduce repeated UI work.** Defaults/previews follow current context: change/image cards default to next unused global year near the active one; new edges start at `state.graphYearId`; node editor's 「各年份預覽」 highlights active graph year. One source of truth per fact; avoid redundant/restated controls.
-- **Keep layouts honest.** Never squeeze, crop, or overlap content to fit one row: wrap onto its own line when needed (e.g. info dialog world-map diagram wrapping side tiles). In dense editors, group related settings into clearly separated collapsible sections; keep secondary/advanced sections collapsed by default (「各年份預覽」, 「圖表座標」).
+- **Keep layouts honest.** Never squeeze, crop, or overlap content to fit one row: wrap onto its own line when needed (e.g. info dialog world-map diagram wrapping side tiles). In dense editors, group related settings into clearly separated collapsible sections; keep secondary/advanced sections collapsed by default (「各年份預覽」).
 - **Make scope and state obvious at a glance.** Visual signals convey meaning without extra text: grayscale avatars for deceased characters, 「預設」 badges on the entry nearest the active year, highlighted active row, controls placed where their scope reads naturally (year selector in the profile card's top row because the card is year-scoped). A first-time viewer should understand each control without a manual.
 - **Docs follow the same rules.** README and other user-facing docs: short introduction, diagrams/tables where they help, long technical detail folded into `<details>` instead of a text wall.
 
@@ -263,4 +273,4 @@ The other locally installed skills (`banner-design`, `brand`, `design`, `design-
 - Commit in logical units. Small closely related changes (including their docs updates) can be bundled into one commit; do not mix formatting-only changes with feature changes.
 - English conventional commit messages: `feat:`, `fix:`, `style:`, `docs:`, `data:`, `chore:`, optionally with a scope, e.g. `feat(graph): support pinch zoom on touch devices`.
 - Never commit secrets or local temporary files (`.env`, temporary screenshots).
-- Only commit, push, or open a pull request when the user explicitly asks.
+- After finishing requested work, commit and push to a feature branch automatically; open a PR only when the user explicitly asks. Never commit or push to `main` — if currently on `main`, create a feature branch first.

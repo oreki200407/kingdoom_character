@@ -1,13 +1,11 @@
 /**
- * Edit dialogs for nodes, edges, panels, factions, races, and years.
+ * Edit dialogs for nodes, edges, factions, races, and years.
  * Each editor builds its form HTML, validates input in `onApply`, and commits
  * the change through `model` + `applyDoc`.
  */
 import {
     AVATAR_IMAGE_BASE,
     FULL_BODY_IMAGE_BASE,
-    MAP_H,
-    MAP_W,
     RELATION_TYPES,
     RELATION_TYPE_LABELS,
     STAT_KEYS,
@@ -43,8 +41,8 @@ import { deleteNodeWithConfirm } from "./actions.js";
 /** @typedef {import("../core/types.js").CharacterYearChange} CharacterYearChange */
 /** @typedef {import("../core/types.js").EdgeChange} EdgeChange */
 /** @typedef {import("../core/types.js").Faction} Faction */
+/** @typedef {import("../core/types.js").FactionBox} FactionBox */
 /** @typedef {import("../core/types.js").KingdomDocument} KingdomDocument */
-/** @typedef {import("../core/types.js").Panel} Panel */
 /** @typedef {import("../core/types.js").Race} Race */
 /** @typedef {import("../core/types.js").RelationEdge} RelationEdge */
 /** @typedef {import("../core/types.js").StoryYear} StoryYear */
@@ -267,7 +265,7 @@ function yearSourceOptions(doc, selectedValue) {
  * Shared year picker header for change cards and image cards.
  * @param {(name: string) => string} fieldName
  * @param {KingdomDocument} doc
- * @param {{ era: string, year: number, globalYearId?: string }} data
+ * @param {{ year: number, globalYearId?: string }} data
  * @returns {string}
  */
 function yearSourceHeadHtml(fieldName, doc, data) {
@@ -277,13 +275,12 @@ function yearSourceHeadHtml(fieldName, doc, data) {
           <select name="${fieldName("source")}" data-year-source aria-label="年份來源">${yearSourceOptions(doc, source)}</select>
         </label>
         <span class="timeline-card__custom-year" data-custom-year-fields${custom ? "" : " hidden"}>
-          <input name="${fieldName("era")}" data-year-era value="${esc(data.era)}" placeholder="年號" aria-label="年號"${custom ? "" : " disabled"}>
           <input name="${fieldName("year")}" data-year-number type="number" step="1" value="${esc(data.year)}" placeholder="年份" aria-label="年份"${custom ? "" : " disabled"}>
         </span>`;
 }
 
 /**
- * @param {{ era: string, year: number }} data
+ * @param {{ year: number }} data
  * @param {string} [actionHtml]
  * @returns {string}
  */
@@ -383,7 +380,7 @@ function syncYearSourceFields(card) {
  * are linked automatically.
  * @param {Element} card
  * @param {KingdomDocument} doc
- * @returns {{ era: string, year: number, globalYearId?: string } | null}
+ * @returns {{ year: number, globalYearId?: string } | null}
  */
 function readCardYear(card, doc) {
     const select = card.querySelector("[data-year-source]");
@@ -393,32 +390,28 @@ function readCardYear(card, doc) {
         const global = model.activeYearOf(doc, source);
         if (global) {
             return {
-                era: String(global.era).trim(),
                 year: global.year,
                 globalYearId: global.id,
             };
         }
     }
-    const eraInput = card.querySelector("[data-year-era]");
     const yearInput = card.querySelector("[data-year-number]");
-    const era = eraInput instanceof HTMLInputElement ? eraInput.value.trim() : "";
     const raw = yearInput instanceof HTMLInputElement ? yearInput.value.trim() : "";
     const year = Number(raw);
-    if (!era || raw === "" || !Number.isInteger(year)) return null;
-    const match = model.globalYearOf(doc, { era, year });
+    if (raw === "" || !Number.isInteger(year)) return null;
+    const match = model.globalYearOf(doc, { year });
     return match
         ? {
-              era: String(match.era).trim(),
               year: match.year,
               globalYearId: match.id,
           }
-        : { era, year };
+        : { year };
 }
 
 /**
  * @param {CharacterYearChange} entry
  * @param {KingdomDocument} doc
- * @returns {{ era: string, year: number, globalYearId?: string }}
+ * @returns {{ year: number, globalYearId?: string }}
  */
 function changeYearData(entry, doc) {
     const linked = entry.globalYearId
@@ -426,18 +419,17 @@ function changeYearData(entry, doc) {
         : model.globalYearOf(doc, entry);
     if (linked) {
         return {
-            era: String(linked.era).trim(),
             year: linked.year,
             globalYearId: linked.id,
         };
     }
-    return { era: entry.era, year: entry.year };
+    return { year: entry.year };
 }
 
 /**
  * @param {CharacterImageSet} entry
  * @param {KingdomDocument} doc
- * @returns {{ era: string, year: number, globalYearId?: string }}
+ * @returns {{ year: number, globalYearId?: string }}
  */
 function imageYearData(entry, doc) {
     const linked = entry.globalYearId
@@ -445,12 +437,11 @@ function imageYearData(entry, doc) {
         : model.globalYearOf(doc, entry);
     if (linked) {
         return {
-            era: String(linked.era).trim(),
             year: linked.year,
             globalYearId: linked.id,
         };
     }
-    return { era: entry.era, year: entry.year };
+    return { year: entry.year };
 }
 
 /**
@@ -638,10 +629,10 @@ function readNodeChangeCards(form, doc, strict) {
         const field = (name) => formString(form, changeFieldName(cardId, name));
         const year = readCardYear(card, doc);
         if (!year) {
-            if (strict) throw new Error("年份變動需要完整的年號與整數年份");
+            if (strict) throw new Error("年份變動需要整數年份");
             continue;
         }
-        const label = `${year.era}${year.year}年`;
+        const label = model.yearLabelFull(year);
         if (seenYears.has(year.year)) {
             if (strict) throw new Error(`年份「${label}」重複`);
             continue;
@@ -655,7 +646,6 @@ function readNodeChangeCards(form, doc, strict) {
         /** @type {CharacterYearChange} */
         const entry = {
             id: entryId,
-            era: year.era,
             year: year.year,
             faction,
         };
@@ -698,10 +688,10 @@ function readNodeImageCards(form, doc, strict) {
         if (!rawImage && !rawFullBody) continue;
         const year = readCardYear(card, doc);
         if (!year) {
-            if (strict) throw new Error("圖片需要完整的年號與整數年份");
+            if (strict) throw new Error("圖片需要整數年份");
             continue;
         }
-        const label = `${year.era}${year.year}年`;
+        const label = model.yearLabelFull(year);
         if (seenYears.has(year.year)) {
             if (strict) throw new Error(`圖片年份「${label}」重複`);
             continue;
@@ -722,7 +712,7 @@ function readNodeImageCards(form, doc, strict) {
         if (!image && !fullBodyImage) continue;
         seenYears.add(year.year);
         /** @type {CharacterImageSet} */
-        const entry = { id: entryId, era: year.era, year: year.year };
+        const entry = { id: entryId, year: year.year };
         if (year.globalYearId) entry.globalYearId = year.globalYearId;
         if (image) entry.image = image;
         if (fullBodyImage) entry.fullBodyImage = fullBodyImage;
@@ -772,24 +762,22 @@ function previewNodeFromForm(form, rawNode, doc) {
 /**
  * @param {KingdomDocument} doc
  * @param {CharacterNode} previewNode
- * @param {{ era: string, year: number }} activeYear
- * @returns {{ era: string, year: number }[]}
+ * @param {{ year: number }} activeYear
+ * @returns {{ year: number }[]}
  */
 function previewYearsFor(doc, previewNode, activeYear) {
-    /** @type {Map<string, { era: string, year: number }>} */
+    /** @type {Map<string, { year: number }>} */
     const years = new Map();
-    /** @param {{ era: string, year: number }} year */
+    /** @param {{ year: number }} year */
     const add = (year) => {
-        const value = { era: String(year.era).trim(), year: year.year };
+        const value = { year: year.year };
         years.set(model.yearKeyOf(value), value);
     };
     for (const year of doc.years ?? []) add(year);
     for (const entry of previewNode.changes) add(entry);
     for (const entry of previewNode.images ?? []) add(entry);
     if (years.size === 0) add(activeYear);
-    return [...years.values()].sort(
-        (a, b) => a.year - b.year || a.era.localeCompare(b.era),
-    );
+    return [...years.values()].sort((a, b) => a.year - b.year);
 }
 
 /**
@@ -830,10 +818,7 @@ function renderNodeYearPreview(form, rawNode, doc) {
             hint.innerHTML = `目前年份 ${esc(model.yearLabelFull(activeYear))}：<span class="life-status life-status--${esc(resolved.status)}"><span class="life-status__dot" aria-hidden="true"></span>${esc(STATUS_LABELS[resolved.status])}</span>${age}`;
         }
     }
-    const rows = previewYearsFor(doc, previewNode, activeYear ?? {
-        era: "",
-        year: 0,
-    });
+    const rows = previewYearsFor(doc, previewNode, activeYear ?? { year: 0 });
     tbody.innerHTML = rows
         .map((year) => {
             const reference = activeYear ?? year;
@@ -853,9 +838,7 @@ function renderNodeYearPreview(form, rawNode, doc) {
                 )?.name ?? resolved.node.faction ?? "";
             const global = model.isGlobalYear(doc, year);
             const active =
-                Boolean(activeYear) &&
-                String(activeYear?.era).trim() === year.era &&
-                activeYear?.year === year.year;
+                Boolean(activeYear) && activeYear?.year === year.year;
             return `<tr${active ? ' class="is-active-year"' : ""}>
               <th scope="row" title="${esc(model.yearLabelFull(year))}">${esc(model.yearLabelShort(year))}</th>
               <td><span class="year-kind-badge${global ? " is-global" : ""}">${global ? "圖表年份" : "自訂年份"}</span></td>
@@ -900,7 +883,7 @@ function previewImageCard(form, card, rawNode, doc) {
  * @param {KingdomDocument} doc
  * @param {HTMLFormElement} form
  * @param {string} cardSelector
- * @returns {{ era: string, year: number, globalYearId?: string }}
+ * @returns {{ year: number, globalYearId?: string }}
  */
 function defaultNewCardYear(doc, form, cardSelector) {
     const active =
@@ -924,7 +907,6 @@ function defaultNewCardYear(doc, form, cardSelector) {
     );
     if (unusedGlobal) {
         return {
-            era: String(unusedGlobal.era).trim(),
             year: unusedGlobal.year,
             globalYearId: unusedGlobal.id,
         };
@@ -934,7 +916,7 @@ function defaultNewCardYear(doc, form, cardSelector) {
     for (const number of usedNumbers) {
         if (number >= next) next = number + 1;
     }
-    return { era: active?.era ?? years[0]?.era ?? "聖曆", year: next };
+    return { year: next };
 }
 
 /**
@@ -1037,12 +1019,12 @@ export function openNodeEditor(node, isNew) {
         )
         .join("");
     const html = `
-    <p class="dialog__hint">修改立即生效；改識別碼會同步更新連線。</p>
+    <p class="dialog__hint">修改立即生效。</p>
     ${formSection(
         "基本資料",
         `<p class="dialog__hint">姓名、種族不隨年份改變。</p>
       <div class="form-grid">
-        ${inputField("識別碼", "id", node.id, { full: true })}
+        ${inputField("識別碼", "id", node.id, { full: true, disabled: true })}
         ${inputField("姓名", "name", node.name)}
         ${selectField("種族", "race", node.race, races)}
         ${inputField("出生年", "birthYear", node.birthYear ?? "", { type: "number", step: 1, placeholder: "例如 1815；留空不詳" })}
@@ -1103,19 +1085,6 @@ export function openNodeEditor(node, isNew) {
           <tbody id="node-year-preview-body"></tbody>
         </table>
       </div>`,
-        { open: false },
-    )}
-    ${formSection(
-        "圖表座標",
-        `<div class="form-grid">
-          ${inputField("關係圖 X 座標", "x", node.x, { type: "number" })}
-          ${inputField("關係圖 Y 座標", "y", node.y, { type: "number" })}
-          ${inputField("地圖 X 座標", "mapX", node.mapX ?? "", { type: "number", min: 0, max: MAP_W })}
-          ${inputField("地圖 Y 座標", "mapY", node.mapY ?? "", { type: "number", min: 0, max: MAP_H })}
-          <div class="form-field form-field--full">
-            <span class="dialog__hint map-coord-hint">地圖座標範圍 X 0–${MAP_W}、Y 0–${MAP_H}；留空不在地圖顯示。</span>
-          </div>
-        </div>`,
         { open: false },
     )}`;
     openEditor({
@@ -1231,7 +1200,6 @@ export function openNodeEditor(node, isNew) {
                     /** @type {CharacterYearChange} */
                     const draft = {
                         id: nextEntryId("c", used),
-                        era: year.era,
                         year: year.year,
                         faction: defaultNewCardFaction(form, current),
                     };
@@ -1276,7 +1244,6 @@ export function openNodeEditor(node, isNew) {
                     /** @type {CharacterImageSet} */
                     const draft = {
                         id: nextEntryId("im", used),
-                        era: year.era,
                         year: year.year,
                     };
                     if (year.globalYearId) draft.globalYearId = year.globalYearId;
@@ -1303,7 +1270,6 @@ export function openNodeEditor(node, isNew) {
                                 "year-",
                                 years.map((item) => item.id),
                             ),
-                            era: years[0]?.era ?? "聖曆",
                             year: (lastYear?.year ?? 1826) + 1,
                         },
                         true,
@@ -1320,24 +1286,8 @@ export function openNodeEditor(node, isNew) {
             rerender();
         },
         onApply(fd, form) {
-            const id = requiredText(fd, "id", "識別碼");
             const name = requiredText(fd, "name", "姓名");
             const race = String(fd.get("race") ?? "");
-            const mapX = optionalNumber(fd, "mapX", "地圖 X 座標");
-            const mapY = optionalNumber(fd, "mapY", "地圖 Y 座標");
-            if (mapX !== undefined || mapY !== undefined) {
-                if (mapX === undefined || mapY === undefined) {
-                    throw new Error(
-                        "地圖 X 與 Y 座標需同時填寫，或兩個欄位都留空",
-                    );
-                }
-                if (mapX < 0 || mapX > MAP_W) {
-                    throw new Error(`地圖 X 座標需介於 0–${MAP_W}`);
-                }
-                if (mapY < 0 || mapY > MAP_H) {
-                    throw new Error(`地圖 Y 座標需介於 0–${MAP_H}`);
-                }
-            }
             const birthYear = optionalNumber(fd, "birthYear", "出生年");
             if (birthYear !== undefined && !Number.isInteger(birthYear)) {
                 throw new Error("出生年必須是整數");
@@ -1361,19 +1311,19 @@ export function openNodeEditor(node, isNew) {
             const habits = readNodeHabits(fd);
             /** @type {CharacterNode} */
             const next = {
-                id,
+                id: node.id,
                 name,
                 race,
-                x: requiredNumber(fd, "x", "關係圖 X 座標"),
-                y: requiredNumber(fd, "y", "關係圖 Y 座標"),
+                x: node.x,
+                y: node.y,
                 changes,
             };
             if (images.length > 0) next.images = images;
             if (stats) next.stats = stats;
             if (habits.length > 0) next.habits = habits;
-            if (mapX !== undefined && mapY !== undefined) {
-                next.mapX = mapX;
-                next.mapY = mapY;
+            if (node.mapX !== undefined && node.mapY !== undefined) {
+                next.mapX = node.mapX;
+                next.mapY = node.mapY;
             }
             if (birthYear !== undefined) next.birthYear = birthYear;
             if (deathYear !== undefined) next.deathYear = deathYear;
@@ -1504,7 +1454,6 @@ export function openEdgeEditor(edge, isNew) {
     <div class="form-grid">
       ${inputField("關係描述", "label", edge.label, { full: true, placeholder: "例如 父子、上司／部下" })}
       ${selectField("關係類型", "type", edge.type, typeOptions)}
-      ${inputField("曲線弧度", "curve", edge.curve, { type: "number" })}
       ${selectField("起點人物", "from", edge.from, nodeOptions)}
       ${selectField("終點人物", "to", edge.to, nodeOptions)}
       <div class="form-field form-field--full">
@@ -1596,7 +1545,6 @@ export function openEdgeEditor(edge, isNew) {
                 type,
                 from: String(fd.get("from") ?? ""),
                 to: String(fd.get("to") ?? ""),
-                curve: requiredNumber(fd, "curve", "曲線弧度"),
                 both: fd.get("both") === "on",
             };
             const fromYear = String(fd.get("fromYear") ?? "");
@@ -1648,88 +1596,122 @@ export function openEdgeEditor(edge, isNew) {
 }
 
 /**
- * @param {Panel} panel
- * @param {boolean} isNew
- */
-export function openPanelEditor(panel, isNew) {
-    const html = `
-    <p class="dialog__hint">方框位於最下層；編輯模式可拖曳、拉角縮放。</p>
-    <div class="form-grid">
-      ${inputField("標題", "title", panel.title, { full: true, placeholder: "例如 北方王國" })}
-      ${inputField("副標（可留空）", "subtitle", panel.subtitle, { full: true, placeholder: "例如 NORTHERN KINGDOM" })}
-      ${inputField("底色", "fill", panel.colors.fill, { type: "color" })}
-      ${inputField("虛線邊框色", "stroke", panel.colors.stroke, { type: "color" })}
-      ${inputField("文字色", "textColor", panel.colors.text, { type: "color" })}
-      <div class="form-field"></div>
-      ${inputField("X 座標", "x", panel.x, { type: "number" })}
-      ${inputField("Y 座標", "y", panel.y, { type: "number" })}
-      ${inputField("寬度", "width", panel.width, { type: "number", min: 80 })}
-      ${inputField("高度", "height", panel.height, { type: "number", min: 60 })}
-    </div>`;
-    openEditor({
-        title: isNew ? "新增陣營方框" : `編輯方框｜${panel.title}`,
-        formId: "panel-editor-form",
-        html,
-        onApply(fd) {
-            const next = {
-                id: panel.id,
-                title: requiredText(fd, "title", "方框標題"),
-                subtitle: String(fd.get("subtitle") ?? "").trim(),
-                x: requiredNumber(fd, "x", "X 座標"),
-                y: requiredNumber(fd, "y", "Y 座標"),
-                width: requiredNumber(fd, "width", "寬度"),
-                height: requiredNumber(fd, "height", "高度"),
-                colors: {
-                    fill: normalizeHex(fd.get("fill"), panel.colors.fill),
-                    stroke: normalizeHex(fd.get("stroke"), panel.colors.stroke),
-                    text: normalizeHex(fd.get("textColor"), panel.colors.text),
-                },
-            };
-            const doc = state.doc;
-            if (!doc) return;
-            const updated = isNew
-                ? model.addPanel(doc, next)
-                : model.replacePanel(doc, next);
-            applyDoc(updated);
-        },
-    });
-}
-
-/**
  * @param {Faction} faction
  * @param {boolean} isNew
  */
 export function openFactionEditor(faction, isNew) {
+    const hasBox = Boolean(faction.box);
+    const boxColors = faction.box?.colors ?? faction.colors;
     const html = `
     <div class="form-grid">
-      ${inputField("識別碼", "id", faction.id, { disabled: !isNew })}
+      ${inputField("識別碼", "id", faction.id, { disabled: true })}
       ${inputField("名稱", "name", faction.name)}
       ${inputField("底色", "fill", faction.colors.fill, { type: "color" })}
       ${inputField("邊框色", "stroke", faction.colors.stroke, { type: "color" })}
       ${inputField("文字色", "textColor", faction.colors.text, { type: "color" })}
-    </div>`;
+    </div>
+    ${formSection(
+        "圖表方框",
+        `<p class="dialog__hint">在圖表上可拖曳、拉角縮放；雙擊方框開啟此視窗。</p>
+      <div id="faction-box-fields"${hasBox ? "" : " hidden"}>
+        <div class="form-grid">
+          ${inputField("底色", "boxFill", boxColors.fill, { type: "color" })}
+          ${inputField("虛線邊框色", "boxStroke", boxColors.stroke, { type: "color" })}
+          ${inputField("文字色", "boxTextColor", boxColors.text, { type: "color" })}
+        </div>
+      </div>
+      <div class="form-field--full timeline-section__actions">
+        <button class="btn" type="button" id="toggle-faction-box">${icon(hasBox ? "remove" : "add")}${hasBox ? "移除方框" : "新增方框"}</button>
+      </div>`,
+    )}`;
     openEditor({
         title: isNew ? "新增陣營" : `編輯陣營｜${faction.name}`,
         formId: "faction-editor-form",
         html,
-        onApply(fd) {
-            const next = {
-                id: isNew ? requiredText(fd, "id", "陣營識別碼") : faction.id,
-                name: requiredText(fd, "name", "陣營名稱"),
-                colors: {
-                    fill: normalizeHex(fd.get("fill"), faction.colors.fill),
-                    stroke: normalizeHex(
-                        fd.get("stroke"),
+        onMount(form) {
+            const toggle = form.querySelector("#toggle-faction-box");
+            const fields = form.querySelector("#faction-box-fields");
+            if (
+                !(toggle instanceof HTMLButtonElement) ||
+                !(fields instanceof HTMLElement)
+            ) {
+                return;
+            }
+            /** @param {string} name */
+            const colorInput = (name) =>
+                /** @type {HTMLInputElement | null} */ (
+                    form.querySelector(`[name="${name}"]`)
+                );
+            toggle.addEventListener("click", () => {
+                const adding = fields.hidden;
+                if (adding) {
+                    const fill = normalizeHex(
+                        colorInput("fill")?.value,
+                        faction.colors.fill,
+                    );
+                    const stroke = normalizeHex(
+                        colorInput("stroke")?.value,
                         faction.colors.stroke,
-                    ),
-                    text: normalizeHex(
-                        fd.get("textColor"),
+                    );
+                    const text = normalizeHex(
+                        colorInput("textColor")?.value,
                         faction.colors.text,
-                    ),
-                },
-            };
+                    );
+                    for (const [name, value] of [
+                        ["boxFill", fill],
+                        ["boxStroke", stroke],
+                        ["boxTextColor", text],
+                    ]) {
+                        const input = colorInput(name);
+                        if (input) input.value = value;
+                    }
+                }
+                fields.hidden = !adding;
+                toggle.innerHTML = `${icon(adding ? "remove" : "add")}${adding ? "移除方框" : "新增方框"}`;
+            });
+        },
+        onApply(fd, form) {
             const doc = state.doc;
             if (!doc) return;
+            const colors = {
+                fill: normalizeHex(fd.get("fill"), faction.colors.fill),
+                stroke: normalizeHex(
+                    fd.get("stroke"),
+                    faction.colors.stroke,
+                ),
+                text: normalizeHex(
+                    fd.get("textColor"),
+                    faction.colors.text,
+                ),
+            };
+            const fields = form.querySelector("#faction-box-fields");
+            const withBox =
+                fields instanceof HTMLElement && !fields.hidden;
+            /** @type {FactionBox | undefined} */
+            let box;
+            if (withBox) {
+                const nextBoxColors = {
+                    fill: normalizeHex(fd.get("boxFill"), boxColors.fill),
+                    stroke: normalizeHex(
+                        fd.get("boxStroke"),
+                        boxColors.stroke,
+                    ),
+                    text: normalizeHex(
+                        fd.get("boxTextColor"),
+                        boxColors.text,
+                    ),
+                };
+                box = faction.box
+                    ? { ...faction.box, colors: nextBoxColors }
+                    : model.createFactionBox(doc, nextBoxColors);
+            }
+            /** @type {Faction} */
+            const next = {
+                id: faction.id,
+                name: requiredText(fd, "name", "陣營名稱"),
+                colors,
+            };
+            if (box) next.box = box;
             const updated = isNew
                 ? model.addFaction(doc, next)
                 : model.replaceFaction(doc, faction.id, next);
@@ -1745,7 +1727,7 @@ export function openFactionEditor(faction, isNew) {
 export function openRaceEditor(race, isNew) {
     const html = `
     <div class="form-grid">
-      ${inputField("識別碼", "id", race.id, { disabled: !isNew })}
+      ${inputField("識別碼", "id", race.id, { disabled: true })}
       ${inputField("名稱", "name", race.name)}
       ${inputField("卡片底色", "fill", race.colors.fill, { type: "color" })}
       ${inputField("邊框與強調色", "stroke", race.colors.stroke, { type: "color" })}
@@ -1758,7 +1740,7 @@ export function openRaceEditor(race, isNew) {
         onApply(fd) {
             /** @type {Race} */
             const next = {
-                id: isNew ? requiredText(fd, "id", "種族識別碼") : race.id,
+                id: race.id,
                 name: requiredText(fd, "name", "種族名稱"),
                 colors: {
                     fill: normalizeHex(fd.get("fill"), race.colors.fill),
@@ -1784,8 +1766,7 @@ export function openRaceEditor(race, isNew) {
 export function openYearEditor(year, isNew, onCreated) {
     const html = `
     <div class="form-grid">
-      ${inputField("識別碼", "id", year.id, { disabled: !isNew })}
-      ${inputField("年號", "era", year.era, { placeholder: "例如 聖曆" })}
+      ${inputField("識別碼", "id", year.id, { disabled: true })}
       ${inputField("年份", "year", year.year, { type: "number", step: 1, placeholder: "例如 1827" })}
       <div class="form-field form-field--full">
         <span class="dialog__hint" id="year-label-preview"></span>
@@ -1796,9 +1777,6 @@ export function openYearEditor(year, isNew, onCreated) {
         formId: "year-editor-form",
         html,
         onMount(form) {
-            const eraInput = /** @type {HTMLInputElement} */ (
-                form.querySelector('[name="era"]')
-            );
             const yearInput = /** @type {HTMLInputElement} */ (
                 form.querySelector('[name="year"]')
             );
@@ -1806,11 +1784,13 @@ export function openYearEditor(year, isNew, onCreated) {
                 form.querySelector("#year-label-preview")
             );
             const update = () => {
-                const era = eraInput.value.trim() || "（年號）";
-                const number = yearInput.value.trim() || "（年份）";
-                preview.textContent = `完整：${era}${number}年；精簡：${number}`;
+                const raw = yearInput.value.trim();
+                const number = raw === "" ? "（年份）" : raw;
+                preview.textContent =
+                    raw === ""
+                        ? `完整：—；精簡：${number}`
+                        : `完整：${model.yearLabelFull({ year: Number(raw) })}；精簡：${number}`;
             };
-            eraInput.addEventListener("input", update);
             yearInput.addEventListener("input", update);
             update();
         },
@@ -1823,8 +1803,7 @@ export function openYearEditor(year, isNew, onCreated) {
             }
             /** @type {StoryYear} */
             const next = {
-                id: isNew ? requiredText(fd, "id", "年份識別碼") : year.id,
-                era: requiredText(fd, "era", "年號"),
+                id: year.id,
                 year: yearNumber,
             };
             const updated = isNew

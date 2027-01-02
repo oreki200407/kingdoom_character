@@ -4,6 +4,11 @@
  * never mutate the current document in place.
  */
 import {
+  CANVAS_H,
+  CANVAS_W,
+  ERA_NAME,
+  FACTION_BOX_H,
+  FACTION_BOX_W,
   MAP_H,
   MAP_W,
   NODE_H,
@@ -18,13 +23,14 @@ import {
 /** @typedef {import('../core/types.js').CharacterImageSet} CharacterImageSet */
 /** @typedef {import('../core/types.js').CharacterNode} CharacterNode */
 /** @typedef {import('../core/types.js').CharacterStatus} CharacterStatus */
+/** @typedef {import('../core/types.js').Colors} Colors */
 /** @typedef {import('../core/types.js').CharacterYearChange} CharacterYearChange */
 /** @typedef {import('../core/types.js').DocumentPartKey} DocumentPartKey */
 /** @typedef {import('../core/types.js').DocumentParts} DocumentParts */
 /** @typedef {import('../core/types.js').EdgeChange} EdgeChange */
 /** @typedef {import('../core/types.js').Faction} Faction */
+/** @typedef {import('../core/types.js').FactionBox} FactionBox */
 /** @typedef {import('../core/types.js').KingdomDocument} KingdomDocument */
-/** @typedef {import('../core/types.js').Panel} Panel */
 /** @typedef {import('../core/types.js').ProfileResolution} ProfileResolution */
 /** @typedef {import('../core/types.js').Race} Race */
 /** @typedef {import('../core/types.js').RelationEdge} RelationEdge */
@@ -82,16 +88,16 @@ function integer(value, min = -100000, max = 100000) {
 
 /**
  * Full display label, e.g. "聖曆1827年".
- * @param {{ era: string, year: number }} year
+ * @param {{ year: number }} year
  * @returns {string}
  */
 export function yearLabelFull(year) {
-  return `${String(year.era).trim()}${year.year}年`;
+  return `${ERA_NAME}${year.year}年`;
 }
 
 /**
  * Compact display label for selectors and checklists, e.g. "1827".
- * @param {{ era: string, year: number }} year
+ * @param {{ year: number }} year
  * @returns {string}
  */
 export function yearLabelShort(year) {
@@ -161,13 +167,12 @@ const NODE_IMAGE_STRING_FIELDS = ['image', 'fullBodyImage'];
  */
 function assertYear(year) {
   assertId(year.id, '年份識別碼');
-  assertName(year.era, '年號');
   if (!integer(year.year)) throw new Error('年份必須是整數');
 }
 
 /**
  * @param {unknown} globalYearId
- * @param {{ era: string, year: number }} entry
+ * @param {{ year: number }} entry
  * @param {KingdomDocument} doc
  * @returns {string | null}
  */
@@ -176,8 +181,8 @@ function linkedYearProblem(globalYearId, entry, doc) {
   if (typeof globalYearId !== 'string') return '連結的圖表年份格式錯誤';
   const global = (doc.years ?? []).find((year) => year.id === globalYearId);
   if (!global) return `指向不存在的圖表年份：${globalYearId}`;
-  if (String(global.era).trim() !== entry.era || global.year !== entry.year) {
-    return `連結的圖表年份 ${globalYearId} 與年號／年份不一致`;
+  if (global.year !== entry.year) {
+    return `連結的圖表年份 ${globalYearId} 與年份不一致`;
   }
   return null;
 }
@@ -222,17 +227,19 @@ function characterChangesProblem(changes, doc, owner, factionIds) {
   /** @type {number | null} */
   let previousYear = null;
   for (const entry of changes) {
+    if (isRecord(entry) && entry.era !== undefined) {
+      return `人物「${owner}」的年份變動使用舊版年號欄位，請移除 era`;
+    }
     if (
       !isRecord(entry) ||
       typeof entry.id !== 'string' ||
       !ID_PATTERN.test(entry.id) ||
       entry.id.length > 64 ||
-      !text(entry.era) ||
       !integer(entry.year)
     ) {
-      return `人物「${owner}」的年份變動格式錯誤：需要有效的 id、年號與年份數字`;
+      return `人物「${owner}」的年份變動格式錯誤：需要有效的 id 與年份數字`;
     }
-    const label = `${text(entry.era)}${entry.year}年`;
+    const label = yearLabelFull({ year: entry.year });
     if (ids.has(entry.id)) {
       return `人物「${owner}」的年份變動識別碼重複：${entry.id}`;
     }
@@ -260,7 +267,7 @@ function characterChangesProblem(changes, doc, owner, factionIds) {
     }
     const linked = linkedYearProblem(
       entry.globalYearId,
-      { era: text(entry.era), year: entry.year },
+      { year: entry.year },
       doc,
     );
     if (linked) return `人物「${owner}」的年份變動${linked}`;
@@ -318,17 +325,19 @@ function characterImagesProblem(images, doc, owner) {
   /** @type {number | null} */
   let previousYear = null;
   for (const entry of images) {
+    if (isRecord(entry) && entry.era !== undefined) {
+      return `人物「${owner}」的圖片資料使用舊版年號欄位，請移除 era`;
+    }
     if (
       !isRecord(entry) ||
       typeof entry.id !== 'string' ||
       !ID_PATTERN.test(entry.id) ||
       entry.id.length > 64 ||
-      !text(entry.era) ||
       !integer(entry.year)
     ) {
-      return `人物「${owner}」的圖片資料格式錯誤：需要有效的 id、年號與年份數字`;
+      return `人物「${owner}」的圖片資料格式錯誤：需要有效的 id 與年份數字`;
     }
-    const label = `${text(entry.era)}${entry.year}年`;
+    const label = yearLabelFull({ year: entry.year });
     if (ids.has(entry.id)) {
       return `人物「${owner}」的圖片識別碼重複：${entry.id}`;
     }
@@ -347,7 +356,7 @@ function characterImagesProblem(images, doc, owner) {
     }
     const linked = linkedYearProblem(
       entry.globalYearId,
-      { era: text(entry.era), year: entry.year },
+      { year: entry.year },
       doc,
     );
     if (linked) return `人物「${owner}」的圖片${linked}`;
@@ -481,16 +490,25 @@ function assertEdge(doc, edge) {
 }
 
 /**
- * @param {Panel} panel
+ * @param {unknown} box
+ * @param {string} owner Faction name used in error messages
+ * @returns {string | null}
  */
-function assertPanel(panel) {
-  assertId(panel.id, '方框識別碼');
-  if (!text(panel.title)) throw new Error('方框標題不可空白');
-  if (!finite(panel.x) || !finite(panel.y)) throw new Error('方框位置必須是有效數字');
-  if (!finite(panel.width, 80, 20000) || !finite(panel.height, 60, 20000)) {
-    throw new Error('方框寬度至少 80、高度至少 60');
+function factionBoxProblem(box, owner) {
+  if (!isRecord(box)) return `陣營「${owner}」的圖表方框格式錯誤`;
+  if (!finite(box.x) || !finite(box.y)) {
+    return `陣營「${owner}」的圖表方框位置無效`;
   }
-  if (!colorsValid(panel.colors)) throw new Error('方框顏色格式錯誤');
+  if (!finite(box.width, 80, 20000) || !finite(box.height, 60, 20000)) {
+    return `陣營「${owner}」的圖表方框尺寸無效（寬至少 80、高至少 60）`;
+  }
+  if (box.hidden !== undefined && typeof box.hidden !== 'boolean') {
+    return `陣營「${owner}」的圖表方框隱藏設定無效`;
+  }
+  if (!colorsValid(box.colors)) {
+    return `陣營「${owner}」的圖表方框顏色格式錯誤`;
+  }
+  return null;
 }
 
 /**
@@ -498,6 +516,15 @@ function assertPanel(panel) {
  */
 function assertFactionColors(colors) {
   if (!colorsValid(colors)) throw new Error('陣營顏色格式錯誤');
+}
+
+/**
+ * @param {Faction} faction
+ */
+function assertFactionBox(faction) {
+  if (faction.box === undefined) return;
+  const problem = factionBoxProblem(faction.box, faction.name);
+  if (problem) throw new Error(problem);
 }
 
 /**
@@ -522,7 +549,6 @@ export const DOCUMENT_DATA_FILES = [
   { key: 'years', file: 'years.json', array: true },
   { key: 'factions', file: 'factions.json', array: true },
   { key: 'races', file: 'races.json', array: true },
-  { key: 'panels', file: 'panels.json', array: true },
   { key: 'nodes', file: 'nodes.json', array: true },
   { key: 'edges', file: 'edges.json', array: true },
 ];
@@ -538,7 +564,6 @@ export function combineDocument(parts) {
     schemaVersion: meta.schemaVersion,
     nodes: parts.nodes,
     edges: parts.edges,
-    panels: parts.panels,
     factions: parts.factions,
     races: parts.races,
     relationColors: meta.relationColors,
@@ -562,7 +587,6 @@ export function splitDocument(doc) {
     years: doc.years ?? [],
     factions: doc.factions,
     races: doc.races,
-    panels: doc.panels,
     nodes: doc.nodes,
     edges: doc.edges,
   };
@@ -580,8 +604,11 @@ export function validateDocument(doc) {
   if (doc.schemaVersion !== SCHEMA_VERSION) {
     return `不支援的文件版本：${String(doc.schemaVersion)}（目前需要 ${SCHEMA_VERSION}）`;
   }
-  if (!Array.isArray(doc.nodes) || !Array.isArray(doc.edges) || !Array.isArray(doc.panels)) {
-    return '文件缺少 nodes、edges 或 panels 陣列';
+  if (!Array.isArray(doc.nodes) || !Array.isArray(doc.edges)) {
+    return '文件缺少 nodes 或 edges 陣列';
+  }
+  if (doc.panels !== undefined) {
+    return '文件使用舊版 panels 設定，請改用陣營的 box';
   }
   if (!Array.isArray(doc.factions) || !Array.isArray(doc.races)) {
     return '文件缺少 factions 或 races 陣列';
@@ -603,24 +630,21 @@ export function validateDocument(doc) {
   /** @type {number | null} */
   let previousYearNumber = null;
   for (const year of years) {
+    if (isRecord(year) && year.era !== undefined) {
+      return '年份資料使用舊版年號欄位，請移除 era';
+    }
     if (
       !isRecord(year) ||
       !ID_PATTERN.test(year.id ?? '') ||
-      !text(year.era) ||
       !integer(year.year)
     ) {
-      return '年份資料格式錯誤：需要有效的 id、年號與年份數字';
+      return '年份資料格式錯誤：需要有效的 id 與年份數字';
     }
     if (yearIds.has(year.id)) return `年份識別碼重複：${year.id}`;
     const label = yearLabelFull(/** @type {StoryYear} */ (year));
     if (yearLabels.has(label)) return `年份重複：${label}`;
-    if (previousYearNumber !== null) {
-      if (year.year === previousYearNumber) {
-        return `年份數字重複：${year.year}`;
-      }
-      if (year.year < previousYearNumber) {
-        return `年份必須依時間先後排列：${label}`;
-      }
+    if (previousYearNumber !== null && year.year < previousYearNumber) {
+      return `年份必須依時間先後排列：${label}`;
     }
     yearIds.add(year.id);
     yearLabels.add(label);
@@ -636,6 +660,10 @@ export function validateDocument(doc) {
     if (factionIds.has(faction.id)) return `陣營識別碼重複：${faction.id}`;
     if (factionNames.has(faction.name)) return `陣營名稱重複：${faction.name}`;
     if (!colorsValid(faction.colors)) return `陣營「${faction.name}」的顏色格式錯誤`;
+    if (faction.box !== undefined) {
+      const boxProblem = factionBoxProblem(faction.box, faction.name);
+      if (boxProblem) return boxProblem;
+    }
     factionIds.add(faction.id);
     factionNames.add(faction.name);
   }
@@ -740,19 +768,6 @@ export function validateDocument(doc) {
     edgeIds.add(edge.id);
   }
 
-  const panelIds = new Set();
-  for (const panel of doc.panels) {
-    if (!isRecord(panel) || !ID_PATTERN.test(panel.id ?? '') || !text(panel.title)) {
-      return '方框資料格式錯誤：需要有效的 id 與 title';
-    }
-    if (panelIds.has(panel.id)) return `方框識別碼重複：${panel.id}`;
-    if (!finite(panel.x) || !finite(panel.y) || !finite(panel.width, 80, 20000) || !finite(panel.height, 60, 20000)) {
-      return `方框「${panel.title}」的位置或尺寸無效`;
-    }
-    if (!colorsValid(panel.colors)) return `方框「${panel.title}」的顏色格式錯誤`;
-    panelIds.add(panel.id);
-  }
-
   for (const type of RELATION_TYPES) {
     if (!HEX_PATTERN.test(doc.relationColors[type] ?? '')) {
       return `relationColors.${type} 必須是 #RRGGBB 色碼`;
@@ -835,52 +850,41 @@ function applicableChanges(doc, timeline, yearId) {
 
 /**
  * Stable key for a story year (used by card-only year selection).
- * @param {{ era: string, year: number }} year
+ * @param {{ year: number }} year
  * @returns {string}
  */
 export function yearKeyOf(year) {
-  return `${String(year.era).trim()}|${year.year}`;
+  return String(year.year);
 }
 
 /**
  * @param {string | null | undefined} key
- * @returns {{ era: string, year: number } | null}
+ * @returns {{ year: number } | null}
  */
 function parseYearKey(key) {
-  if (!key) return null;
-  const index = key.lastIndexOf('|');
-  if (index <= 0) return null;
-  const year = Number(key.slice(index + 1));
-  if (!Number.isInteger(year)) return null;
-  return { era: key.slice(0, index), year };
+  if (!key || !/^-?\d+$/.test(key)) return null;
+  const year = Number(key);
+  return Number.isInteger(year) ? { year } : null;
 }
 
 /**
  * Whether a story year matches one of the document's global years.
  * @param {KingdomDocument} doc
- * @param {{ era: string, year: number }} year
+ * @param {{ year: number }} year
  * @returns {boolean}
  */
 export function isGlobalYear(doc, year) {
-  return (doc.years ?? []).some(
-    (item) =>
-      String(item.era).trim() === String(year.era).trim() &&
-      item.year === year.year,
-  );
+  return (doc.years ?? []).some((item) => item.year === year.year);
 }
 
 /**
  * Global year matching the given story year, if any.
  * @param {KingdomDocument} doc
- * @param {{ era: string, year: number }} year
+ * @param {{ year: number }} year
  * @returns {StoryYear | undefined}
  */
 export function globalYearOf(doc, year) {
-  return (doc.years ?? []).find(
-    (item) =>
-      String(item.era).trim() === String(year.era).trim() &&
-      item.year === year.year,
-  );
+  return (doc.years ?? []).find((item) => item.year === year.year);
 }
 
 /**
@@ -888,13 +892,13 @@ export function globalYearOf(doc, year) {
  * deduplicated. These are the years selectable on the graph profile card.
  * @param {KingdomDocument} doc
  * @param {CharacterNode} node
- * @returns {{ era: string, year: number }[]}
+ * @returns {{ year: number }[]}
  */
 export function customYearsOf(doc, node) {
-  /** @type {Map<string, { era: string, year: number }>} */
+  /** @type {Map<string, { year: number }>} */
   const years = new Map();
   for (const entry of node.changes ?? []) {
-    const year = { era: String(entry.era).trim(), year: entry.year };
+    const year = { year: entry.year };
     if (isGlobalYear(doc, year)) continue;
     const key = yearKeyOf(year);
     if (!years.has(key)) years.set(key, year);
@@ -907,22 +911,19 @@ export function customYearsOf(doc, node) {
  * entry years, sorted chronologically. Used by the character tab's personal
  * year switcher instead of the document's global year list.
  * @param {CharacterNode} node
- * @returns {{ era: string, year: number }[]}
+ * @returns {{ year: number }[]}
  */
 export function personalYearsOf(node) {
-  /** @type {Map<string, { era: string, year: number }>} */
+  /** @type {Map<string, { year: number }>} */
   const years = new Map();
   const entries = [...(node.changes ?? []), ...(node.images ?? [])];
   for (const entry of entries) {
-    const era = text(entry.era);
-    if (!era || !integer(entry.year)) continue;
-    const year = { era, year: entry.year };
+    if (!integer(entry.year)) continue;
+    const year = { year: entry.year };
     const key = yearKeyOf(year);
     if (!years.has(key)) years.set(key, year);
   }
-  return [...years.values()].sort(
-    (a, b) => a.year - b.year || a.era.localeCompare(b.era),
-  );
+  return [...years.values()].sort((a, b) => a.year - b.year);
 }
 
 /**
@@ -983,8 +984,8 @@ function resolveImageAtYear(node, field, targetYear) {
  * defines. Images pick the nearest image set to the target year (tie picks
  * the newer set). Race, name, coordinates, and map position never change.
  * @param {CharacterNode} node
- * @param {{ era: string, year: number }} target
- * @param {{ era: string, year: number }} reference
+ * @param {{ year: number }} target
+ * @param {{ year: number }} reference
  * @returns {{ node: CharacterNode, status: CharacterStatus, age: string }}
  */
 export function resolveNodeAtYear(node, target, reference) {
@@ -1097,7 +1098,7 @@ export function resolveNodeForYear(
  */
 export function resolveProfileNode(doc, node, globalYearId, customYearKey) {
   const globalYear = activeYearOf(doc, globalYearId);
-  const reference = globalYear ?? { era: '', year: 0 };
+  const reference = globalYear ?? { year: 0 };
   const requested = parseYearKey(customYearKey);
   const custom =
     requested &&
@@ -1406,6 +1407,7 @@ export function addFaction(doc, faction) {
   assertFactionColors(faction.colors);
   assertId(faction.id, '陣營識別碼');
   assertName(faction.name, '陣營名稱');
+  assertFactionBox(faction);
   if (doc.factions.some((item) => item.id === faction.id)) throw new Error(`陣營識別碼已存在：${faction.id}`);
   if (doc.factions.some((item) => item.name === faction.name.trim())) throw new Error(`陣營名稱已存在：${faction.name}`);
   const next = clone(doc);
@@ -1425,11 +1427,97 @@ export function replaceFaction(doc, factionId, nextFaction) {
   if (nextFaction.id !== factionId) throw new Error('陣營識別碼建立後不可修改');
   assertFactionColors(nextFaction.colors);
   assertName(nextFaction.name, '陣營名稱');
+  assertFactionBox(nextFaction);
   if (doc.factions.some((item) => item.id !== factionId && item.name === nextFaction.name.trim())) {
     throw new Error(`陣營名稱已存在：${nextFaction.name}`);
   }
+  const hadBox = Boolean(doc.factions[index].box);
   const next = clone(doc);
-  next.factions[index] = { ...clone(nextFaction), name: nextFaction.name.trim() };
+  const copy = { ...clone(nextFaction), name: nextFaction.name.trim() };
+  if (copy.box && !hadBox) {
+    // A newly drawn box renders topmost, which follows the faction list order.
+    next.factions.splice(index, 1);
+    next.factions.push(copy);
+  } else {
+    next.factions[index] = copy;
+  }
+  return next;
+}
+
+/**
+ * Center of every character card's bounding box on the graph, or the canvas
+ * center when the chart has no characters.
+ * @param {KingdomDocument} doc
+ * @returns {{ x: number, y: number }}
+ */
+export function chartCenterOf(doc) {
+  if (doc.nodes.length === 0) {
+    return { x: CANVAS_W / 2, y: CANVAS_H / 2 };
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const node of doc.nodes) {
+    minX = Math.min(minX, node.x);
+    minY = Math.min(minY, node.y);
+    maxX = Math.max(maxX, node.x + NODE_W);
+    maxY = Math.max(maxY, node.y + NODE_H);
+  }
+  return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+}
+
+/**
+ * @param {number} value
+ * @returns {number}
+ */
+function round1(value) {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * Builds a new faction box centered on the chart with the default size.
+ * @param {KingdomDocument} doc
+ * @param {Colors} colors Box colors, seeded from the faction colors
+ * @param {number} [width]
+ * @param {number} [height]
+ * @returns {FactionBox}
+ */
+export function createFactionBox(doc, colors, width = FACTION_BOX_W, height = FACTION_BOX_H) {
+  const center = chartCenterOf(doc);
+  return {
+    x: round1(center.x - width / 2),
+    y: round1(center.y - height / 2),
+    width,
+    height,
+    colors: { ...colors },
+  };
+}
+
+/**
+ * Hides or re-shows a faction's chart box. Re-showing always moves the box to
+ * the chart center and draws it topmost (moves the faction to the end).
+ * @param {KingdomDocument} doc
+ * @param {string} factionId
+ * @param {boolean} hidden
+ * @returns {KingdomDocument}
+ */
+export function setFactionBoxHidden(doc, factionId, hidden) {
+  const index = doc.factions.findIndex((item) => item.id === factionId);
+  if (index < 0) throw new Error('找不到要編輯的陣營');
+  if (!doc.factions[index].box) throw new Error('這個陣營沒有圖表方框');
+  const next = clone(doc);
+  const box = /** @type {FactionBox} */ (next.factions[index].box);
+  if (hidden) {
+    box.hidden = true;
+    return next;
+  }
+  delete box.hidden;
+  const center = chartCenterOf(next);
+  box.x = round1(center.x - box.width / 2);
+  box.y = round1(center.y - box.height / 2);
+  const [moved] = next.factions.splice(index, 1);
+  next.factions.push(moved);
   return next;
 }
 
@@ -1524,7 +1612,6 @@ export function deleteRace(doc, raceId) {
 function normalizeYearInput(year) {
   return {
     id: String(year.id ?? '').trim(),
-    era: String(year.era ?? '').trim(),
     year: typeof year.year === 'number' ? year.year : Number.NaN,
   };
 }
@@ -1542,11 +1629,8 @@ export function addYear(doc, year) {
   if (list.some((item) => item.id === copy.id)) {
     throw new Error(`年份識別碼已存在：${copy.id}`);
   }
-  if (list.some((item) => yearLabelFull(item) === yearLabelFull(copy))) {
-    throw new Error(`年份重複：${yearLabelFull(copy)}`);
-  }
   if (list.some((item) => item.year === copy.year)) {
-    throw new Error(`年份數字重複：${copy.year}`);
+    throw new Error(`年份重複：${yearLabelFull(copy)}`);
   }
   next.years = [...list, copy].sort((a, b) => a.year - b.year);
   return next;
@@ -1567,15 +1651,8 @@ export function replaceYear(doc, yearId, nextYear) {
   const copy = normalizeYearInput(nextYear);
   assertYear(copy);
   const label = yearLabelFull(copy);
-  if (
-    list.some(
-      (item) => item.id !== yearId && yearLabelFull(item) === label,
-    )
-  ) {
-    throw new Error(`年份重複：${label}`);
-  }
   if (list.some((item) => item.id !== yearId && item.year === copy.year)) {
-    throw new Error(`年份數字重複：${copy.year}`);
+    throw new Error(`年份重複：${label}`);
   }
   const next = clone(doc);
   next.years = list
@@ -1584,14 +1661,10 @@ export function replaceYear(doc, yearId, nextYear) {
   next.nodes = next.nodes.map((node) => {
     /** @param {CharacterYearChange} entry */
     const syncChange = (entry) =>
-      entry.globalYearId === yearId
-        ? { ...entry, era: copy.era, year: copy.year }
-        : entry;
+      entry.globalYearId === yearId ? { ...entry, year: copy.year } : entry;
     /** @param {CharacterImageSet} entry */
     const syncImage = (entry) =>
-      entry.globalYearId === yearId
-        ? { ...entry, era: copy.era, year: copy.year }
-        : entry;
+      entry.globalYearId === yearId ? { ...entry, year: copy.year } : entry;
     /** @type {CharacterNode} */
     const updated = {
       ...node,
@@ -1697,50 +1770,10 @@ export function deleteYear(doc, yearId) {
   return next;
 }
 
-/* ------------------------------- Panels --------------------------------- */
-
-/**
- * @param {KingdomDocument} doc
- * @param {Panel} panel
- * @returns {KingdomDocument}
- */
-export function addPanel(doc, panel) {
-  assertPanel(panel);
-  if (doc.panels.some((item) => item.id === panel.id)) throw new Error(`方框識別碼已存在：${panel.id}`);
-  const next = clone(doc);
-  next.panels.push(clone(panel));
-  return next;
-}
-
-/**
- * @param {KingdomDocument} doc
- * @param {Panel} nextPanel
- * @returns {KingdomDocument}
- */
-export function replacePanel(doc, nextPanel) {
-  const index = doc.panels.findIndex((panel) => panel.id === nextPanel.id);
-  if (index < 0) throw new Error('找不到要編輯的方框');
-  assertPanel(nextPanel);
-  const next = clone(doc);
-  next.panels[index] = clone(nextPanel);
-  return next;
-}
-
-/**
- * @param {KingdomDocument} doc
- * @param {string} panelId
- * @returns {KingdomDocument}
- */
-export function deletePanel(doc, panelId) {
-  const next = clone(doc);
-  next.panels = next.panels.filter((panel) => panel.id !== panelId);
-  return next;
-}
-
 /* ------------------------------ Ordering -------------------------------- */
 
 /**
- * @typedef {"nodes" | "factions" | "races" | "panels"} OrderableListKey
+ * @typedef {"nodes" | "factions" | "races"} OrderableListKey
  */
 
 /**
@@ -1755,7 +1788,7 @@ export function deletePanel(doc, panelId) {
 export function reorderList(doc, listKey, orderedIds) {
   const list = doc[listKey];
   const byId = new Map(list.map((item) => [item.id, item]));
-  /** @type {(CharacterNode | Faction | Race | Panel)[]} */
+  /** @type {(CharacterNode | Faction | Race)[]} */
   const ordered = [];
   const seen = new Set();
   for (const id of orderedIds) {
@@ -1774,8 +1807,7 @@ export function reorderList(doc, listKey, orderedIds) {
   const next = clone(doc);
   if (listKey === "nodes") next.nodes = /** @type {CharacterNode[]} */ (ordered);
   else if (listKey === "factions") next.factions = /** @type {Faction[]} */ (ordered);
-  else if (listKey === "races") next.races = /** @type {Race[]} */ (ordered);
-  else next.panels = /** @type {Panel[]} */ (ordered);
+  else next.races = /** @type {Race[]} */ (ordered);
   const problem = validateDocument(next);
   if (problem) throw new Error(problem);
   return next;

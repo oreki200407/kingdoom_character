@@ -1,15 +1,13 @@
 /**
- * Manager dialogs: member / faction / race / panel list views and the
- * add / edit / delete actions triggered from them.
+ * Manager dialogs: member / faction / race / year list views and the
+ * add / edit / delete / box-visibility actions triggered from them.
  */
 import {
     deleteFactionWithConfirm,
     deleteNodeWithConfirm,
-    deletePanelWithConfirm,
     deleteRaceWithConfirm,
     deleteYearWithConfirm,
     openAddNode,
-    openAddPanel,
 } from "./actions.js";
 import {
     DEFAULT_FACTION_COLORS,
@@ -19,7 +17,6 @@ import { dom } from "../core/dom.js";
 import {
     openFactionEditor,
     openNodeEditor,
-    openPanelEditor,
     openRaceEditor,
     openYearEditor,
 } from "./editors.js";
@@ -37,14 +34,13 @@ import { isMobileViewport, state } from "../core/state.js";
  * Tabs of the edit panel, in display order.
  * @type {readonly ManagerKind[]}
  */
-const MANAGER_TABS = ["members", "factions", "races", "panels", "years"];
+const MANAGER_TABS = ["members", "factions", "races", "years"];
 
 /** @type {Record<ManagerKind, string>} */
 const MANAGER_LABELS = {
     members: "成員",
     factions: "陣營",
     races: "種族",
-    panels: "方框",
     years: "圖表年份",
 };
 
@@ -57,8 +53,7 @@ function managerCount(kind, doc) {
     if (kind === "members") return doc.nodes.length;
     if (kind === "factions") return doc.factions.length;
     if (kind === "races") return doc.races.length;
-    if (kind === "years") return (doc.years ?? []).length;
-    return doc.panels.length;
+    return (doc.years ?? []).length;
 }
 
 /**
@@ -150,15 +145,21 @@ function managerView(kind, doc) {
             addLabel: "新增陣營",
             empty: "目前沒有陣營。",
             rows: doc.factions
-                .map(
-                    (faction) => `<div class="manager-row" data-manager-item="${esc(faction.id)}">
+                .map((faction) => {
+                    const box = faction.box;
+                    const boxHidden = Boolean(box?.hidden);
+                    const eye =
+                        canEdit && box
+                            ? `<button class="manager-row__eye" type="button" data-manager-action="toggle-box" data-id="${esc(faction.id)}" aria-pressed="${!boxHidden}" title="${boxHidden ? "顯示方框" : "隱藏方框"}" aria-label="${boxHidden ? "顯示" : "隱藏"}${esc(faction.name)}的圖表方框">${icon(boxHidden ? "visibility_off" : "visibility")}</button>`
+                            : "";
+                    return `<div class="manager-row" data-manager-item="${esc(faction.id)}">
         <div class="manager-row__main">
-          <div class="manager-row__title">${handle(faction.id, faction.name)}${swatch(faction.colors.fill, faction.colors.stroke)}<span class="manager-row__name">${esc(faction.name)}</span><span class="manager-row__id">${esc(faction.id)}</span></div>
+          <div class="manager-row__title">${handle(faction.id, faction.name)}${swatch(faction.colors.fill, faction.colors.stroke)}<span class="manager-row__name">${esc(faction.name)}</span><span class="manager-row__id">${esc(faction.id)}</span>${eye}</div>
           <div class="manager-row__meta">${viewNodes.filter((node) => node.faction === faction.id).length} 位成員</div>
         </div>
         ${actions(faction.id, faction.name, { deletable: faction.id !== doc.fallbacks.faction })}
-      </div>`,
-                )
+      </div>`;
+                })
                 .join(""),
         };
     }
@@ -216,19 +217,9 @@ function managerView(kind, doc) {
         };
     }
     return {
-        addLabel: "新增方框",
-        empty: "目前沒有方框。",
-        rows: doc.panels
-            .map(
-                (panel) => `<div class="manager-row" data-manager-item="${esc(panel.id)}">
-      <div class="manager-row__main">
-        <div class="manager-row__title">${handle(panel.id, panel.title)}${swatch(panel.colors.fill, panel.colors.stroke)}<span class="manager-row__name">${esc(panel.title)}</span></div>
-        <div class="manager-row__meta">${esc(panel.subtitle || "（無副標）")} · ${Math.round(panel.width)} × ${Math.round(panel.height)}</div>
-      </div>
-      ${actions(panel.id, panel.title)}
-    </div>`,
-            )
-            .join(""),
+        addLabel: `新增${MANAGER_LABELS[kind]}`,
+        empty: "目前沒有資料。",
+        rows: "",
     };
 }
 
@@ -278,12 +269,11 @@ function switchManagerTab(kind) {
     renderManager();
 }
 
-/** @type {Partial<Record<ManagerKind, "nodes" | "factions" | "races" | "panels">>} */
+/** @type {Partial<Record<ManagerKind, "nodes" | "factions" | "races">>} */
 const MOVABLE_LISTS = {
     members: "nodes",
     factions: "factions",
     races: "races",
-    panels: "panels",
 };
 
 /**
@@ -495,6 +485,20 @@ function handleManagerAction(action, id) {
     const doc = state.doc;
     if (!doc || !state.manager) return;
     const kind = state.manager;
+    if (action === "toggle-box") {
+        const faction = doc.factions.find((item) => item.id === id);
+        if (!faction?.box) return;
+        const scrollTop = dom.editPanel.scrollTop;
+        applyDoc(
+            model.setFactionBoxHidden(doc, faction.id, !faction.box.hidden),
+        );
+        dom.editPanel.scrollTop = scrollTop;
+        const eye = dom.editPanel.querySelector(
+            `[data-manager-action="toggle-box"][data-id="${CSS.escape(faction.id)}"]`,
+        );
+        if (eye instanceof HTMLElement) eye.focus({ preventScroll: true });
+        return;
+    }
     if (action === "add") {
         if (kind === "members") openAddNode();
         if (kind === "factions")
@@ -521,7 +525,6 @@ function handleManagerAction(action, id) {
                 },
                 true,
             );
-        if (kind === "panels") openAddPanel();
         if (kind === "years") {
             const years = doc.years ?? [];
             const lastYear = years[years.length - 1];
@@ -531,7 +534,6 @@ function handleManagerAction(action, id) {
                         "year-",
                         years.map((item) => item.id),
                     ),
-                    era: years[0]?.era ?? "聖曆",
                     year: (lastYear?.year ?? 1826) + 1,
                 },
                 true,
@@ -549,9 +551,6 @@ function handleManagerAction(action, id) {
         } else if (kind === "races") {
             const race = doc.races.find((item) => item.id === id);
             if (race) openRaceEditor(race, false);
-        } else if (kind === "panels") {
-            const panel = doc.panels.find((item) => item.id === id);
-            if (panel) openPanelEditor(panel, false);
         } else if (kind === "years") {
             const year = (doc.years ?? []).find((item) => item.id === id);
             if (year) openYearEditor(year, false);
@@ -568,9 +567,6 @@ function handleManagerAction(action, id) {
         } else if (kind === "races") {
             const race = doc.races.find((item) => item.id === id);
             if (race) deleteRaceWithConfirm(race);
-        } else if (kind === "panels") {
-            const panel = doc.panels.find((item) => item.id === id);
-            if (panel) deletePanelWithConfirm(panel);
         } else if (kind === "years") {
             const year = (doc.years ?? []).find((item) => item.id === id);
             if (year) deleteYearWithConfirm(year);

@@ -21,24 +21,22 @@
  */
 
 /**
- * A global timeline year; array order in the document is chronological.
- * Displayed as `era + year + 年` (e.g. 聖曆1827年) or just the number in
- * compact controls.
+ * A global timeline year; array order in the document is chronological. Every
+ * story year belongs to the fixed era 聖曆: displayed as `聖曆<year>年` (e.g.
+ * 聖曆1827年) or just the number in compact controls.
  * @typedef {Object} StoryYear
  * @property {string} id
- * @property {string} era Era name, e.g. "聖曆"
  * @property {number} year Calendar year number, e.g. 1827
  */
 
 /**
  * A character change entry keyed by a story year. Its year may be linked to a
- * global year (`globalYearId`, with era/year mirroring that year) or be a
- * custom character-only year. Omitted role/note/age fields inherit from the
- * previous entry; faction is explicit. The entry closest to the active global
- * year acts as the character's default data.
+ * global year (`globalYearId`, with year mirroring that year) or be a custom
+ * character-only year. Omitted role/note/age fields inherit from the previous
+ * entry; faction is explicit. The entry closest to the active global year acts
+ * as the character's default data.
  * @typedef {Object} CharacterYearChange
  * @property {string} id Unique within the character
- * @property {string} era Era name, e.g. "聖曆"
  * @property {number} year Calendar year number, e.g. 1827
  * @property {string} [globalYearId] Linked global year id when picked from doc.years
  * @property {string} [age] Manual age text override (e.g. "約 30")
@@ -54,7 +52,6 @@
  * equal distance picks the newer set.
  * @typedef {Object} CharacterImageSet
  * @property {string} id Unique within the character
- * @property {string} era Era name, e.g. "聖曆"
  * @property {number} year Calendar year number, e.g. 1827
  * @property {string} [globalYearId] Linked global year id when picked from doc.years
  * @property {string} [image] Avatar/portrait
@@ -75,7 +72,7 @@
  * @property {CharacterStatus} status
  * @property {string} age
  * @property {boolean} computedFromCustomYear
- * @property {{ era: string, year: number } | null} customYear
+ * @property {{ year: number } | null} customYear
  */
 
 /**
@@ -136,14 +133,15 @@
  */
 
 /**
- * @typedef {Object} Panel
- * @property {string} id
- * @property {string} title
- * @property {string} subtitle
+ * Optional chart box attached to a faction. The box title follows the faction
+ * name; `hidden` absent means visible. Box colors are independent of the
+ * faction colors.
+ * @typedef {Object} FactionBox
  * @property {number} x
  * @property {number} y
  * @property {number} width
  * @property {number} height
+ * @property {boolean} [hidden]
  * @property {Colors} colors
  */
 
@@ -152,6 +150,7 @@
  * @property {string} id
  * @property {string} name
  * @property {Colors} colors
+ * @property {FactionBox} [box] Chart box drawn behind the graph nodes
  */
 
 /**
@@ -179,7 +178,6 @@
  * @property {number} schemaVersion
  * @property {CharacterNode[]} nodes
  * @property {RelationEdge[]} edges
- * @property {Panel[]} panels
  * @property {Faction[]} factions
  * @property {Race[]} races
  * @property {RelationColors} relationColors
@@ -189,7 +187,7 @@
 
 /**
  * Keys of the per-topic JSON files under `data/` combined at startup.
- * @typedef {"document" | "fallbacks" | "years" | "factions" | "races" | "panels" | "nodes" | "edges"} DocumentPartKey
+ * @typedef {"document" | "fallbacks" | "years" | "factions" | "races" | "nodes" | "edges"} DocumentPartKey
  */
 
 /**
@@ -199,7 +197,7 @@
  */
 
 /**
- * @typedef {"members" | "factions" | "races" | "panels" | "years"} ManagerKind
+ * @typedef {"members" | "factions" | "races" | "years"} ManagerKind
  */
 
 /**
