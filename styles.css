@@ -6931,7 +6931,8 @@ body.dark .cv-index {
 
 .cv-card {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   aspect-ratio: 3 / 4;
   padding: 0;
@@ -6960,11 +6961,12 @@ body.dark .cv-index {
 }
 
 .cv-card__media {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: flex;
+  flex: 1 1 auto;
   align-items: flex-end;
   justify-content: center;
+  min-height: 0;
   overflow: hidden;
   background-color: #0d0f13;
   background-image: radial-gradient(
@@ -6991,10 +6993,14 @@ body.dark .cv-index {
   left: 50%;
   bottom: 0;
   width: auto;
-  height: 112%;
+  height: 100%;
   max-width: none;
   object-fit: unset;
   transform: translateX(-23%);
+}
+
+.cv-card--sheet .cv-card__media {
+  clip-path: inset(0 24% 0 0);
 }
 
 .cv-card__art--dead {
@@ -7026,11 +7032,9 @@ body.dark .cv-index {
 }
 
 .cv-card__name {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   z-index: 2;
+  flex: none;
   padding: 7px 10px 6px;
   overflow: hidden;
   border-bottom: 2px solid var(--cv-faction-stroke);

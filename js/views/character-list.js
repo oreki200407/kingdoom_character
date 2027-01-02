@@ -356,6 +356,7 @@ function bindCharacterView(view) {
             if (img.naturalWidth > img.naturalHeight * 1.05) {
                 if (img.classList.contains("cv-card__art")) {
                     img.classList.add("cv-card__art--sheet");
+                    img.closest(".cv-card")?.classList.add("cv-card--sheet");
                     return;
                 }
                 img.classList.add("cv-stage__art--sheet");
@@ -634,8 +635,8 @@ function characterIndexHtml(doc) {
                         ? `<img class="cv-card__art${dead ? " cv-card__art--dead" : ""}" data-image-url="${esc(art)}" src="${esc(imageSrc(art))}" alt="">`
                         : `<span class="cv-card__initial" aria-hidden="true">${initial}</span>`;
                     return `<li><button class="cv-card${art ? "" : " cv-card--fallback"}" type="button" data-character-id="${esc(node.id)}" title="${esc(node.name)}">
-                        <span class="cv-card__media">${media}</span>
                         <span class="cv-card__name">${esc(node.name)}</span>
+                        <span class="cv-card__media">${media}</span>
                       </button></li>`;
                 })
                 .join("");
