@@ -1448,6 +1448,19 @@ dialog.dialog--edit[open] {
   height: min(84vh, 720px);
 }
 
+/* Tabbed editor dialogs (node editor) mirror the edit panel shell */
+dialog.dialog--tabbed {
+  width: min(760px, calc(100vw - 28px));
+}
+
+dialog.dialog--tabbed[open] {
+  height: min(84vh, 720px);
+}
+
+.editor-tab-panel[hidden] {
+  display: none;
+}
+
 .dialog--edit .dialog__title {
   display: flex;
   align-items: center;

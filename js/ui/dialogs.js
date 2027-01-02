@@ -11,10 +11,20 @@ import { icon } from "../core/icons.js";
 import { imageSrc } from "../core/images.js";
 
 /**
+ * @typedef {Object} EditorTab
+ * @property {string} id
+ * @property {string} label
+ * @property {string} html
+ */
+
+/**
  * @typedef {Object} EditorOptions
  * @property {string} title
  * @property {string} formId
- * @property {string} html
+ * @property {string} [html]
+ * @property {EditorTab[]} [tabs] When set, replaces `html` with a tab bar and
+ *     one panel per tab.
+ * @property {string} [tabsLabel]
  * @property {string} [submitLabel]
  * @property {(fd: FormData, form: HTMLFormElement) => void} onApply
  * @property {(form: HTMLFormElement) => void} [onMount]
@@ -509,7 +519,9 @@ export function closeEditor() {
 export function openEditor({
     title,
     formId,
-    html,
+    html = "",
+    tabs,
+    tabsLabel = "編輯分頁",
     submitLabel = "套用變更",
     onApply,
     onMount,
@@ -523,17 +535,35 @@ export function openEditor({
         dialog.className = "dialog";
         document.body.appendChild(dialog);
     }
+    dialog.classList.toggle("dialog--tabbed", Boolean(tabs));
     editorStack.push(dialog);
     dialog.setAttribute("aria-label", title);
+    const tabsHtml = tabs
+        ? `<div class="edit-tabs" role="tablist" aria-label="${esc(tabsLabel)}">${tabs
+              .map(
+                  (tab, index) =>
+                      `<button class="edit-tab${index === 0 ? " active" : ""}" type="button" role="tab" id="editor-tab-${esc(tab.id)}" data-editor-tab="${esc(tab.id)}" aria-selected="${index === 0}" aria-controls="editor-tabpanel-${esc(tab.id)}" tabindex="${index === 0 ? "0" : "-1"}">${esc(tab.label)}</button>`,
+              )
+              .join("")}</div>`
+        : "";
+    const bodyHtml = tabs
+        ? tabs
+              .map(
+                  (tab, index) =>
+                      `<div class="editor-tab-panel" role="tabpanel" id="editor-tabpanel-${esc(tab.id)}" aria-labelledby="editor-tab-${esc(tab.id)}" data-editor-panel="${esc(tab.id)}"${index === 0 ? "" : " hidden"}>${tab.html}</div>`,
+              )
+              .join("")
+        : html;
     dialog.innerHTML = `
     <div class="dialog__head">
       <h2 class="dialog__title">${esc(title)}</h2>
       <button class="dialog__close" type="button" data-editor-close aria-label="關閉">${icon("close")}</button>
     </div>
+    ${tabsHtml}
     <div class="dialog__body">
       <form id="${formId}" novalidate>
         <p class="dialog__error" id="editor-error" role="alert" hidden></p>
-        ${html}
+        ${bodyHtml}
       </form>
     </div>
     <div class="dialog__foot">
@@ -552,6 +582,64 @@ export function openEditor({
         dialog.querySelector("[data-editor-delete]")
     );
     const close = () => closeEditorDialog(dialog);
+    const body = /** @type {HTMLElement | null} */ (
+        dialog.querySelector(".dialog__body")
+    );
+    const tabList = /** @type {HTMLElement | null} */ (
+        dialog.querySelector(".edit-tabs")
+    );
+    /** @param {string} id */
+    const selectTab = (id) => {
+        if (!tabList) return;
+        tabList.querySelectorAll("[data-editor-tab]").forEach((tab) => {
+            if (!(tab instanceof HTMLElement)) return;
+            const active = tab.dataset.editorTab === id;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-selected", String(active));
+            tab.tabIndex = active ? 0 : -1;
+        });
+        dialog.querySelectorAll("[data-editor-panel]").forEach((panel) => {
+            if (panel instanceof HTMLElement) {
+                panel.hidden = panel.dataset.editorPanel !== id;
+            }
+        });
+        if (body) body.scrollTop = 0;
+    };
+    tabList?.addEventListener("keydown", (event) => {
+        if (
+            event.key !== "ArrowLeft" &&
+            event.key !== "ArrowRight" &&
+            event.key !== "Home" &&
+            event.key !== "End"
+        ) {
+            return;
+        }
+        const tabButtons = /** @type {HTMLElement[]} */ (
+            Array.from(tabList.querySelectorAll("[data-editor-tab]"))
+        );
+        const current =
+            event.target instanceof Element
+                ? event.target.closest("[data-editor-tab]")
+                : null;
+        const index = current
+            ? tabButtons.findIndex((tab) => tab === current)
+            : -1;
+        if (index < 0) return;
+        let nextIndex = index;
+        if (event.key === "ArrowRight") {
+            nextIndex = (index + 1) % tabButtons.length;
+        } else if (event.key === "ArrowLeft") {
+            nextIndex = (index - 1 + tabButtons.length) % tabButtons.length;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else {
+            nextIndex = tabButtons.length - 1;
+        }
+        event.preventDefault();
+        const next = tabButtons[nextIndex];
+        if (next.dataset.editorTab) selectTab(next.dataset.editorTab);
+        next.focus();
+    });
     deleteButton?.addEventListener("click", () => {
         onDelete?.();
     });
@@ -568,11 +656,14 @@ export function openEditor({
     });
     /** @param {Event} event */
     const handleClick = (event) => {
-        if (
-            event.target instanceof Element &&
-            event.target.closest("[data-editor-close]")
-        ) {
+        if (!(event.target instanceof Element)) return;
+        if (event.target.closest("[data-editor-close]")) {
             close();
+            return;
+        }
+        const tab = event.target.closest("[data-editor-tab]");
+        if (tab instanceof HTMLElement && tab.dataset.editorTab) {
+            selectTab(tab.dataset.editorTab);
         }
     };
     /** @param {Event} event */
