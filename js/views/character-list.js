@@ -356,7 +356,6 @@ function bindCharacterView(view) {
             if (img.naturalWidth > img.naturalHeight * 1.05) {
                 if (img.classList.contains("cv-card__art")) {
                     img.classList.add("cv-card__art--sheet");
-                    img.closest(".cv-card")?.classList.add("cv-card--sheet");
                     return;
                 }
                 img.classList.add("cv-stage__art--sheet");
@@ -635,15 +634,14 @@ function characterIndexHtml(doc) {
                         ? `<img class="cv-card__art${dead ? " cv-card__art--dead" : ""}" data-image-url="${esc(art)}" src="${esc(imageSrc(art))}" alt="">`
                         : `<span class="cv-card__initial" aria-hidden="true">${initial}</span>`;
                     return `<li><button class="cv-card${art ? "" : " cv-card--fallback"}" type="button" data-character-id="${esc(node.id)}" title="${esc(node.name)}">
-                        <span class="cv-card__name">${esc(node.name)}</span>
                         <span class="cv-card__media">${media}</span>
+                        <span class="cv-card__name">${esc(node.name)}</span>
                       </button></li>`;
                 })
                 .join("");
             return `<section class="cv-faction" style="${style}" aria-labelledby="cv-faction-${esc(faction.id)}">
                 <header class="cv-faction__bar">
                   <h3 class="cv-faction__name" id="cv-faction-${esc(faction.id)}">${esc(faction.name)}</h3>
-                  <span class="cv-faction__count">${pad2(nodes.length)} 位</span>
                 </header>
                 <ul class="cv-faction__grid">${cards}</ul>
               </section>`;
@@ -984,10 +982,7 @@ export function renderCharacterView(options = {}) {
     const html = `<div class="cv-page" style="--cv-accent:${esc(accent)};--cv-accent-ink:${esc(inkOn(accent))}">
       <section class="cv-panel" aria-label="${esc(rawNode.name)}的角色檔案">
         <header class="cv-panel__top">
-          <div class="cv-panel__lead">
-            <button class="cv-back" type="button" data-character-back title="返回角色一覽">${icon("arrow_back")}<span>返回一覽</span></button>
-            <p class="cv-eyebrow">CHARACTER FILE <span>· 角色檔案</span></p>
-          </div>
+          <p class="cv-eyebrow">CHARACTER FILE <span>· 角色檔案</span></p>
           <div class="cv-panel__tools">
             <div class="cv-years" role="group" aria-label="角色年份">
               <div class="cv-years__tabs" role="tablist" aria-label="角色年份">${yearTabs}</div>
@@ -1022,10 +1017,13 @@ export function renderCharacterView(options = {}) {
         </section>
         ${relationsBlock}
         <footer class="cv-panel__footer">
-          <div class="cv-pager-group">
-            <button class="cv-pager" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("arrow_back")}</button>
-            <span class="cv-counter" aria-label="同陣營第 ${index + 1} 位，共 ${nodes.length} 位"><strong>${indexLabel}</strong><span>/ ${totalLabel}</span></span>
-            <button class="cv-pager cv-pager--next" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("arrow_forward")}</button>
+          <div class="cv-panel__foot-main">
+            <button class="cv-back" type="button" data-character-back title="返回角色一覽">${icon("arrow_back")}<span>返回一覽</span></button>
+            <div class="cv-pager-group">
+              <button class="cv-pager" type="button" data-character-id="${esc(prev.id)}" aria-label="上一位：${esc(prev.name)}" title="上一位：${esc(prev.name)}">${icon("arrow_back")}</button>
+              <span class="cv-counter" aria-label="同陣營第 ${index + 1} 位，共 ${nodes.length} 位"><strong>${indexLabel}</strong><span>/ ${totalLabel}</span></span>
+              <button class="cv-pager cv-pager--next" type="button" data-character-id="${esc(next.id)}" aria-label="下一位：${esc(next.name)}" title="下一位：${esc(next.name)}">${icon("arrow_forward")}</button>
+            </div>
           </div>
           <span class="cv-panel__hint"><kbd>←</kbd><kbd>→</kbd> 切換人物</span>
         </footer>
