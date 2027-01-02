@@ -246,6 +246,89 @@ export function playCharacterExit(root, { mode, direction = "none" }) {
 }
 
 /**
+ * Entrance for the faction-grouped character index.
+ * @param {ParentNode} root
+ * @param {"initial" | "detail-to-index" | "refresh"} [mode]
+ */
+export function playIndexEnter(root, mode = "initial") {
+    const index = root.querySelector(".cv-index");
+    if (!index || prefersReducedMotion()) return;
+    if (mode === "refresh") {
+        for (const el of all(index, ".cv-index__head, .cv-faction")) {
+            play(running, el, [{ opacity: 0.35 }, { opacity: 1 }], {
+                duration: 220,
+                easing: "ease-out",
+            });
+        }
+        return;
+    }
+    const head = index.querySelector(".cv-index__head");
+    if (head) {
+        play(running, head, offsetFrames(0, -10), {
+            duration: 420,
+            easing: EASE_OUT,
+        });
+    }
+    const baseDelay = mode === "detail-to-index" ? 40 : 80;
+    all(index, ".cv-faction").forEach((section, sectionIndex) => {
+        const delay = baseDelay + sectionIndex * 55;
+        const bar = section.querySelector(".cv-faction__bar");
+        if (bar) {
+            play(running, bar, offsetFrames(-14, 0), {
+                duration: 440,
+                delay,
+                easing: EASE_OUT,
+            });
+        }
+        all(section, ".cv-card").forEach((card, cardIndex) => {
+            play(
+                running,
+                card,
+                [
+                    { opacity: 0, transform: "translateY(16px) scale(0.97)" },
+                    { opacity: 1, transform: "translateY(0px) scale(1)" },
+                ],
+                {
+                    duration: 440,
+                    delay: delay + 60 + Math.min(cardIndex, 8) * 26,
+                    easing: EASE_OUT,
+                },
+            );
+        });
+    });
+}
+
+/**
+ * Exit for the index before opening a character profile.
+ * @param {ParentNode} root
+ * @returns {Promise<void>}
+ */
+export function playIndexExit(root) {
+    const index = root.querySelector(".cv-index");
+    if (!index || prefersReducedMotion()) return Promise.resolve();
+    index.setAttribute("data-cv-leaving", "");
+    /** @type {(Animation | null)[]} */
+    const animations = [];
+    for (const el of all(
+        index,
+        ".cv-index__head, .cv-faction__bar, .cv-card",
+    )) {
+        animations.push(
+            play(
+                running,
+                el,
+                [
+                    { opacity: 1, transform: "translateY(0px)" },
+                    { opacity: 0, transform: "translateY(-12px)" },
+                ],
+                { duration: 170, easing: EASE_IN },
+            ),
+        );
+    }
+    return settle(animations);
+}
+
+/**
  * @param {Element} page
  * @returns {boolean}
  */

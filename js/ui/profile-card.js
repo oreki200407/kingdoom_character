@@ -400,7 +400,7 @@ dom.profileCard.addEventListener("click", (event) => {
             state.characterYearKey = model.yearKeyOf(targetYear);
         }
         state.characterId = rawNode.id;
-        setActiveView("characters");
+        setActiveView("characters", { keepCharacter: true });
         return;
     }
     if (action === "toggle-relations") {
