@@ -1063,16 +1063,17 @@ export function openNodeEditor(node, isNew) {
       <div class="form-field--full timeline-section__actions">
         <button class="btn" type="button" id="add-image-btn">${icon("add")}新增圖片</button>
       </div>`;
-    const changesTabHtml = `
+    const yearsTabHtml = `
       <p class="dialog__hint">${NODE_CHANGES_HINT}</p>
       <p class="dialog__hint" id="change-empty">尚無年份變動。</p>
       <div class="timeline-cards" id="node-change-cards">${changeCardsHtml}</div>
       <div class="form-field--full timeline-section__actions">
         <button class="btn" type="button" id="add-change-btn">${icon("add")}新增年份變動</button>
         <button class="btn" type="button" id="open-add-year">${icon("add")}新增圖表年份</button>
-      </div>`;
-    const previewTabHtml = `
-      <p class="dialog__hint">依設定即時預覽各年份狀態。</p>
+      </div>
+      ${formSection(
+          "各年份預覽",
+          `<p class="dialog__hint">依上方設定即時預覽各年份狀態。</p>
       <div class="year-preview-wrap">
         <table class="year-preview-table">
           <thead>
@@ -1080,7 +1081,9 @@ export function openNodeEditor(node, isNew) {
           </thead>
           <tbody id="node-year-preview-body"></tbody>
         </table>
-      </div>`;
+      </div>`,
+          { open: false },
+      )}`;
     openEditor({
         title: isNew ? "新增人物" : `編輯人物｜${node.name}`,
         formId: "node-editor-form",
@@ -1088,8 +1091,7 @@ export function openNodeEditor(node, isNew) {
             { id: "basic", label: "基本資料", html: basicTabHtml },
             { id: "traits", label: "個人特徵", html: traitsTabHtml },
             { id: "images", label: "圖片", html: imagesTabHtml },
-            { id: "changes", label: "各年份變動", html: changesTabHtml },
-            { id: "preview", label: "各年份預覽", html: previewTabHtml },
+            { id: "years", label: "年份", html: yearsTabHtml },
         ],
         tabsLabel: "編輯人物分頁",
         onDelete: isNew
